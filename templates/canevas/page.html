@@ -1,0 +1,281 @@
+<!doctype html>
+<!-- VUE GÉNÉRÉE par `canevas page` : ne pas éditer, elle est réécrite à chaque appel. Aucune ressource extérieure.
+     Forme voulue par l'utilisateur testeur (séances 4, 5 et 6, 05/12/2026) : intro pleine largeur, les canevas, « Comment le
+     lire » en schéma dessous, « skill * » cliquable vers sa définition. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+__CSP__<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes canevas</title>
+<style>
+:root { --fond:#f3f5f6; --carte:#fff; --texte:#16212a; --doux:#5b6b78; --trait:#d5dce1; --accent:#0b6e6e; --sur-accent:#fff;
+  --vide:#eef1f3; --flou:#8a5a00; --c0:#0b6e6e; --c1:#b4502d; --c2:#3f5fb0; --c3:#7a4a9c; --c4:#5d7a1f;
+  --titre:"Avenir Next","Segoe UI",system-ui,sans-serif; --corps:system-ui,-apple-system,"Segoe UI",sans-serif; }
+@media (prefers-color-scheme: dark) { :root { --fond:#10171c; --carte:#18222a; --texte:#e6edf1; --doux:#9aaab6; --trait:#2c3a45;
+  --accent:#4fc4c0; --sur-accent:#062525; --vide:#141d24; --flou:#e6b45a; --c0:#4fc4c0; --c1:#ee9272; --c2:#8fa8ee; --c3:#c39be0; --c4:#a9c96a; } }
+* { box-sizing:border-box; min-width:0; }
+body { margin:0; background:var(--fond); color:var(--texte); font:15px/1.5 var(--corps); overflow-x:clip; }
+.page { max-width:1280px; margin:0 auto; padding:28px max(16px,4vw) 48px; display:flex; flex-direction:column; gap:20px; }
+h1 { font-family:var(--titre); font-weight:600; font-size:clamp(1.7rem,3vw,2.4rem); line-height:1.05; margin:0 0 10px; text-wrap:balance; }
+.intro p { margin:0 0 8px; max-width:78ch; }
+.plus-tard h2 { font-family:var(--titre); font-size:1rem; margin:0 0 6px; }
+.schema { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:18px clamp(14px,2.5vw,26px); }
+.schema h2, .def h2 { font-family:var(--titre); font-size:1.15rem; margin:0 0 4px; }
+.schema > p { margin:0 0 14px; color:var(--doux); max-width:78ch; }
+.ligne { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); gap:10px; align-items:stretch; }
+.bloc { border:1px solid var(--trait); border-radius:6px; padding:12px 14px; display:flex; flex-direction:column; gap:4px; }
+.bloc .ou { font-size:.75rem; color:var(--doux); }
+.bloc b { font-family:var(--titre); font-size:1rem; }
+.bloc p { margin:0; font-size:.9rem; }
+.bloc.centre { border:2px solid var(--accent); background:color-mix(in srgb,var(--accent) 8%,var(--carte)); }
+.fl { align-self:center; font-size:1.6rem; color:var(--accent); line-height:1; }
+.bas { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:10px; }
+.bas .bloc { width:min(100%,640px); }
+.bloc.trou { border-style:dashed; background:var(--vide); }
+button.etoile { font:600 .78rem var(--corps); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--carte));
+  border:1px solid var(--accent); border-radius:999px; padding:1px 8px; margin:0 2px; cursor:pointer; min-height:24px; }
+button.etoile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.def { background:var(--carte); border:1px solid var(--accent); border-radius:6px; padding:14px 18px; scroll-margin-top:16px; }
+.def p { margin:4px 0 0; max-width:78ch; }
+.def.eclaire { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent); }
+.filtres { display:flex; flex-direction:column; gap:10px; }
+.rang { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.rang > span { font-size:.8rem; color:var(--doux); min-width:11em; }
+button.puce { font:500 .9rem var(--corps); color:var(--texte); background:var(--carte); border:1px solid var(--trait);
+  border-radius:999px; padding:9px 14px; min-height:44px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; }
+button.puce:hover { border-color:var(--accent); }
+button.puce:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+button.puce[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--sur-accent); }
+button.puce:disabled { opacity:.55; cursor:not-allowed; border-style:dashed; }
+.pt { width:10px; height:10px; border-radius:50%; flex:none; background:var(--c); }
+button.puce[aria-pressed=true] .pt { box-shadow:0 0 0 2px var(--sur-accent); }
+.etat { color:var(--doux); margin:0; min-height:1.5em; }
+.canevas { display:grid; gap:1px; background:var(--trait); border:1px solid var(--trait);
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  grid-template-areas:"pa pa ac ac vp vp re re se se" "pa pa rs rs vp vp ca ca se se" "co co co co co rv rv rv rv rv"; }
+.case { background:var(--carte); padding:14px; display:flex; flex-direction:column; gap:8px; min-height:170px; }
+.case.vp { background:color-mix(in srgb,var(--accent) 8%,var(--carte)); }
+.case .en { font-size:.72rem; color:var(--doux); }
+.case h3 { margin:0; font-family:var(--titre); font-weight:600; font-size:1.05rem; }
+.case ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px; }
+.case li { display:grid; grid-template-columns:10px 1fr; gap:8px; align-items:baseline; overflow-wrap:anywhere; }
+.case li .essentiel { font-weight:600; }
+.case li small { display:block; color:var(--doux); font-size:.8rem; font-weight:400; line-height:1.4; margin-top:2px; }
+.dim { display:inline-block; min-width:1.2em; text-align:center; }
+.prop { border:1px dashed var(--doux); border-radius:4px; padding:4px 6px; }
+.tag { display:inline-block; font-size:.72rem; border-radius:3px; padding:0 5px; margin-left:4px; vertical-align:1px; }
+.tag.p { border:1px dashed var(--doux); color:var(--doux); }
+.tag.a { border:1px solid var(--accent); color:var(--accent); }
+.tag.q { background:color-mix(in srgb,var(--flou) 16%,transparent); color:var(--flou); }
+.vide { background:var(--vide); color:var(--doux); border:1px dashed var(--trait); border-radius:4px; padding:8px; font-size:.85rem; }
+.vide b { color:var(--texte); font-weight:600; }
+details { margin-top:auto; font-size:.85rem; color:var(--doux); }
+summary { cursor:pointer; color:var(--accent); font-weight:500; padding:4px 0; min-height:32px; }
+details p { margin:4px 0 0; }
+.legende { display:flex; flex-wrap:wrap; gap:14px; font-size:.85rem; color:var(--doux); margin:0; }
+.legende span { display:inline-flex; gap:6px; align-items:center; }
+.plus-tard { background:var(--carte); border:1px dashed var(--trait); border-radius:6px; padding:12px 16px; }
+.plus-tard ul { margin:0; padding-left:18px; color:var(--doux); }
+.note { color:var(--doux); font-size:.85rem; margin:0; max-width:78ch; }
+/* C-031 : l'OKR rattaché au canevas, montré à part, avec un lien cliquable vers sa page (ses résultats clés, ses sprints) */
+.okr { background:var(--carte); border:2px solid var(--accent); border-radius:6px; padding:14px clamp(14px,2.5vw,22px); display:flex; flex-direction:column; gap:10px; }
+.okr h2 { font-family:var(--titre); font-size:1.1rem; margin:0; }
+.carte-okr { display:flex; flex-direction:column; gap:6px; }
+.carte-okr h3 { margin:0; font-family:var(--titre); font-weight:600; font-size:1.05rem; overflow-wrap:anywhere; }
+.carte-okr small { color:var(--doux); font-size:.8rem; }
+.carte-okr ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:3px; font-size:.9rem; }
+.carte-okr a { color:var(--accent); font-weight:600; align-self:flex-start; min-height:32px; display:inline-flex; align-items:center; }
+@media (max-width:860px) {
+  .ligne { grid-template-columns:minmax(0,1fr); } .ligne .fl { justify-self:center; transform:rotate(90deg); }
+  .canevas { grid-template-columns:minmax(0,1fr); grid-template-areas:"vp" "se" "re" "ca" "ac" "rs" "pa" "co" "rv"; }
+  .case { min-height:0; } .rang > span { min-width:100%; } }
+@media print { .filtres, details { display:none; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="intro">
+    <h1>Tes canevas : un modèle, tous tes projets</h1>
+    <p>Le <b>canevas</b> (Business Model Canvas) est l'outil que les entrepreneurs utilisent le plus pour mettre une idée ou une activité à plat : une seule page, neuf cases, et on voit d'un coup d'œil ce qu'on apporte, à qui, comment, et ce qui manque encore.</p>
+    <p>Ton assistant est construit sur ce modèle : <b>tout ce qu'il fait pour toi part d'un canevas</b>. Commence par l'exemple <b>Maîtriser mon assistant</b> pour apprendre à le lire, puis ouvre le tien et compare.</p>
+  </header>
+
+  <section class="filtres" aria-label="Choisir un projet, puis un de ses canevas">
+    <div class="rang" id="rang-projets"></div>
+    <div class="rang" id="rang-vp" hidden></div>
+    <p class="etat" id="etat" aria-live="polite"></p>
+  </section>
+
+  <section class="canevas" id="canevas" aria-label="Business Model Canvas"></section>
+
+  <section class="okr" id="okr" hidden aria-labelledby="t-okr"><h2 id="t-okr">Ton OKR</h2><div id="liste-okr"></div></section>
+
+  <section class="plus-tard" id="plus-tard" hidden><h2>À creuser plus tard</h2><ul id="liste-tard"></ul></section>
+
+  <section class="schema" aria-labelledby="t-lire">
+    <h2 id="t-lire">Comment le lire</h2>
+    <p>On le lit de gauche à droite : comment tu t'y prends, ce que tu apportes, à qui ça arrive. Puis on descend.</p>
+    <div class="ligne">
+      <div class="bloc"><span class="ou">À gauche</span><b>Comment tu crées ta proposition de valeur</b>
+        <p>Ce que tu fais, ce sur quoi tu t'appuies, avec qui tu travailles.</p></div>
+      <span class="fl" aria-hidden="true">→</span>
+      <div class="bloc centre"><span class="ou">Au centre</span><b>Ce que tu apportes</b>
+        <p>Ta proposition de valeur : ce que les gens gagnent grâce à toi.</p></div>
+      <span class="fl" aria-hidden="true">→</span>
+      <div class="bloc"><span class="ou">À droite</span><b>Les gens que tu veux toucher</b>
+        <p>Pour qui, par où ça leur arrive, ce qui les fait revenir.</p></div>
+    </div>
+    <div class="bas">
+      <span class="fl" aria-hidden="true">↓</span>
+      <div class="bloc"><span class="ou">En bas</span><b>Ce que ça te coûte, ce que ça te rapporte</b>
+        <p>Ton temps, ton argent, ton énergie ; et en retour, pas seulement de l'argent : du temps gagné, une reconnaissance, un plaisir.</p></div>
+      <span class="fl" aria-hidden="true">↓</span>
+      <div class="bloc trou"><span class="ou">Une case vide</span><b>C'est un trou</b>
+        <p>C'est elle qui dit à ton assistant quelle question te poser. Quand tu ne sais pas quoi y mettre, il te fait des propositions, marquées comme telles jusqu'à ton oui.</p></div>
+    </div>
+  </section>
+
+  <section class="def" id="def-skill" aria-labelledby="t-skill">
+    <h2 id="t-skill">* Un skill, c'est quoi ?</h2>
+    <p>Un <b>skill</b>, c'est un savoir-faire écrit une fois, que ton assistant relit chaque fois que le sujet revient : tu n'as plus à lui réexpliquer ta façon de travailler.</p>
+    <p id="def-premier"></p>
+  </section>
+
+  <p class="legende">
+    <span>Texte simple : tes mots</span>
+    <span><span class="tag p">proposition</span> idée de ton assistant, en attente de ton oui</span>
+    <span><span class="tag a">accepté</span> une proposition que tu as acceptée</span>
+    <span><span class="tag q">à préciser</span> tu l'as dit, un détail reste flou</span>
+    <span><span class="vide" style="padding:0 6px">pointillés</span> un trou</span>
+    <span id="legende-dim"></span>
+  </p>
+  <p class="note" id="note"></p>
+</div>
+<script type="application/json" id="donnees">__DONNEES__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const C = D.canevas.map((c, i) => Object.assign(c, {couleur: "var(--c" + (i % 5) + ")"}));
+const TAGS = {proposition: ["p", "proposition"], accepte: ["a", "accepté"], a_preciser: ["q", "à préciser"]};
+let choix = "exemple";
+const el = (nom, classe, texte) => { const e = document.createElement(nom); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e; };
+const pastille = c => { const p = el("span", "pt"); p.style.setProperty("--c", c.couleur); p.title = c.projet_nom; return p; };
+const dim = c => { const s = el("span", "dim", c.icone || ""); s.setAttribute("aria-hidden", "true"); return s; };
+const dimNom = c => { const f = document.createDocumentFragment(); if (c.icone) f.append(dim(c), " "); f.append(c.nom); return f; };
+const montres = () => choix === "global" ? C : C.filter(c => c.id === choix);
+function bouton(libelle, actif, cible, couleur, eteint) {
+  const b = el("button", "puce"); b.type = "button"; b.setAttribute("aria-pressed", actif ? "true" : "false");
+  if (cible) b.dataset.cible = cible;
+  if (eteint) b.disabled = true;
+  if (couleur) b.append(pastille(couleur));
+  b.append(libelle); return b;
+}
+function filtres() {
+  const rp = document.getElementById("rang-projets"), rv = document.getElementById("rang-vp");
+  const courant = C.find(c => c.id === choix);
+  rp.replaceChildren(el("span", "", "Tes projets"), bouton("Tous les projets", choix === "global", "global"));
+  const vus = new Set();
+  for (const c of C) {
+    const cle = c.exemple ? "exemple" : c.projet;
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    rp.append(bouton(c.projet_nom, !!courant && (courant.exemple ? c.exemple : courant.projet === c.projet && !c.exemple), c.id, c));
+  }
+  for (const nom of D.attente) rp.append(bouton(nom + " (attend son tour)", false, "", null, true));
+  rv.hidden = !courant;
+  if (courant) {
+    const freres = C.filter(c => c.exemple === courant.exemple && c.projet === courant.projet);
+    rv.replaceChildren(el("span", "", "Ses canevas"), ...freres.map(c => { const b = bouton(dimNom(c), c.id === choix, c.id);
+      if (c.dimension_nom) b.title = "Canevas " + (c.dimension_nom === "produit" ? "du produit" : "de la stratégie"); return b; }));
+  }
+}
+function caseDe(k) {
+  const boite = el("div", "case" + (k.zone === "vp" ? " vp" : "")); boite.style.gridArea = k.zone;
+  boite.append(el("span", "en", k.en), el("h3", "", k.fr));
+  const liste = el("ul");
+  for (const c of montres()) for (const x of c.cases[k.id] || []) {
+    // une puce courte en gras, son détail dessous ; une puce encore longue reste en poids normal (à raccourcir, C-032)
+    const li = el("li"), corps = el("div", x.origine === "proposition" ? "prop" : ""), essentiel = el("span", x.texte.length <= D.puce_max ? "essentiel" : "longue");
+    for (const bout of x.texte.split(/\b(skills?)\b/)) {
+      if (!/^skills?$/.test(bout)) { essentiel.append(bout); continue; }
+      const b = el("button", "etoile", bout + " *"); b.type = "button"; b.dataset.def = "def-skill";
+      b.setAttribute("aria-label", bout + " : voir la définition en bas de la page"); essentiel.append(b);
+    }
+    corps.append(essentiel);
+    const tag = TAGS[x.origine]; if (tag) corps.append(el("span", "tag " + tag[0], tag[1]));
+    const sous = [choix === "global" ? c.projet_nom : "", x.detail || ""].filter(Boolean).join(" · ");
+    if (sous) corps.append(el("small", "", sous));
+    li.append(pastille(c), corps); liste.append(li);
+  }
+  if (liste.children.length) boite.append(liste);
+  for (const c of montres()) if (c.trous.includes(k.id)) {
+    const v = el("div", "vide", "Trou" + (choix === "global" ? " (" + c.projet_nom + ")" : "") + " : "); v.append(el("b", "", "à trouver")); boite.append(v);
+  }
+  const d = el("details"); d.append(el("summary", "", "C'est quoi, cette case ?"), el("p", "", k.aide)); boite.append(d);
+  return boite;
+}
+const ADRESSE_OKR = /^(https:\/\/[^\s<>"']{8,300}|(okr|strategie)-[a-z0-9]+(-[a-z0-9]+)*\.html)$/;   // jamais une autre adresse
+function lienGarde(adr, texte) {   // le seul lien de la page : une adresse fermée, jamais une ressource chargée
+  if (!ADRESSE_OKR.test(adr || "")) return null;
+  const a = el("a", "", texte); a.href = adr; if (/^https:/.test(adr)) a.rel = "noopener"; return a;
+}
+const nb = v => (Math.round(v * 1000) / 1000).toLocaleString("fr-FR");
+function carteOkr(o) {
+  const b = el("div", "carte-okr");
+  b.append(el("h3", "", o.objectif), el("small", "", "Rattaché à « " + o.case + " »" + (choix === "global" ? " · " + o.projet_nom : "") + (o.valide ? "" : " · pas encore validé")));
+  if (o.condition) b.append(el("small", "", "À condition que : " + o.condition));
+  const ul = el("ul");
+  for (const r of o.resultats) ul.append(el("li", "", r.mesure + " — départ " + nb(r.depart) + " → relevé " + (r.releve == null ? "—" : nb(r.releve)) + " → visé " + r.sens + " " + nb(r.valeur) + (r.atteint ? " ✅" : "")));
+  b.append(ul);
+  const a = lienGarde(o.page, "Ouvrir ton OKR et ses sprints →");
+  b.append(a || el("small", "", "Sa page s'ouvrira ici dès que ton assistant l'aura publiée."));
+  const s = lienGarde(o.strategie, "Sa stratégie →");
+  if (s) b.append(s);
+  return b;
+}
+function rendre() {
+  filtres();
+  document.getElementById("canevas").replaceChildren(...D.cases.map(caseDe));
+  const okrs = montres().flatMap(c => (c.okr || []).map(o => Object.assign({}, o, {projet_nom: c.projet_nom})));
+  document.getElementById("okr").hidden = !okrs.length;
+  document.getElementById("liste-okr").replaceChildren(...okrs.map(carteOkr));
+  const tard = montres().flatMap(c => c.a_creuser.map(t => (choix === "global" ? c.projet_nom + " : " : "") + t));
+  document.getElementById("plus-tard").hidden = !tard.length;
+  document.getElementById("liste-tard").replaceChildren(...tard.map(t => el("li", "", t)));
+  const lignes = montres().reduce((n, c) => n + Object.values(c.cases).reduce((m, l) => m + l.length, 0), 0);
+  const props = montres().reduce((n, c) => n + Object.values(c.cases).flat().filter(x => x.origine === "proposition").length, 0);
+  const vides = montres().reduce((n, c) => n + c.trous.length, 0);
+  const un = montres()[0];
+  const quoi = choix === "global" ? "Tous tes projets superposés (la pastille dit à quel projet appartient chaque ligne)"
+    : (un.icone ? un.icone + " " : "") + un.nom + (un.dimension_nom ? " — canevas " + (un.dimension_nom === "produit" ? "du produit" : "de la stratégie") : "") + " · projet " + un.projet_nom;
+  document.getElementById("etat").textContent = quoi + " · " + lignes + " ligne" + (lignes > 1 ? "s" : "") + " · " + props + " proposition" + (props > 1 ? "s" : "") + " en attente · " + vides + " trou" + (vides > 1 ? "s" : "") + ".";
+}
+document.querySelector(".filtres").addEventListener("click", e => {
+  const b = e.target.closest("button[data-cible]"); if (!b || b.disabled) return;
+  choix = b.dataset.cible; try { history.replaceState(null, "", "#" + choix); } catch (_) { location.hash = choix; }
+  rendre();
+});
+function depuisAdresse() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  choix = h === "global" || C.some(c => c.id === h) ? h : "exemple";
+  rendre();
+}
+document.getElementById("canevas").addEventListener("click", e => {
+  const b = e.target.closest("button.etoile"); if (!b) return;
+  const d = document.getElementById(b.dataset.def); if (!d) return;
+  d.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  d.classList.add("eclaire"); setTimeout(() => d.classList.remove("eclaire"), 1800);
+});
+document.getElementById("legende-dim").textContent = D.dimensions.map(d => d.icone + " canevas " + (d.nom === "produit" ? "du produit" : "de la stratégie")).join(" · ");
+document.getElementById("def-premier").textContent = D.priorite
+  ? "Ton premier skill servira ta priorité n° 1, « " + D.priorite + " » : ta façon de faire, écrite une fois avec toi à partir de son canevas, que ton assistant reprend chaque fois que tu en parles."
+  : "Ton premier skill servira ta priorité n° 1 : ta façon de faire, écrite une fois avec toi à partir de son canevas.";
+document.getElementById("note").textContent = D.lien
+  ? "Page mise à jour le " + D.jour + " par ton assistant. Elle est privée : toi seul la vois tant que tu ne la partages pas. Quand ton assistant la met à jour, recharge-la : le lien ne change pas."
+  : "Page écrite le " + D.jour + " par ton assistant, sur ton ordinateur : rien n'est envoyé. Elle se met à jour quand ton assistant la réécrit ; recharge-la pour voir le dernier état.";
+window.addEventListener("hashchange", depuisAdresse);
+depuisAdresse();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Le rangement de l'ordinateur, lu par `solo scan` et `solo ranger`. Écrit par `solo init` ; modifié avec l'utilisateur.
+racines:               # les dossiers sondés ; une racine absente de cette machine est signalée, jamais une erreur
+  - ~/Desktop
+  - ~/Downloads
+  - ~/Documents
+exclure: []            # chemins jamais sondés (un dossier confidentiel, un disque monté)
+profondeur: 3          # niveaux sondés sous chaque racine ; plus bas, le contenu est compté avec son dossier parent
+echantillon: 12        # fichiers lus par dossier pour juger l'alignement ; au-delà, le % est dit « estimé »
+proteges:              # jamais déplacés, jamais supprimés, jamais convertis, par aucun geste
+  extensions:          # les originaux sans perte : son, puis photo brute
+    [wav, aiff, aif, flac, alac, dsf, dng, cr2, cr3, nef, arw, raf, orf, rw2]
+  chemins: []          # dossiers entiers à ne jamais toucher (bibliothèque de sons, archives)
+seuils:
+  disque_libre_go: 20  # en dessous, le matin le dit
+  bureau_elements: 30  # au-dessus, le matin le dit
+carte:                 # `scan --carte` : le poids de chaque grande zone, montré avant de choisir quoi ranger
+  maison: "~"          # le dossier mesuré, zone par zone
+  depots: []           # dossiers de dépôts de code à ajouter ; ceux du dossier personnel sont reconnus seuls
+mise_de_cote: "~/À vérifier avant suppression"   # où va ce qui est proposé à la suppression ; l'utilisateur vide lui-même

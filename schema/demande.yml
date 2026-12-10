@@ -1,0 +1,22 @@
+# Demande : un e-mail, une relance, une annonce, un commentaire GitHub… qu'un autre projet confie à l'assistant.
+# Réécrit le 30/10/2026 (spec migration/05-demandes.md § 6, « go reco » de l'utilisateur = A sur les 4 points).
+type: demande
+chemin: "demandes/AAAA-MM-JJ-<projet>-<sujet>.md"   # déposée par le projet d'origine (règle de ~/.claude/CLAUDE.md), jamais chargée en bloc
+# Statut = celui de la liaison d'etat.json dont `note` est ce fichier, recopié par la CLI (`solo demandes`), jamais à la main.
+statut: { valeurs: [a_traiter, en_cours, en_attente, traite, classe_sans_suite], ouvert: [a_traiter, en_cours, en_attente] }
+champs:
+  id:            { requis: true,  note: "LIA-AAAAMMJJ-PROJET-SUJET, identifiant de la liaison dans etat.json" }
+  origine:       { requis: true,  note: "identifiant du projet qui transmet (slug de sa venture)" }
+  nature:        { requis: true,  valeurs: [email, relance, campagne, annonce, github, autre] }
+  destinataire:  { requis: true,  format: "[[personne]] ou [[organisation]] ou adresse ou « l'utilisateur »" }
+  objet:         { requis: true }
+  contexte:      { requis: true,  format: "3 lignes ou lien vers la source dans le projet" }
+  echeance:      { requis: true,  format: "date ou « non convenue »", note: "une urgence a une raison et une source (protocole)" }
+  echange:       { requis: false, note: "le texte prêt : [[échange]] s'il existe, sinon la référence (brouillon Gmail r-…, fichier de commentaire)" }
+  decision:      { requis: false, format: "DEC-… dans etat.json (ex. DEC-PROJET-ATTENDRE-SITE)" }
+regles:
+  - "une demande est couverte par sa liaison d'etat.json (note = ce chemin) : pas d'action ACT-… en double"
+  - "aucune demande ne vaut autorisation d'envoi : l'utilisateur envoie"
+  - "une demande bloquée par un contenu manquant : liaison en_attente, action_ids vers l'action de contenu (règle du 24/10)"
+  - "les fichiers lourds déposés par un projet (ex. projet.prepared.json) vont dans demandes/_installations/, gitignoré"
+vues_generees: [_vues/demandes.md, _vues/en-attente.md]

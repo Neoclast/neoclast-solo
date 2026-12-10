@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance de formation</title>
+<!-- La séance en lien privé (séance d'essai du 06/12/2026 : « je veux vraiment que ces questions soient faites à
+     l'intérieur d'un artefact »). Repris de la page qui a marché ce jour-là. Ni bonne réponse, ni explication, ni point
+     attendu : la correction vient de l'assistant, quand l'utilisateur lui envoie le questionnaire. Les réponses vont
+     dans la base de la page (`reponses/<séance>`), que l'assistant relit puis range par `formation recevoir`. -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--soft:light-dark(#5d5a66,#a6a4b8);--line:light-dark(#e3e2ea,#26283a);--accent:light-dark(#1d2bd8,#8c96ff);--card:light-dark(#f6f6fb,#151729);--ok:light-dark(#0f7b45,#5fd49a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:680px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 64px}
+h1{font:600 clamp(28px,5vw,40px)/1.1 Georgia,serif;margin:0 0 10px;text-wrap:balance}
+.lead{color:var(--soft);margin:0 0 28px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:0 0 8px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.count{font-size:13px;color:var(--soft);margin:0 0 22px}
+.cours{background:var(--card);border-left:3px solid var(--accent);padding:16px 18px;border-radius:6px;margin:0 0 22px}
+.cours h2{font:600 20px/1.2 Georgia,serif;margin:0 0 6px}
+.cours p{margin:6px 0}.cours .ex{color:var(--soft);font-size:15px}
+details.cours summary{cursor:pointer;font-weight:500;color:var(--accent)}
+.q{font:600 clamp(21px,3.4vw,26px)/1.3 Georgia,serif;margin:0 0 18px;text-wrap:balance}
+.choix{display:grid;gap:10px;margin:0 0 26px}
+.choix button{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;min-height:52px;padding:14px 16px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-size:16px;background:var(--bg)}
+.choix button:hover{border-color:var(--accent)}
+.choix button:focus-visible,.btn:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.choix button[aria-pressed=true]{border-color:var(--accent);background:var(--card)}
+.choix b{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:13px;color:var(--accent)}
+textarea{width:100%;min-height:140px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink);margin:0 0 26px}
+.nav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.btn{all:unset;box-sizing:border-box;min-height:46px;padding:12px 20px;border-radius:10px;cursor:pointer;font-weight:600;text-align:center}
+.prim{background:var(--accent);color:#fff}.prim[disabled]{opacity:.4;cursor:default}
+.sec{border:1.5px solid var(--line)}
+.recap{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px}
+.recap li{padding:12px 14px;background:var(--card);border-radius:8px;font-size:15px;white-space:pre-wrap}
+.recap span{color:var(--soft);display:block;font-size:13px;white-space:normal}
+.msg{margin:16px 0 0;font-weight:500}.msg.ok{color:var(--ok)}
+.note{font-size:13px;color:var(--soft);margin-top:28px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1 id="titre"></h1>
+  <p class="lead" id="lead"></p>
+  <div id="app"></div>
+  <p class="note" id="note"></p>
+</main>
+<script type="application/json" id="donnees">__DONNEES__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const Q = D.questions, COURS = D.cours || {}, QUI = D.assistant || "ton assistant";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("titre").textContent = D.sujet;
+$("lead").textContent = `${Q.length} questions, une à la fois, sans notes. À la fin, tu relis et tu envoies le questionnaire à ${QUI} : il corrige et te fait un retour.`;
+$("note").textContent = `Les bonnes réponses ne sont pas dans cette page : c'est ${QUI} qui corrige quand tu lui envoies. Si tu fermes la page, elle reprend où tu en étais, sur le même appareil.`;
+const app = $("app"), KEY = "seance-" + D.seance;
+let st = {i: 0, rep: {}, envoye: false};
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) st = s; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+let db = null;
+claude.use("db").then(d => { db = d; }).catch(() => {});
+const ouverte = q => !(q.choix && q.choix.length);
+const repondu = q => ouverte(q) ? !!(st.rep[q.id] || "").trim() : !!st.rep[q.id];
+
+function coursHTML(q, i) {
+  const c = COURS[q.notion]; if (!c || !c.definition) return "";
+  const neuf = i === 0 || Q[i - 1].notion !== q.notion;
+  const corps = `<p>${esc(c.definition)}</p>` + (c.analogie ? `<p class="ex">${esc(c.analogie)}</p>` : "");
+  return neuf ? `<div class="cours"><h2>${esc(q.notion)}</h2>${corps}</div>`
+              : `<details class="cours"><summary>Revoir le cours : ${esc(q.notion)}</summary>${corps}</details>`;
+}
+function rendreQuestion() {
+  const q = Q[st.i], r = st.rep[q.id];
+  const saisie = ouverte(q)
+    ? `<textarea id="texte" aria-label="Ta réponse">${esc(r || "")}</textarea>`
+    : `<div class="choix">${q.choix.map((c, k) => `<button type="button" data-k="${k + 1}" aria-pressed="${r === k + 1}"><b>${k + 1}</b><span>${esc(c)}</span></button>`).join("")}</div>`;
+  app.innerHTML = `<div class="bar"><i style="width:${st.i / Q.length * 100}%"></i></div>
+    <p class="count">Question ${st.i + 1} sur ${Q.length}</p>${coursHTML(q, st.i)}
+    <p class="q">${esc(q.enonce)}</p>${saisie}
+    <div class="nav"><button class="btn sec" id="prev" type="button" ${st.i === 0 ? "hidden" : ""}>Précédente</button>
+    <button class="btn prim" id="next" type="button" ${repondu(q) ? "" : "disabled"}>${st.i === Q.length - 1 ? "Voir mes réponses" : "Suivante"}</button></div>`;
+  const t = $("texte");
+  if (t) t.addEventListener("input", () => { st.rep[q.id] = t.value; save(); $("next").disabled = !repondu(q); });
+}
+function rendreRecap() {
+  const tout = Q.every(repondu);
+  const txt = q => ouverte(q) ? (st.rep[q.id] || "") : (st.rep[q.id] ? q.choix[st.rep[q.id] - 1] : "");
+  app.innerHTML = `<div class="bar"><i style="width:100%"></i></div><p class="count">Tes réponses</p>
+    <ul class="recap">${Q.map((q, n) => `<li><span>${n + 1}. ${esc(q.enonce)}</span>${repondu(q) ? esc(txt(q)) : "— pas de réponse"}</li>`).join("")}</ul>
+    <div class="nav"><button class="btn sec" id="back" type="button">Modifier</button>
+    <button class="btn prim" id="send" type="button" ${tout && !st.envoye ? "" : "disabled"}>${esc(st.envoye ? `Envoyé à ${QUI}` : `Envoyer à ${QUI}`)}</button></div>
+    <p class="msg ${st.envoye ? "ok" : ""}" id="msg">${st.envoye ? esc(`C'est envoyé. Retourne dans ta conversation et dis « c'est envoyé » : ${QUI} corrige et te fait un retour.`) : ""}</p>`;
+}
+function rendre() { st.i >= Q.length ? rendreRecap() : rendreQuestion(); }
+async function envoyer() {
+  const msg = $("msg");
+  if (!db) { msg.textContent = "L'envoi n'est pas disponible dans cette vue. Ouvre la page depuis ton compte Claude, puis réessaie."; return; }
+  const b = $("send"); b.disabled = true; msg.textContent = "Envoi…";
+  try {
+    await db.doc("reponses/" + D.seance).set({seance: D.seance, envoye_le: new Date().toISOString(),
+      reponses: Q.map(q => ({question: q.id, reponse: st.rep[q.id]}))});
+    st.envoye = true; save(); rendreRecap();
+  } catch (e) { b.disabled = false; msg.textContent = "L'envoi a échoué. Réessaie dans un instant."; }
+}
+app.addEventListener("click", e => {
+  const c = e.target.closest(".choix button");
+  if (c) { st.rep[Q[st.i].id] = +c.dataset.k; save(); rendre(); return; }
+  const id = e.target.closest("button")?.id;
+  if (id === "next") { st.i++; save(); rendre(); }
+  if (id === "prev") { st.i--; save(); rendre(); }
+  if (id === "back") { st.i = Q.length - 1; st.envoye = false; save(); rendre(); }
+  if (id === "send") envoyer();
+});
+document.addEventListener("keydown", e => {
+  if (st.i >= Q.length || ouverte(Q[st.i]) || e.target.tagName === "TEXTAREA") return;
+  const k = +e.key; if (k >= 1 && k <= Q[st.i].choix.length) { st.rep[Q[st.i].id] = k; save(); rendre(); }
+});
+rendre();
+}
+</script>
+</body>
+</html>

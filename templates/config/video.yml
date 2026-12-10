@@ -1,0 +1,34 @@
+# La vidéo : la loi du module `video` (20/11/2026), lue par `solo video`.
+# Une vidéo = un dossier `videos/<slug>/` : la fiche `video.md` (son état), le `manifest.json` (le script découpé en
+# scènes, que le rendu lit tel quel), puis la voix et le MP4. L'état vit dans la fiche, jamais dans un nom de dossier.
+version: 1
+
+# Le rythme d'un format court : une accroche dès la première scène, des scènes courtes, une durée tenue.
+duree_cible: 15          # secondes, pour une première vidéo
+duree_max: 60            # au-delà, ce n'est plus un format court : refusé au niveau découverte
+scene_min: 1             # secondes
+scene_max: 4             # secondes : au-delà, l'attention décroche
+texte_max: 90            # caractères à l'écran par scène : lisible sans pause
+fps: 30
+
+# Les formats, en pixels, et le format conseillé par canal.
+formats:
+  vertical_9_16: {largeur: 1080, hauteur: 1920}
+  carre: {largeur: 1080, hauteur: 1080}
+  horizontal: {largeur: 1920, hauteur: 1080}
+canaux:
+  linkedin: vertical_9_16
+  instagram: vertical_9_16
+  tiktok: vertical_9_16
+  youtube_shorts: vertical_9_16
+  x: carre
+  youtube: horizontal
+
+# Les couleurs par défaut des vidéos : à remplacer par celles de ta charte (fond, texte, accent), en hexadécimal.
+couleurs: {fond: "#111111", texte: "#FFFFFF", accent: "#F2B705"}
+
+# Les visuels générés (niveau autonome) : le modèle et la taille d'image par format, chez le fournisseur choisi.
+visuels:
+  fal-ai:
+    modele: fal-ai/flux/schnell
+    tailles: {vertical_9_16: portrait_16_9, carre: square_hd, horizontal: landscape_16_9}

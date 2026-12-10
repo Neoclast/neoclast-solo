@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- VUE GÉNÉRÉE par `formation tableau` : ne pas éditer, elle est réécrite à chaque appel. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes formations</title>
+<style>
+:root { --fond:#f6f4ef; --carte:#fff; --texte:#1d1d1b; --doux:#6b6a65; --trait:#dedbd2; --accent:#1f5f8b; --ok:#1f7a4d; --moyen:#8a6000; --ko:#b3372f; --neuf:#6b6a65; }
+@media (prefers-color-scheme: dark) { :root { --fond:#16171a; --carte:#1f2125; --texte:#ecebe7; --doux:#a09f99; --trait:#34363c; --accent:#7db8e0; --ok:#6fcf97; --moyen:#e3b75a; --ko:#f08a80; --neuf:#8d8c87; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--fond); color:var(--texte); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:920px; margin:0 auto; padding:28px 16px 64px; }
+h1 { font-size:1.5rem; margin:0 0 2px; } h2 { font-size:1.15rem; margin:0; }
+.doux { color:var(--doux); font-size:.9rem; }
+.carte { background:var(--carte); border:1px solid var(--trait); border-radius:14px; padding:20px; margin-top:18px; }
+.tete { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:baseline; }
+.puce { font-size:.8rem; border:1px solid var(--trait); border-radius:99px; padding:2px 10px; white-space:nowrap; }
+.puce.due { border-color:var(--moyen); color:var(--moyen); } .puce.ok { border-color:var(--ok); color:var(--ok); }
+.chiffres { display:flex; gap:22px; flex-wrap:wrap; margin:14px 0 6px; }
+.chiffres b { display:block; font-size:1.4rem; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; margin-top:10px; font-size:.95rem; }
+th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--trait); vertical-align:middle; }
+th { font-weight:600; color:var(--doux); font-size:.8rem; text-transform:uppercase; letter-spacing:.03em; }
+.jauge { width:110px; height:8px; background:var(--trait); border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:8px; }
+.jauge i { display:block; height:100%; }
+.acquise { color:var(--ok); } .en_cours { color:var(--moyen); } .a_revoir { color:var(--ko); } .neuve { color:var(--neuf); }
+.dire { margin-top:14px; padding:10px 14px; border-left:4px solid var(--accent); background:var(--fond); border-radius:0 8px 8px 0; }
+svg { display:block; margin-top:6px; max-width:100%; }
+.dire.attente { border-color:var(--moyen); font-weight:600; }
+@media (max-width:600px) {
+  table, tbody, tr, td { display:block; width:100%; } tr.entete { display:none; }
+  tr { border-bottom:1px solid var(--trait); padding:4px 0; } td { border:0; padding:8px 12px; }
+  td[data-l]::before { content:attr(data-l) " : "; color:var(--doux); font-size:.85rem; }
+  td.nom { font-weight:600; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mes formations</h1>
+  <p class="doux" id="date"></p>
+  <div id="liste"></div>
+</main>
+<script type="application/json" id="donnees">__DONNEES__</script>
+<script>
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const RESSENTI = { a_l_aise:'✓ à l’aise', presque:'? presque', pas_encore:'✗ pas encore' };   // les icônes de la page
+const NOMS = { acquise:'acquise', en_cours:'en cours', a_revoir:'à revoir', neuve:'jamais vue' };
+const COUL = { acquise:'var(--ok)', en_cours:'var(--moyen)', a_revoir:'var(--ko)', neuve:'var(--neuf)' };
+function el(nom, attrs, ...enfants) {
+  const e = document.createElement(nom);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === 'texte') e.textContent = v; else if (v != null) e.setAttribute(k, v); }
+  for (const c of enfants) if (c) e.append(c);
+  return e;
+}
+function courbe(scores) {
+  const NS = 'http://www.w3.org/2000/svg', L = 260, H = 54, s = document.createElementNS(NS, 'svg');
+  s.setAttribute('width', L); s.setAttribute('height', H); s.setAttribute('role', 'img');
+  s.setAttribute('aria-label', 'Scores des séances : ' + scores.join(', '));
+  const x = k => scores.length === 1 ? L / 2 : 6 + k * (L - 46) / (scores.length - 1), y = v => H - 6 - v * (H - 12) / 100;
+  const p = document.createElementNS(NS, 'polyline');
+  for (const v of [0, 100]) {                        // l'échelle : 0 et 100, discrets
+    const g = document.createElementNS(NS, 'line');
+    g.setAttribute('x1', 0); g.setAttribute('x2', L - 34); g.setAttribute('y1', y(v)); g.setAttribute('y2', y(v)); g.setAttribute('stroke', 'var(--trait)'); g.setAttribute('stroke-dasharray', '3 3');
+    s.append(g);
+  }
+  p.setAttribute('points', scores.map((v, k) => x(k) + ',' + y(v)).join(' ')); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'var(--accent)'); p.setAttribute('stroke-width', '2');
+  s.append(p);
+  const fin = document.createElementNS(NS, 'text');
+  fin.setAttribute('x', L - 28); fin.setAttribute('y', y(scores[scores.length - 1]) + 4); fin.setAttribute('fill', 'var(--texte)'); fin.setAttribute('font-size', '12');
+  fin.textContent = scores[scores.length - 1];
+  s.append(fin);
+  scores.forEach((v, k) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', x(k)); c.setAttribute('cy', y(v)); c.setAttribute('r', 3); c.setAttribute('fill', 'var(--accent)'); s.append(c); });
+  return s;
+}
+document.getElementById('date').textContent = 'Tableau du ' + D.date + ' — une vue générée : elle se met à jour quand tu dis « montre mon tableau de formation ».';
+const liste = document.getElementById('liste');
+if (!D.formations.length) liste.append(el('div', { class:'carte', texte:'Aucune formation pour l’instant. Dis à ton assistant : « je veux me former sur … ».' }));
+for (const f of D.formations) {
+  const c = el('div', { class:'carte' },
+    el('div', { class:'tete' }, el('h2', { texte:f.sujet }), el('span', { class:'puce' + (f.statut === 'acquise' ? ' ok' : f.due ? ' due' : ''), texte:f.statut === 'acquise' ? '✅ acquise' : f.due ? '⏳ séance due' : 'en cours' })),
+    el('p', { class:'doux', texte:[f.objectif, f.niveau, f.projet ? 'projet ' + f.projet : null, f.echeance ? 'échéance ' + f.echeance : null].filter(Boolean).join(' · ') }));
+  const ch = el('div', { class:'chiffres' });
+  [[f.seances, 'séances'], [f.dernier_score ?? '—', 'dernier score'], [f.notions ? f.notions.filter(n => n.ressenti === 'a_l_aise').length + ' / ' + f.notions.length : '—', 'notions où tu es à l’aise'], [f.dues, 'à revoir aujourd’hui'], [f.gardees, 'réponses gardées']]
+    .forEach(([v, l]) => ch.append(el('div', {}, el('b', { texte:String(v) }), el('span', { class:'doux', texte:l }))));
+  c.append(ch);
+  if (f.scores.length > 1) c.append(courbe(f.scores));
+  if (f.notions && f.notions.length) {
+    const t = el('table', {}, el('tr', { class:'entete' }, ...['Notion', 'Ton ressenti', 'Bonnes réponses', 'Aux questions', 'Réponses', 'À revoir le'].map(x => el('th', { texte:x }))));
+    for (const n of f.notions) {
+      const j = el('span', { class:'jauge' }, el('i', { style:'width:' + (n.taux ?? 0) + '%;background:' + COUL[n.etat] }));
+      t.append(el('tr', {}, el('td', { class:'nom', texte:n.notion }), el('td', { 'data-l':'Ton ressenti', texte:RESSENTI[n.ressenti] || '— pas encore dit' }), el('td', { 'data-l':'Bonnes réponses' }, j, document.createTextNode(n.taux === null ? '—' : n.taux + ' %')),
+        el('td', { class:n.etat, 'data-l':'Aux questions', texte:NOMS[n.etat] + (n.due ? ' · due' : '') }), el('td', { 'data-l':'Réponses', texte:String(n.reponses) }), el('td', { 'data-l':'À revoir le', texte:n.prochaine || '—' })));
+    }
+    c.append(el('div', { class:'table' }, t));
+  } else c.append(el('p', { class:'doux', texte:f.banque || 'Pas encore de banque de questions.' }));
+  if (f.attente) c.append(el('div', { class:'dire attente', texte:f.attente + ' réponse(s) ouverte(s) attendent leur note : dis « note mes réponses ».' }));
+  c.append(el('div', { class:'dire', texte:'Pour te re-tester : dis à ton assistant « re-teste-moi sur ' + f.sujet + ' ».' }));
+  liste.append(c);
+}
+</script>
+</body>
+</html>

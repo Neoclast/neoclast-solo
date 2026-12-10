@@ -1,0 +1,95 @@
+# Les outils externes : la loi du module `outils` (20/11/2026), lue par `solo outils`.
+# Un service qui sort de Claude ou de Codex (une voix de synthèse, un générateur d'images, un moteur de rendu…) ne
+# s'utilise qu'après une carte qui compare les outils d'une thématique : performance, plan gratuit, limites, coût.
+#
+# Ce que le moteur sait est DATÉ (`vu_le`) et périmé après `veille_jours` : une offre, un prix ou une licence change.
+# Une information périmée n'est jamais présentée comme actuelle ; elle est marquée « à revoir » et la veille la relève
+# (Context7 d'abord, sinon la documentation officielle). La veille PROPOSE une fiche, l'utilisateur tranche : jamais de
+# mise à jour automatique (même règle que config/outils-supports.yml, qui reste le catalogue des supports d'/aligner).
+#
+# Une fiche de l'instance (`outils/<id>.md`, écrite par `solo outils noter`) remplace la graine du même id.
+version: 1
+veille_jours: 30
+
+# Les thématiques connues ; une thématique nouvelle s'ajoute ici, sur l'accord de l'utilisateur.
+thematiques:
+  rendu: "assembler une vidéo (texte animé, images, son) et la rendre en MP4"
+  voix: "transformer un texte en voix, avec l'horodatage mot à mot pour les sous-titres"
+  visuels: "générer des images ou des plans d'illustration (B-roll)"
+  transcription: "transformer un enregistrement en texte (réunion, note vocale)"
+  memoire: "retrouver l'information utile dans ses documents (recherche, RAG)"
+  reunions: "enregistrer, transcrire et résumer une réunion"
+
+# Ce que l'utilisateur cherche quand il choisit : la carte trie selon l'intention.
+intentions:
+  initier: "tester et apprendre, sans compte ni dépense si possible"
+  cout: "le coût le plus bas, plans gratuits d'abord"
+  capitaliser: "le plus performant, pour en faire un savoir-faire durable"
+
+# Les commandes qui se servent d'outils externes, et pour quelles thématiques : `solo outils liste --pour <commande>`
+# rend leur carte avant la commande. Une commande arrivée avec le moteur est lue dans la loi du moteur.
+usages:
+  video: [rendu, voix]
+
+# À intention égale, l'ordre de préférence : rester dans son environnement d'abord.
+preference: [interne, local, cli, mcp, api, app]
+
+# Les graines : ce que le moteur a relevé, à la date dite. `plan: inconnu` = jamais relevé, la veille le fera.
+graines:
+  - id: remotion
+    nom: Remotion
+    thematique: rendu
+    acces: local
+    plan: gratuit
+    limites: "licence gratuite pour un individu ou une organisation de 3 personnes au plus, usage commercial compris ; au-delà, licence d'entreprise payante"
+    cout: "0 € jusqu'à 3 personnes"
+    licence: "remotion.dev/docs/license/faq"
+    demande: "Node.js ; un navigateur sans interface est téléchargé au premier rendu"
+    vu_le: 2026-11-20
+    source: "https://www.remotion.dev/docs/license/faq"
+  - id: dictee-systeme
+    nom: "La dictée de ton système (macOS, Windows, téléphone)"
+    thematique: transcription
+    acces: interne
+    plan: gratuit
+    limites: "texte seulement : aucun enregistrement gardé, pas d'horodatage ; la ponctuation se dicte ; selon le système et le réglage, la voix est traitée sur l'appareil ou envoyée à son éditeur (à vérifier dans tes réglages)"
+    cout: "0 €"
+    vu_le: 2026-11-20
+  - id: whisper-local
+    nom: "Whisper sur ta machine (whisper.cpp)"
+    thematique: transcription
+    acces: local
+    plan: inconnu
+    vu_le: 2026-11-20
+  - id: enregistrement
+    nom: "Ta propre voix (micro du téléphone ou de l’ordinateur)"
+    thematique: voix
+    acces: local
+    plan: gratuit
+    limites: "aucun horodatage mot à mot sans outil de transcription"
+    cout: "0 €"
+    vu_le: 2026-11-20
+  - id: voix-systeme
+    nom: "La voix de synthèse du système"
+    thematique: voix
+    acces: local
+    plan: gratuit
+    limites: "voix peu naturelle ; aucun horodatage mot à mot ; macOS seulement (commande say) dans ce moteur"
+    cout: "0 €"
+    vu_le: 2026-11-20
+  - id: elevenlabs
+    nom: ElevenLabs
+    thematique: voix
+    acces: api
+    plan: inconnu
+    vu_le: 2026-11-20
+    cle_env: ELEVENLABS_API_KEY
+    donnees_envoyees: "le texte du script (et un échantillon de ta voix si tu la clones : la voix d'un tiers, seulement avec son accord écrit)"
+  - id: fal-ai
+    nom: Fal.ai
+    thematique: visuels
+    acces: api
+    plan: inconnu
+    vu_le: 2026-11-20
+    cle_env: FAL_KEY
+    donnees_envoyees: "le prompt de chaque image"

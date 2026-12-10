@@ -1,0 +1,9 @@
+{
+  "_comment": "Socle commun (13/11/2026) : bloc Stop qu'un produit consommateur FUSIONNE dans le .claude/settings.json de son instance. Chemins relatifs au projet ($CLAUDE_PROJECT_DIR), jamais à une installation machine : la garde lit la copie de l'instance (socle_commun/). Avec <projet>/.claude/neoclast-profil = socle, les hooks de la méthode installés pour la machine se taisent dans ce projet (retrait-moteur.sh).",
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/socle_commun/_METHODOLOGY/hooks/cta-gate.sh", "timeout": 20 } ] },
+      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/socle_commun/_METHODOLOGY/hooks/contexte-gate.sh", "timeout": 20 } ] }
+    ]
+  }
+}

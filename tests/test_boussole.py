@@ -1,0 +1,294 @@
+"""La boussole : la table des familles (moteur) et le format du cap (instance) — socle/boussole.py, 28/11/2026."""
+import copy
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "socle"))
+import boussole  # noqa: E402
+
+CAP = {"projets": [{"id": "atelier", "nom": "Mon atelier", "description": "je veux former des équipes", "dit_le": "2026-11-30",
+                    "famille": "revenus", "sous": "clients"},
+                   {"id": "livre", "nom": "Mon livre", "famille": "connaissances", "sous": "ecrire"},
+                   {"id": "oral", "nom": "Mon oral"}],
+       "cap": []}
+LUNDI, MARDI, MERCREDI_9H, MERCREDI_15H, DIMANCHE, LUNDI_SUIVANT = (
+    datetime(2026, 11, 30, 9), datetime(2026, 12, 1, 9), datetime(2026, 12, 2, 9), datetime(2026, 12, 2, 15),
+    datetime(2026, 12, 6, 20), datetime(2026, 12, 7, 9))
+
+
+def ids(cap, quand):
+    return [p["id"] for p in boussole.ordre_projets(cap, quand)]
+
+
+def avec(*passages):
+    c = copy.deepcopy(CAP)
+    c["cap"] = [dict(p) for p in passages]
+    boussole.valider(c)
+    return c
+
+
+class Table(unittest.TestCase):
+    def test_la_table_du_moteur_est_coherente(self):
+        self.assertEqual(boussole.coherence(boussole.table()), [])
+
+    def test_les_sept_familles_du_document(self):
+        t = boussole.table()["boussole"]["familles"]
+        self.assertEqual(list(t), ["revenus", "financement", "communiquer", "reseau", "projets", "formation", "connaissances"])
+
+    def test_non_outillee_dite_et_sans_candidate(self):
+        sp = boussole.sous_priorites(boussole.table())
+        for cle in (("financement", "perso"), ("financement", "amortissement"), ("connaissances", "ecrire")):
+            self.assertFalse(boussole.outillee(sp[cle]), cle)
+            self.assertFalse(sp[cle].get("cles"), cle)
+        self.assertTrue(boussole.outillee(sp[("revenus", "clients")]))
+        self.assertTrue(boussole.outillee(sp[("formation", "ecole")]))          # lot 2, T5 (28/11) : solo ecole
+
+    def casser(self, chemin, valeur):
+        t = copy.deepcopy(boussole.table())
+        f, s, *reste = chemin
+        d = t["boussole"]["familles"][f]["sous"][s]
+        for k in reste[:-1]:
+            d = d.setdefault(k, {})
+        d[reste[-1]] = valeur
+        return boussole.coherence(t)
+
+    def test_temoins_une_table_fausse_est_refusee(self):
+        self.assertIn("commande 'nexiste-pas' absent", " ".join(self.casser(("revenus", "clients", "sert", "commandes"), ["nexiste-pas"])))
+        self.assertIn("agent 'personne' absent", " ".join(self.casser(("revenus", "clients", "sert", "agents"), ["personne"])))
+        self.assertIn("public 'martien' sans persona", " ".join(self.casser(("revenus", "clients", "publics"), ["martien"])))
+        self.assertIn("module 'inconnu' inconnu", " ".join(self.casser(("revenus", "clients", "modules"), ["inconnu"])))
+        self.assertIn("clé de priorité 'rien' inconnue", " ".join(self.casser(("revenus", "clients", "cles"), ["rien"])))
+        # une commande qui existe mais que les modules demandés n'installent pas : l'utilisateur ne l'aurait pas
+        self.assertIn("n'est installé par aucun des modules demandés", " ".join(self.casser(("revenus", "clients", "sert", "commandes"), ["video"])))
+        # une sous-priorité sans rien pour la servir ne fait monter aucune clé (le défaut des 4 clés vides, 28/11)
+        self.assertIn(boussole.PAS_OUTILLEE, " ".join(self.casser(("financement", "perso", "cles"), ["projets"])))
+
+
+class Cap(unittest.TestCase):
+    def test_sans_passage_l_ordre_durable(self):
+        self.assertEqual(ids(avec(), LUNDI), ["atelier", "livre", "oral"])
+
+    def test_matinee_reservee_un_jour_date(self):
+        c = avec({"projet": "livre", "portee": "jour", "date": "2026-12-02", "moment": "matin",
+                  "pourquoi": "mercredi matin c'est mon livre", "dit_le": "2026-11-30"})
+        self.assertEqual(ids(c, LUNDI), ["atelier", "livre", "oral"])            # dit lundi : rien ne bouge lundi
+        self.assertEqual(ids(c, MARDI), ["atelier", "livre", "oral"])            # ni la veille
+        self.assertEqual(ids(c, MERCREDI_9H), ["livre", "atelier", "oral"])      # mercredi matin : en tête
+        self.assertEqual(ids(c, MERCREDI_15H), ["atelier", "livre", "oral"])     # l'après-midi : l'ordre habituel revient
+        tete = boussole.ordre_projets(c, MERCREDI_9H)[0]
+        self.assertEqual(boussole.raison_en_mots(tete["raison"]),
+                         "matinée réservée (dit le 30/11) : « mercredi matin c'est mon livre »")
+
+    def test_devant_un_autre_jusqu_a_une_date_puis_retour_seul(self):
+        c = avec({"projet": "oral", "portee": "jusqu_au", "date": "2026-12-06", "devant": "livre", "pourquoi": "cette semaine"})
+        self.assertEqual(ids(c, LUNDI), ["atelier", "oral", "livre"])            # devant le livre, pas devant tout
+        self.assertEqual(ids(c, DIMANCHE), ["atelier", "oral", "livre"])         # dernier jour compris
+        self.assertEqual(ids(c, LUNDI_SUIVANT), ["atelier", "livre", "oral"])    # périmé seul, sans geste
+
+    def test_le_plus_precis_a_le_dernier_mot(self):
+        c = avec({"projet": "oral", "portee": "durable", "pourquoi": "toujours d'abord"},
+                 {"projet": "livre", "portee": "jour", "date": "2026-12-02", "pourquoi": "journée livre"})
+        self.assertEqual(ids(c, LUNDI), ["oral", "atelier", "livre"])
+        self.assertEqual(ids(c, MERCREDI_15H), ["livre", "oral", "atelier"])     # journée entière : l'après-midi aussi
+
+    def refus(self, motif, projets=None, passages=()):
+        c = {"projets": projets if projets is not None else copy.deepcopy(CAP["projets"]), "cap": list(passages)}
+        with self.assertRaisesRegex(boussole.Refus, motif):
+            boussole.valider(c)
+
+    def test_temoins_un_cap_illisible_est_refuse(self):
+        self.refus("projet 'roman' inconnu", passages=[{"projet": "roman", "portee": "durable", "pourquoi": "x"}])
+        self.refus("portee 'aujourdhui'", passages=[{"projet": "livre", "portee": "aujourdhui", "pourquoi": "x"}])
+        self.refus("exige une date", passages=[{"projet": "livre", "portee": "jour", "pourquoi": "x"}])
+        self.refus("illisible", passages=[{"projet": "livre", "portee": "jour", "date": "mercredi", "pourquoi": "x"}])
+        self.refus("pour une portee « jour » seulement", passages=[{"projet": "livre", "portee": "jusqu_au", "date": "2026-12-06", "moment": "matin", "pourquoi": "x"}])
+        self.refus("pourquoi absent", passages=[{"projet": "livre", "portee": "durable"}])
+        self.refus("doit nommer un autre projet", passages=[{"projet": "livre", "portee": "durable", "devant": "livre", "pourquoi": "x"}])
+        self.refus("en double", projets=[{"id": "a", "nom": "A"}, {"id": "a", "nom": "B"}])
+        self.refus("minuscules", projets=[{"id": "Mon Livre", "nom": "A"}])
+        self.refus("sous-priorité 'poterie' inconnue", projets=[{"id": "a", "nom": "A", "famille": "revenus", "sous": "poterie"}])
+
+
+class Commande(unittest.TestCase):
+    """T3 : la carte, et la seule écriture — prise par /boussole et par /hebdo, jamais sans « appliquer »."""
+
+    def setUp(self):
+        import init
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name).resolve() / "ada"
+        init.appliquer(init.plan({"assistant": "Ada", "protagoniste": {"prenom": "Lou"}, "cli": "ada",
+                                  "raison": "écrire mon livre", "modules": [], "priorites": ["projets"]},
+                                 self.d, date(2026, 11, 30)), self.d)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def jouer(self, *args):
+        e = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"} | {"SOLO_DONNEES": str(self.d), "HOME": self.t.name}
+        return subprocess.run([sys.executable, *args], cwd=self.d, capture_output=True, text=True, env=e)
+
+    def boussole(self, *args, quand="2026-11-30T09:00", code=0):
+        r = self.jouer("socle/boussole.py", "--quand", quand, *args)
+        self.assertEqual(r.returncode, code, r.stdout[-900:] + r.stderr[-900:])
+        return r.stdout
+
+    def dire(self, donnees, issue="appliquer", **kw):
+        (self.d / "dit.yml").write_text(yaml.safe_dump({**donnees, "issue": issue}, allow_unicode=True), encoding="utf-8")
+        return self.boussole("--issues", "dit.yml", **kw)
+
+    def deux_projets(self):
+        return self.dire({"projets": [
+            {"id": "atelier", "nom": "Mon atelier", "contexte": "professionnel", "description": "je veux former des équipes"},
+            {"id": "livre", "nom": "Mon livre", "contexte": "artistique", "famille": "connaissances", "sous": "ecrire"}]})
+
+    def lignes(self, **kw):
+        return [l for l in self.boussole(**kw).splitlines() if re.match(r"\d+\. ", l)]
+
+    def cap(self):
+        return (self.d / "00-boussole/cap.md").read_text(encoding="utf-8")
+
+    def test_sans_cap_l_ordre_actuel_inchange(self):
+        avant = (self.d / "00-boussole/priorites.md").read_bytes()
+        ecran = self.boussole()
+        self.assertIn("Aucun projet nommé pour l'instant : dis-moi ce qui compte pour toi", ecran)
+        self.assertIn("📐 Ordre du matin (familles) : 1. Avancée des projets", ecran)
+        self.assertFalse((self.d / "00-boussole/cap.md").exists())
+        self.assertEqual((self.d / "00-boussole/priorites.md").read_bytes(), avant)
+
+    def test_nommer_ses_projets_puis_la_carte(self):
+        sortie = self.deux_projets()
+        self.assertIn("nouveau projet : Mon atelier", sortie)
+        self.assertEqual(self.lignes(), ["1. Mon atelier — son rang habituel", "2. Mon livre — son rang habituel"])
+        self.assertIn("➜ prochain geste : à dire — par quoi commencer ?", self.boussole())
+        etat = json.loads((self.d / "suivi/etat.json").read_text(encoding="utf-8"))
+        self.assertEqual([(p["id"], p["context"]) for p in etat["projects"]], [("atelier", "professionnel"), ("livre", "artistique")])
+        self.assertIn("je veux former des équipes", self.cap())                 # ses mots, mot pour mot
+        detail = self.boussole("--detail")
+        self.assertIn("Acquérir, exploiter et créer des connaissances › Écrire mes propres contenus (cours, livre, chapitres) (pas encore outillée)", detail)
+        self.assertIn("📊 Renseigné : 3/6", detail)                              # le compte est en détail, pas sur la carte
+        self.assertNotIn("Renseigné", self.boussole())
+        self.assertIn("✅ boussole fini", self.jouer("scripts/done.py", "boussole", "--date", "2026-11-30").stdout)
+
+    def test_refuser_n_ecrit_rien_appliquer_inverse_jusqu_a_dimanche(self):
+        self.deux_projets()
+        avant = self.cap()
+        passage = {"passages": [{"projet": "livre", "portee": "jusqu_au", "date": "2026-12-06", "devant": "atelier",
+                                 "pourquoi": "mon livre passe devant mon atelier cette semaine"}]}
+        sortie = self.dire(passage, issue="refuser")
+        self.assertIn("AVANT\n  1. Mon atelier", sortie)
+        self.assertIn("APRÈS\n  1. Mon livre — devant jusqu'au 06/12 (dit le 30/11) : « mon livre passe devant mon atelier cette semaine »", sortie)
+        self.assertIn("rien n'est écrit", sortie)
+        self.assertEqual(self.cap(), avant)                                      # témoin : sans « appliquer », octet pour octet
+        self.dire(passage)
+        self.assertEqual([l[:12] for l in self.lignes()], ["1. Mon livre", "2. Mon ateli"])
+        self.assertEqual([l[:12] for l in self.lignes(quand="2026-12-06T20:00")], ["1. Mon livre", "2. Mon ateli"])
+        self.assertEqual(self.lignes(quand="2026-12-07T09:00"),                  # lundi suivant : l'ordre d'avant, seul
+                         ["1. Mon atelier — son rang habituel", "2. Mon livre — son rang habituel"])
+
+    def test_durable_la_meme_ecriture_depuis_boussole_et_depuis_hebdo(self):
+        changement = {"passages": [{"projet": "livre", "portee": "durable", "pourquoi": "désormais, d'abord mon livre"}]}
+
+        def projets_et_historique():
+            fm = yaml.safe_load(self.cap().split("---\n")[1])
+            return [p["id"] for p in fm["projets"]], fm["cap"], [h["quoi"] for h in fm["historique"]][-1], fm["historique"][-1]["par"]
+
+        self.deux_projets()
+        self.dire(changement)
+        par_boussole = projets_et_historique()
+        (self.d / "00-boussole/cap.md").unlink()
+        etat = self.d / "suivi/etat.json"
+        e = json.loads(etat.read_text(encoding="utf-8"))
+        e["projects"] = []
+        etat.write_text(json.dumps(e), encoding="utf-8")
+        self.deux_projets()
+        (self.d / "hebdo.yml").write_text(yaml.safe_dump({"ordre": changement, "weekend": "ok", "menage": {"vide": True},
+                                                          "issues": []}, allow_unicode=True), encoding="utf-8")
+        r = self.jouer("socle/hebdo.py", "--issues", "hebdo.yml", "--date", "2026-11-30", "--sans-agenda")
+        self.assertEqual(r.returncode, 0, r.stdout[-900:] + r.stderr[-900:])
+        par_hebdo = projets_et_historique()
+        self.assertEqual(par_boussole[:3], par_hebdo[:3])                        # même ordre, même ligne d'historique
+        self.assertEqual(par_boussole[0], ["livre", "atelier"])
+        self.assertEqual((par_boussole[3], par_hebdo[3]), ("boussole", "hebdo"))
+        note = next((self.d / "journal/hebdo").glob("*.md")).read_text(encoding="utf-8")
+        self.assertIn("🧭 Ordre de passage : corrigé — Mon livre — devant, durablement", note)
+
+    def test_hebdo_refuse_un_ordre_que_la_boussole_refuse(self):
+        self.deux_projets()
+        avant = self.cap()
+        (self.d / "hebdo.yml").write_text(yaml.safe_dump({"ordre": {"ordre": ["livre"]}, "weekend": "ok",
+                                                          "menage": {"vide": True}, "issues": []}), encoding="utf-8")
+        r = self.jouer("socle/hebdo.py", "--issues", "hebdo.yml", "--date", "2026-11-30", "--sans-agenda")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("il se donne complet", r.stdout)
+        self.assertEqual(self.cap(), avant)
+        self.assertFalse(list((self.d / "journal/hebdo").glob("2026-*.md")) if (self.d / "journal/hebdo").is_dir() else [])
+
+    def test_le_prochain_geste_vient_du_suivi(self):
+        self.deux_projets()
+        etat = self.d / "suivi/etat.json"
+        e = json.loads(etat.read_text(encoding="utf-8"))
+        base = {"status": "prete", "owner": "Lou", "source": "dit le 30/11", "project_id": "atelier", "domain": "commercial",
+                "execution_policy": e["execution_policy"]}
+        e["actions"] = [{**base, "id": "ACT-ATELIER-SITE", "title": "Refaire le site", "next_step": "choisir trois photos",
+                         "priority": 50, "review": {"date": "2026-12-10"}},
+                        {**base, "id": "ACT-ATELIER-PROPOSITION", "title": "Proposition pour l'école",
+                         "next_step": "écrire la proposition pour l'école", "priority": 10, "review": {"date": "2026-12-03"}}]
+        etat.write_text(json.dumps(e, ensure_ascii=False), encoding="utf-8")
+        ecran = self.boussole()
+        self.assertIn("1. Mon atelier — son rang habituel\n   ➜ prochain geste : écrire la proposition pour l'école", ecran)
+        self.assertIn("2. Mon livre — son rang habituel\n   ➜ prochain geste : à dire — par quoi commencer ?", ecran)
+
+    def test_l_ordre_du_matin_se_corrige_par_la_meme_ecriture(self):
+        import init
+        d = self.d.parent / "bea"
+        init.appliquer(init.plan({"assistant": "Bea", "protagoniste": {"prenom": "Lou"}, "cli": "bea", "raison": "des clients",
+                                  "modules": ["email", "pipeline"], "comptes": {"pro": "lou@exemple.fr"},
+                                  "priorites": ["projets", {"cle": "sortant", "titre": "Mes \"prospects\" du jour"}]},
+                                 d, date(2026, 11, 30)), d)
+        self.d = d
+        p = d / "00-boussole/priorites.md"
+        avant = p.read_text(encoding="utf-8")
+        self.assertIn("il manque sortant", self.dire({"cles": ["projets"]}, code=1))          # l'ordre se donne complet
+        self.assertIn("priorité 'poterie' inconnue", self.dire({"cles": ["projets", "sortant", "poterie"]}, code=1))
+        self.assertIn("demande le module jobs, inactif", self.dire({"cles": ["projets", "sortant", "canaux"]}, code=1))
+        self.assertEqual(p.read_text(encoding="utf-8"), avant)
+        self.dire({"cles": ["sortant", "cash", "projets"]}, quand="2026-12-04T10:00")
+        fm = yaml.safe_load(p.read_text(encoding="utf-8").split("---\n")[1])
+        self.assertEqual([(o["rang"], o["cle"]) for o in fm["ordre"]], [(1, "sortant"), (2, "cash"), (3, "projets")])
+        self.assertEqual(fm["ordre"][0]["titre"], 'Mes "prospects" du jour')                 # son titre est gardé
+        self.assertEqual(fm["ordre"][1]["sources"], ["file_💰"])                             # la clé neuve vient de la table
+        self.assertEqual(str(fm["maj"]), "2026-12-04")
+        self.assertIn('1. **Mes "prospects" du jour**\n2. **Clients bloqués à l\'activation**\n3. **Avancée des projets**',
+                      p.read_text(encoding="utf-8"))
+        self.assertIn("Ses mots : *« des clients »*.", p.read_text(encoding="utf-8"))        # le reste du fichier ne bouge pas
+        self.assertIn("ordre du matin : sortant › cash › projets", self.cap())               # même historique que les projets
+        (d / "vide.json").write_text("{}", encoding="utf-8")
+        r = self.jouer("socle/brief.py", "--date", "2026-12-04", "--fixtures", "vide.json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-600:])                         # /routine-matin relit le fichier réécrit
+        self.assertIn("1 · SORTANT", r.stdout)
+
+    def test_temoins_refus_sans_ecriture(self):
+        self.deux_projets()
+        avant = self.cap()
+        for donnees, motif in (({"passages": [{"projet": "livre", "portee": "jour", "date": "2026-11-20", "pourquoi": "x"}]}, "est passée"),
+                               ({"projets": [{"id": "oral", "nom": "Mon oral"}]}, "contexte attendu"),
+                               ({"ordre": ["livre"]}, "il se donne complet"),
+                               ({"retirer": [{"projet": "livre", "portee": "jour", "date": "2026-12-02"}]}, "aucun passage"),
+                               ({}, "rien à changer")):
+            self.assertIn(motif, self.dire(donnees, code=1))
+        self.assertIn("issue attendue", self.dire({"ordre": ["livre", "atelier"]}, issue="peut-etre", code=1))
+        self.assertEqual(self.cap(), avant)
+
+
+if __name__ == "__main__":
+    unittest.main()

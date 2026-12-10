@@ -1,0 +1,26 @@
+# Presse : un communiqué ou un dossier de presse, du brouillon à la diffusion — /presse (équipe média, 03/11/2026).
+type: presse
+chemin: "60-strategie/presse/<dossier>/<slug>.md"   # slug : AAAA-MM-JJ-<venture>-<objet>[-vN]
+dossier: { selon: genre, communique: communiques, pitch: communiques, dossier: dossiers }   # <dossier> du chemin, choisi par le champ
+statut: { valeurs: [brouillon, a_relire, valide, diffuse, abandonne], ouvert: [brouillon, a_relire] }
+champs:
+  genre:      { requis: true,  valeurs: [communique, dossier, pitch], note: "pitch = le mail ou message court qui accompagne l'envoi à un journaliste" }
+  cible:      { requis: true,  note: "média, rubrique, lectorat, angle : écrits avant la première ligne (règle de vibe)" }
+  venture:    { requis: true,  format: "[[venture]]", note: "la fiche 20-ventures/<venture>/_fiche.md fait foi sur les faits" }
+  version:    { requis: false, format: "entier", note: "V0 = texte de l'utilisateur ; V1 = session ; V2 = vibe ; ensuite au fil des relectures" }
+  strategie:  { requis: true,  valeurs: [medias], note: "discours médias (60-strategie/discours/medias.md), jamais le discours commercial ni job/mission" }
+  auteur:     { requis: true,  valeurs: [vibe, protagoniste, session, plume] }
+  diffusion:  { requis: "si statut in [valide, diffuse]", format: "AAAA-MM-JJ", note: "date voulue par l'utilisateur ; diffuse ⇒ la date réelle" }
+  diffuse_a:  { requis: "si diffuse", note: "personnes ou médias (slugs de 80-personnes/ ou 70-organisations/) qui l'ont reçu, donnés par l'utilisateur" }
+  version_travail: { requis: false, note: "lien du Google Doc où l'utilisateur retravaille le texte, s'il y en a un" }
+  base:       { requis: false, note: "le fichier dont cette version part (ex. l'annexe V1 dans 20-ventures/)" }
+  raison:     { requis: "si abandonne", note: "les mots de l'utilisateur (retouche ou abandon)" }
+  test_coherence: { requis: false, note: "les 4 questions du ton-de-voix cochées, avec la date" }
+  a_verifier_avant_envoi: { requis: false, note: "ce qui doit être vrai le jour de la diffusion (outil en ligne, site publié, visuels), relu par l'utilisateur avant d'envoyer" }
+regles:
+  - "le statut avance par `solo presse --issues`, jamais à la main ; `valide` = l'utilisateur a dit « ça me va »"
+  - "l'utilisateur diffuse, comme il envoie : la CLI ne fait que constater (date et destinataires donnés par lui)"
+  - "un texte sans `cible` ne s'écrit pas : vibe pose la cible d'abord"
+  - "les faits viennent de la fiche venture, du manifeste et des documents fondateurs ; aucun chiffre ni nom de client inventé"
+  - "une version retouchée par l'utilisateur alimente <dossier du protagoniste>/plume/exemples/ (greffier)"
+vues_generees: []

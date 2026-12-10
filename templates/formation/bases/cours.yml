@@ -1,0 +1,66 @@
+# Le cours natif « Les bases de ton assistant » (04/12/2026, né d'une séance d'essai) : le même pour tous, posé par
+# `formation bases`. La session y ajoute, notion par notion, UN exemple tiré de ce que l'utilisateur a fait lui-même
+# (`exemples_en_plus`), puis `formation questions <slug>` le valide. Jamais le nom de l'atelier : « natif » et « à toi ».
+cours:
+  - notion: "le fichier .md"
+    definition: "Un fichier .md, c'est un simple fichier de texte, avec quelques signes pour la mise en forme (# pour un titre, - pour une liste). Tu peux le lire comme une note, et ton assistant aussi."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "Tout ce que ton assistant range pour toi est écrit dans des fichiers .md : tes projets, tes notes, tes brouillons. Rien n'est caché dans une base que tu ne pourrais pas ouvrir."
+      - projet: "ton assistant"
+        cas: existe
+        texte: "Sa notice est un fichier .md posé dans ton dossier : il la relit au début de chaque conversation, avec ses règles permanentes."
+    nuance: "Le bloc entre deux lignes --- en haut d'une fiche range des informations courtes (une date, un état) que ton assistant lit d'un coup d'œil."
+  - notion: "la commande"
+    definition: "Une commande, c'est un mot qui commence par / et qui lance un travail entier, toujours de la même façon. Tu la tapes, ton assistant déroule les étapes."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "/routine-matin prépare ton brief du matin : ce qui compte aujourd'hui, et par quoi commencer."
+      - projet: "ton assistant"
+        cas: existe
+        texte: "/routine-soir relit ta journée avec toi, en quelques lignes."
+    nuance: "Tu n'es jamais obligé de connaître les commandes : dire ce que tu veux avec tes mots marche aussi, ton assistant choisit la bonne."
+  - notion: "le skill"
+    definition: "Un skill, c'est un savoir-faire écrit une fois dans un fichier .md, que ton assistant relit chaque fois que le sujet revient. Tu n'as plus à le réexpliquer."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "Ton assistant arrive avec des skills natifs : l'un d'eux lui apprend à te proposer une nouvelle capacité quand tu demandes quelque chose qu'il ne sait pas encore faire."
+      - projet: "ta vie"
+        cas: pourrait
+        texte: "Ta façon de préparer un rendez-vous, une séance ou un devis peut devenir un skill à toi : tu la dis une fois, il la suit ensuite."
+    nuance: "Un skill s'améliore quand tu veux : « ça, ça ne va pas », « fais plutôt comme ça », et vous le modifiez ensemble."
+  - notion: "l'agent"
+    definition: "Un agent, c'est un spécialiste que ton assistant appelle pour une tâche précise. Son rôle et ses règles sont écrits, eux aussi, dans un fichier .md. Il fait son travail, puis rend la main."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "Pour écrire un message dans ta voix, ton assistant appelle Plume : il part de ta façon de parler, prépare un brouillon, et n'envoie jamais rien."
+      - projet: "ta vie"
+        cas: pourrait
+        texte: "Quand une tâche revient souvent et demande un vrai métier (relire un contrat, préparer un entretien), un agent la fait chaque fois avec les mêmes exigences."
+  - notion: "natif ou à toi"
+    definition: "Natif, c'est ce que ton assistant sait faire pour tout le monde : sa tuyauterie. À toi, c'est ce que tu y ajoutes : tes skills, tes dossiers, tes règles. Une mise à jour change le natif, jamais ce qui est à toi."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "La routine du matin, la boussole de tes projets et les échéances sont natives : tous les assistants les ont."
+      - projet: "ta vie"
+        cas: pourrait
+        texte: "Une habitude de ton métier que personne d'autre n'a (ta façon de mener une séance, de présenter un devis) devient ta touche à toi."
+    analogie: "Le natif, c'est la cuisine équipée, la même pour tous. À toi, ce sont tes recettes."
+  - notion: "le point de reprise"
+    definition: "Un point de reprise, c'est une pause propre quand la conversation devient longue : ton assistant range ce qui compte dans tes fichiers, écrit une note de reprise, et tu repars sur une conversation neuve sans rien perdre."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "Quand la conversation est très longue, ton assistant te le propose lui-même, puis finit par « ✅ Tu peux clear » : c'est le signal que tout est rangé."
+      - projet: "ton assistant"
+        cas: existe
+        texte: "La note de reprise s'appelle NEXT_SESSION.md : elle dit où tout est rangé et donne la ligne à coller pour repartir. Elle est réécrite à chaque point de reprise."
+        fichier: "NEXT_SESSION.md"
+    glossaire:
+      clear: "vider la conversation en cours pour en commencer une neuve"
+    mecanisme: "Une conversation très longue coûte plus cher, et l'assistant finit par perdre de vue son début. Repartir à neuf avec une bonne note lui rend sa précision."

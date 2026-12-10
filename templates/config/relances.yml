@@ -1,0 +1,17 @@
+# Délais de relance lus par `solo relance`. Écrit par `solo init` ; modifié avec l'utilisateur.
+delais:              # jours après l'envoi
+  offre: 10
+  organisme: 7
+relance_2:           # jours après la relance-1 ; null = jamais de relance-2
+  offre: 7
+  organisme: null
+apres_derniere_relance: 7   # puis l'issue proposée est « clore »
+delai_envoi_brouillon: 2    # « relancer » : échéance = aujourd'hui + 2 j, le temps que l'utilisateur envoie
+reports_sans_fait: 1        # au-delà, un nouvel « attendre » sans fait nouveau est refusé (sauf --assume)
+organismes_bloques_par: null   # une action d'etat.json qui bloque les relances aux organismes, s'il y en a une
+candidatures_ouvertes:         # /create-opportunities (10/12/2026) : le rythme et le vivier, choisis avec l'utilisateur
+  par_jour: 3                  # candidatures ouvertes prêtes par jour ouvré (moins = réserve de `done`, jamais un blocage)
+  par_semaine: 15
+  organismes_par_seance: 10    # ce que Passeur ajoute au segment du jour
+  zone: ""                     # la zone servie d'abord (une ville, un quartier) ; vide = aucune
+  segments: [incubateur, reseau, ecole, coworking, collectivite, entreprise, entreprise_cse, organisme_formation]

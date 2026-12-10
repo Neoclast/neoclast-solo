@@ -1,0 +1,17 @@
+# Cible : un segment de prospection (dirigeant TPE, école, centre de formation, DRH, incubateur…).
+type: cible
+chemin: "50-cibles/<slug>.md"
+statut: { valeurs: [active, archive], ouvert: [] }
+champs:
+  nom:               { requis: true }
+  qui_decide:        { requis: false }
+  craintes:          { requis: false }
+  attentes:          { requis: false }
+  mots_a_eviter:     { requis: false, note: "alimente le lint-brouillon (vocabulaire interdit par cible)" }
+  mots_qui_parlent:  { requis: false }
+  organisations_connues: { requis: false, format: "liste de [[slug]] (3 au moins quand la cible est active)" }
+  catalogue:         { requis: false, format: "liste de [[slug]] de 40-catalogue/" }
+  canaux:            { requis: false, note: "où les trouver (plateformes, réseaux, événements)" }
+regles:
+  - "une cible sans mots_a_eviter ne contraint pas le lint ; une cible active en a au moins un"
+vues_generees: []

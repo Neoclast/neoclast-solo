@@ -1,0 +1,37 @@
+# /jobs — collecte des alertes emploi sans LLM. Écrit par `solo init` ; modifié avec l'utilisateur.
+version: 1
+# Où sont les alertes : par boîte, l'adresse et l'identifiant Gmail du libellé d'alertes (posé à la première passe
+# du courrier). Vide = aucune collecte, dit à l'écran.
+sources: {}
+fenetre_jours: 7
+# Fraîcheur (question 5 de /installer, 19/11/2026) : ne jamais être submergé. Une offre de `a_saisir_jours` jours ou
+# moins passe en tête, marquée ⚡ « à saisir » (les premières candidatures sont celles que le recruteur lit) ; au-delà
+# de `max_jours`, elle est écartée d'office et n'est jamais montrée. Conseil : 3 et 7.
+fraicheur:
+  a_saisir_jours: 3
+  max_jours: 7
+# Les canaux de la recherche (question 5 de /installer), pris dans le catalogue ci-dessous. Chaque veille dit, pour
+# chaque canal dû ce jour-là, « passé » ou « non passé : raison » : `solo jobs --verdicts` refuse sinon.
+# acces: mail = ses alertes, lues par le script (aucun geste) ; web = le site, ouvert par radar dans Chrome (lecture seule).
+# quand: jour (chaque jour) | vendredi (une fois par semaine). actif: false = gardé pour mémoire, jamais dû.
+# Catalogue : linkedin-alertes, indeed-alertes, collective-alertes (mail) · linkedin-site, indeed-site, wttj-site,
+#             collective-site, malt (missions entrantes, lues par le courrier), freework-site, francetravail-site, googlejobs-site (web)
+canaux: []
+# Plateforme et format, par expéditeur (premier motif qui correspond)
+expediteurs:
+  - { motif: "*@jobalert.indeed.com", format: indeed }
+  - { motif: "jobalerts-noreply@linkedin.com", format: linkedin }
+  - { motif: "jobs-noreply@linkedin.com", format: linkedin }
+  - { motif: "ops@collective.work", format: collective_brief }
+  - { motif: "no-reply@collective.work", format: collective_recap }
+# PASSE mécaniques : seulement ce que la carte dit sans ambiguïté ; dans le doute, radar lit.
+passe_mecanique:
+  age_max_jours: 7              # repli des instances d'avant le 19/11 : `fraicheur.max_jours` prime
+  cdi_salaire_min: null          # plancher CDI de l'utilisateur (question 5), appliqué si « CDI » et un salaire sont écrits
+  titres_dev: []
+  sauf_titre: []
+  titres_hors_sujet: [stage, stagiaire, alternance, alternant, alternante, apprenti, apprentie, apprentissage,
+                      intern, internship]
+  titres_cibles: []              # vide = aucune liste blanche
+  hors_france: []
+  remote: [télétravail, teletravail, remote, à distance, full remote]

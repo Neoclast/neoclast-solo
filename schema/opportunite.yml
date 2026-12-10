@@ -1,0 +1,37 @@
+# Opportunité : une mission, un poste, une vacation, un lead — dans le dossier de son organisation.
+type: opportunite
+chemin: "70-organisations/<slug-organisation>/AAAAMMJJ_<contrat>_<poste>.md"   # AAAAMMJJ = cree
+statut: { valeurs: [ouverte, close], ouvert: [ouverte], derive_de: etape }
+champs:
+  organisation:     { requis: true,  format: "[[slug]]" }
+  posture:          { requis: true,  valeurs: [entrepreneur, salarie, intermediaire] }
+  contrat:          { requis: true,  valeurs: [cdi, cdd, temps_partiel, freelance, vacations, prestation] }
+  catalogue:        { requis: false, format: "[[slug]] d'une fiche 40-catalogue/" }
+  contact:          { requis: false, format: "[[slug]] d'une fiche 80-personnes/" }
+  source:           { requis: true,  valeurs: [email, linkedin, reseau, inbound, plateforme] }
+  etape:
+    requis: true
+    valeurs_par_posture:
+      entrepreneur:  [lead, qualifie, proposition, negociation, gagne, perdu, en_sommeil]
+      salarie:       [reperee, candidature, entretien, offre_recue, acceptee, refusee, declinee]
+      intermediaire: [contact, dossier, reference, refuse]
+  mission:          { requis: false, valeurs: [a_venir, en_cours, terminee], note: "seulement si gagne / acceptee / reference" }
+  remuneration:     { requis: false, format: "texte libre, un seul champ (remplace TJM / Salaire / Rémunération)" }
+  prochaine_action: { requis: "si ouverte", format: "une phrase" }
+  echeance:         { requis: "si ouverte", format: "AAAA-MM-JJ" }
+  lieu:             { requis: false }
+  jobid:            { requis: false, note: "identifiant de la plateforme, noté dès le triage (règle atout)" }
+  ancien_dossier:   { requis: false, note: "migration : chemin d'origine offres/<dossier>" }
+  ancien_statut:    { requis: false, note: "migration : cellule Statut d'origine, texte brut" }
+etapes_terminales: [gagne, perdu, en_sommeil, acceptee, refusee, declinee, reference, refuse]
+regles:
+  - "statut = close si etape est terminale, sinon ouverte (calculé par la CLI, jamais saisi)"
+  - "ouverte ⇒ prochaine_action et echeance obligatoires (mécanisme de clôture §4 : rien ne se crée sans échéance)"
+  - "ouverte ⇒ au moins une action ouverte dans etat.json avec `fiche:` = ce fichier"
+  - "tout chiffre de remuneration se confronte à 00-boussole/criteres.md (sous le plancher CDI qui y est écrit = question à l'utilisateur)"
+  - "l'étiquette Gmail du fil découle de etape (table dans config/tri.yml, section `etape_vers_etiquette`)"
+vues_generees: [candidatures.md, relances-du-jour.md, leads-chauds.md, missions.md]
+correspondance_migration:   # jeton actuel de offre.md → etape (00-emplacements.md § C)
+  entrepreneur:  { a_postuler: qualifie, en_attente: proposition, en_process: negociation, refuse: perdu, abandon: en_sommeil }
+  salarie:       { a_postuler: reperee, en_attente: candidature, en_process: entretien, refuse: refusee, abandon: declinee }
+  intermediaire: { a_postuler: contact, en_attente: dossier, en_process: dossier, refuse: refuse, abandon: refuse }

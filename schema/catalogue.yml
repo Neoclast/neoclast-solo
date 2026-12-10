@@ -1,0 +1,18 @@
+# Catalogue : une offre commerciale de l'utilisateur (le mot « offre » seul est banni : on dit catalogue ou opportunité).
+type: catalogue
+chemin: "40-catalogue/<slug>.md"   # ex. intervention.md, product-builder-ia.md, accompagnement.md
+statut: { valeurs: [active, en_pause], ouvert: [] }
+champs:
+  nom:          { requis: true }
+  format:       { requis: true,  valeurs: [atelier, cours, programme, mission, accompagnement, service] }
+  public:       { requis: true,  format: "liste de [[cible]]" }
+  prix:         { requis: true,  note: "seule source des prix ; le lint refuse tout € d'un brouillon absent d'ici" }
+  promesse:     { requis: true,  note: "BUILD · LEARN · LEAD : la proposition audible dans tout message" }
+  contenu:      { requis: false }
+  preuves:      { requis: false, note: "jamais une séance présentée comme déjà animée si elle ne l'a pas été" }
+  vocabulaire_interdit: { requis: false, note: "ex. un mot que l'offre ne doit jamais porter" }
+  pdf:          { requis: false, format: "chemin dans 40-catalogue/pdf/" }
+regles:
+  - "une opportunité pointe un catalogue ; une organisation peut en servir plusieurs"
+  - "toute modification de prix = décision de l'utilisateur (jamais sur reco d'agent)"
+vues_generees: []

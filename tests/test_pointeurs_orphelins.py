@@ -1,0 +1,171 @@
+"""Les pointeurs Codex d'une commande partie du moteur ne restent plus chez l'instance (10/12/2026, consolidation de
+solo, préalable a). Le cas réel : après le renommage du 02/12 (`matin` → `routine-matin`), les pointeurs `matin` et
+`soir` générés par `solo init` sont restés chez l'instance ; seuls les LIENS morts partaient, et ces pointeurs sont des
+fichiers. Et la table `remplace:` de `modules.yml` (préalable b) : le démarrage dit « /courrier → /inbox » au lieu de
+« retiré du moteur ».
+
+Témoins négatifs : un pointeur d'une commande encore au moteur, un texte sans la marque, le miroir d'une commande
+personnelle (même marque, même vérité), une commande du socle et un pointeur dont la vérité est ailleurs ne partent
+jamais."""
+import os
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "socle"))
+import codex  # noqa: E402
+import liens  # noqa: E402
+
+SOCLE = (ROOT / "socle_commun/_METHODOLOGY/socle/codex-pointeurs.sh").is_file()   # hors assemblage : absent
+
+
+def pointeur(nom: str, verite: str | None = None, marque: bool = True) -> str:
+    v = verite or f".claude/commands/{nom}.md"
+    tete = f"<!-- {codex.MARQUE} — ne pas éditer : la vérité est {v} -->\n\n" if marque else ""
+    return f"---\nname: \"{nom}\"\ndescription: \"x\"\n---\n{tete}# /{nom}\n"
+
+
+class Orphelins(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        base = Path(self.t.name).resolve()
+        self.moteur, self.inst = base / "moteur", base / "inst"
+        (self.moteur / ".claude/commands").mkdir(parents=True)
+        (self.moteur / ".claude/commands/hebdo.md").write_text("# hebdo\n", encoding="utf-8")
+        (self.inst / ".claude/commands").mkdir(parents=True)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def poser(self, nom: str, texte: str) -> Path:
+        f = self.inst / ".agents/skills" / nom / "SKILL.md"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(texte, encoding="utf-8")
+        return f
+
+    def test_le_pointeur_genere_d_une_commande_partie_est_orphelin(self):
+        self.poser("matin", pointeur("matin"))
+        self.poser("soir", pointeur("soir"))
+        self.assertEqual(codex.orphelins(self.moteur, self.inst),
+                         [".agents/skills/matin/SKILL.md", ".agents/skills/soir/SKILL.md"])
+
+    def test_temoins_negatifs_rien_d_autre_ne_part(self):
+        self.poser("hebdo", pointeur("hebdo"))                                     # la commande est encore au moteur
+        self.poser("a-moi", pointeur("a-moi", marque=False))                       # sans la marque : à l'utilisateur
+        self.poser("demandes", pointeur("demandes"))                               # sa commande, vrai fichier, pas inscrite
+        (self.inst / ".claude/commands/demandes.md").write_text("la mienne\n", encoding="utf-8")
+        self.poser("mien", pointeur("mien"))                                       # miroir d'une entrée personnelle
+        perso = [{"chemin": ".claude/commands/mien.md", "type": "commande"}]
+        self.poser("problem", pointeur("problem"))                                 # commande du socle (lien mort à l'atelier)
+        self.poser("ailleurs", pointeur("ailleurs", verite="perso/ailleurs.md"))   # sa vérité n'est pas une commande du moteur
+        lien = self.inst / ".agents/skills/lie"
+        os.symlink(self.moteur / ".claude/commands", lien)                         # un lien (skill du moteur), jamais suivi
+        self.assertEqual(codex.orphelins(self.moteur, self.inst, ("problem", "contribute"), perso), [])
+        self.poser("matin", pointeur("matin"))                                     # témoin positif : la sonde voit bien
+        self.assertEqual(codex.orphelins(self.moteur, self.inst, ("problem", "contribute"), perso),
+                         [".agents/skills/matin/SKILL.md"])
+
+    def test_une_commande_au_moteur_par_un_lien_mort_n_est_pas_partie(self):
+        """Dans l'atelier, `problem.md` est un lien vers le socle absent : `lexists`, jamais `exists`."""
+        os.symlink("../../absent/problem.md", self.moteur / ".claude/commands/problem.md")
+        self.poser("problem", pointeur("problem"))
+        self.assertEqual(codex.orphelins(self.moteur, self.inst), [])
+
+    def test_le_lien_mort_d_une_commande_de_l_instance_ne_protege_pas_son_pointeur(self):
+        os.symlink(self.moteur / ".claude/commands/courrier.md", self.inst / ".claude/commands/courrier.md")
+        self.poser("courrier", pointeur("courrier"))
+        self.assertEqual(codex.orphelins(self.moteur, self.inst), [".agents/skills/courrier/SKILL.md"])
+
+
+class Remplace(unittest.TestCase):
+    TABLE = {"courrier": "inbox tout", "matin": "routine-matin"}
+
+    def test_un_ancien_nom_se_dit_avec_son_nouveau_nom(self):
+        m = liens.message([".claude/commands/courrier.md", ".agents/skills/courrier/SKILL.md",
+                           ".agents/skills/matin/SKILL.md", ".claude/commands/vieux.md"], [], 0, self.TABLE)
+        self.assertIn("renommé : /courrier → /inbox tout, $matin → $routine-matin (Codex)", m)   # la porte, mode compris
+        self.assertIn("retiré du moteur : /vieux", m)
+        self.assertIn("fais ce que fait le nouveau", m)
+
+    def test_temoin_sans_la_table_rien_n_est_renomme(self):
+        m = liens.message([".claude/commands/courrier.md"], [], 0, {})
+        self.assertIn("retiré du moteur : /courrier", m)
+        self.assertNotIn("renommé :", m)
+
+    def test_la_table_du_moteur_se_lit(self):
+        t = liens.remplace()
+        self.assertEqual(t.get("matin"), "routine-matin")
+        for ancien, nouveau in t.items():
+            with self.subTest(ancien=ancien):
+                self.assertFalse(os.path.lexists(ROOT / ".claude/commands" / f"{ancien}.md"), "un ancien nom revenu au moteur")
+                self.assertTrue(os.path.lexists(ROOT / ".claude/commands" / f"{nouveau.split()[0]}.md"), "le nouveau nom n'existe pas")
+
+
+@unittest.skipUnless(SOCLE, "le socle commun n'est posé que dans le moteur assemblé")
+class InstanceSousLesDeuxOutils(unittest.TestCase):
+    """Le bout en bout : une instance sous Claude et Codex, ses pointeurs `matin` et `soir` d'avant le 02/12."""
+
+    def setUp(self):
+        import init
+        self.init = init
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name).resolve() / "duo"
+        rep = {"assistant": "Iris", "protagoniste": {"prenom": "Nina"}, "cli": "duo", "outil": "les-deux",
+               "raison": "M'aider à lancer mon atelier.", "modules": [], "priorites": ["projets"]}
+        init.appliquer(init.plan(rep, self.d, date(2026, 12, 7)), self.d)
+        modele = (self.d / ".agents/skills/routine-matin/SKILL.md").read_text(encoding="utf-8")
+        for ancien in ("matin", "soir"):
+            f = self.d / ".agents/skills" / ancien / "SKILL.md"
+            f.parent.mkdir(parents=True)
+            f.write_text(modele.replace("routine-matin", ancien), encoding="utf-8")
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def test_le_demarrage_retire_les_orphelins_et_dit_leur_nouveau_nom(self):
+        retires, poses, reste = liens.realigner(self.d)
+        self.assertEqual(sorted(retires), [".agents/skills/matin/SKILL.md", ".agents/skills/soir/SKILL.md"])
+        self.assertFalse(os.path.lexists(self.d / ".agents/skills/matin"))       # le dossier vide part avec
+        self.assertTrue((self.d / ".agents/skills/routine-matin/SKILL.md").is_file())
+        self.assertIn("$matin → $routine-matin (Codex)", liens.message(retires, poses, reste))
+        self.assertEqual(liens.realigner(self.d)[:2], ([], []))                   # une fois : rien à refaire
+
+    def test_la_mise_a_jour_les_retire_aussi_et_garde_la_zone_personnelle(self):
+        import perso
+        (self.d / ".claude/commands/mien.md").write_text("---\ndescription: \"à moi\"\n---\n# /mien\n", encoding="utf-8")
+        e = perso.inscrire(self.d, ".claude/commands/mien.md", "à moi", "personnel")
+        perso.miroir_poser(self.d, e, ROOT)
+        miroir = self.d / ".agents/skills/mien/SKILL.md"
+        self.assertIn(codex.MARQUE, miroir.read_text(encoding="utf-8"))           # même marque que les pointeurs du moteur
+        ops, _ = self.init.plan_maj_reglages(self.d)
+        retraits = sorted(op[1] for op in ops if op[0] == "retirer")
+        self.assertEqual(retraits, [".agents/skills/matin/SKILL.md", ".agents/skills/soir/SKILL.md"])
+        self.init.appliquer_ajout(ops, self.d)
+        self.assertTrue(miroir.is_file())
+        self.assertFalse(os.path.lexists(self.d / ".agents/skills/soir"))
+
+    def test_un_module_sorti_du_moteur_ne_bloque_plus_la_mise_a_jour(self):
+        """Banc de l'instance jetable (10/12) : `demandes` et `infra` restés sur la ligne `modules:` faisaient refuser toute
+        la mise à jour (« module(s) inconnu(s) ») et rendaient le démarrage muet. Ils quittent la ligne ; `--ajouter` d'un
+        module inconnu reste refusé (témoin)."""
+        import re
+        conf = self.d / "config/instance.yml"
+        conf.write_text(re.sub(r"(?m)^modules: (.*)$", r"modules: \1, demandes, infra", conf.read_text(encoding="utf-8")),
+                        encoding="utf-8")
+        ops, _ = self.init.plan_maj_reglages(self.d)
+        self.init.appliquer_ajout(ops, self.d)
+        ligne = next(l for l in conf.read_text(encoding="utf-8").splitlines() if l.startswith("modules:"))
+        self.assertNotIn("demandes", ligne)
+        self.assertNotIn("infra", ligne)
+        self.assertIn("outils", ligne)
+        self.assertNotIn("Modules actifs : core, demandes", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))
+        with self.assertRaises(self.init.Refus):
+            self.init.plan_ajout(self.d, ["demandes"])
+        self.assertEqual(self.init.plan_ajout(self.d, [], prerequis=False)[0], [])   # une fois : rien à refaire
+
+
+if __name__ == "__main__":
+    unittest.main()

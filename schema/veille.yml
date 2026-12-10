@@ -1,0 +1,14 @@
+# Veille : un digest de newsletters ou de marché, par thème et par projet.
+type: veille
+chemin: "90-veille/digests/AAAA-MM-JJ.md"   # + 90-veille/marche/ (études, notes de marché, statut dans le frontmatter)
+statut: { valeurs: [a_lire, lu], ouvert: [] }
+champs:
+  periode:    { requis: true,  note: "AAAA-MM-JJ → AAAA-MM-JJ (texte : le contrôle de date porte sur cree/maj)" }
+  themes:     { requis: true,  note: "vocabulaire de config/veille.yml : infra, no-code & IA, business, musique, agenda, à classer" }
+  alertes:    { requis: false, note: "alertes d'infrastructure en tête, puis dates à moins de 30 jours" }
+  projets:    { requis: false, note: "ids de suivi/etat.json, une section par projet dans le corps (/veille, 31/10)" }
+  sources:    { requis: false, note: "ids de fils, jamais le corps des newsletters" }
+regles:
+  - "lecture seule : aucun lien cliqué, aucun désabonnement (c'est /menage, sur lot validé)"
+  - "un digest par projet quand /veille tourne (Phase 5)"
+vues_generees: []

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance de formation</title>
+<style>
+:root { --fond:#f6f4ef; --carte:#fff; --texte:#1d1d1b; --doux:#6b6a65; --trait:#dedbd2; --accent:#1f5f8b; --ok:#1f7a4d; --ko:#b3372f; --okf:#e5f3ea; --kof:#f9e7e5; }
+@media (prefers-color-scheme: dark) { :root { --fond:#16171a; --carte:#1f2125; --texte:#ecebe7; --doux:#a09f99; --trait:#34363c; --accent:#7db8e0; --ok:#6fcf97; --ko:#f08a80; --okf:#1d3327; --kof:#3a2220; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--fond); color:var(--texte); font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:712px; margin:0 auto; padding:24px 16px 64px; }
+header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+h1 { font-size:1.25rem; margin:0; }
+.doux { color:var(--doux); font-size:.9rem; }
+.barre { height:6px; background:var(--trait); border-radius:3px; margin:14px 0 22px; overflow:hidden; }
+.barre i { display:block; height:100%; background:var(--accent); width:0; transition:width .3s; }
+.carte { background:var(--carte); border:1px solid var(--trait); border-radius:14px; padding:22px; }
+.notion { display:inline-block; font-size:.8rem; letter-spacing:.03em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+.enonce { font-size:1.15rem; margin:0 0 6px; white-space:pre-wrap; }
+.choix { display:grid; gap:10px; margin:18px 0; }
+.choix button { text-align:left; font:inherit; color:inherit; background:transparent; border:1.5px solid var(--trait); border-radius:10px; padding:12px 14px; cursor:pointer; }
+.choix button:hover:not(:disabled) { border-color:var(--accent); }
+.choix button.juste { border-color:var(--ok); background:var(--okf); }
+.choix button.faux { border-color:var(--ko); background:var(--kof); }
+textarea { width:100%; min-height:170px; font:inherit; color:inherit; background:transparent; border:1.5px solid var(--trait); border-radius:10px; padding:12px; margin:8px 0 8px; resize:vertical; }
+.retour { border-left:4px solid var(--accent); padding:8px 14px; margin:16px 0; background:var(--fond); border-radius:0 8px 8px 0; }
+.retour.ok { border-color:var(--ok); } .retour.ko { border-color:var(--ko); }
+.actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+button.go { font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:10px; padding:11px 20px; cursor:pointer; }
+@media (prefers-color-scheme: dark) { button.go { color:#10202c; } }
+button.go:disabled { opacity:.45; cursor:default; }
+button.lien { font:inherit; background:none; border:0; color:var(--doux); text-decoration:underline; cursor:pointer; padding:10px 4px; min-height:44px; }
+label.coche { display:flex; gap:10px; align-items:center; font-size:.95rem; color:var(--doux); min-height:44px; cursor:pointer; }
+label.coche input { width:20px; height:20px; flex:none; }
+label.consigne { display:block; font-weight:600; margin:16px 0 0; }
+.avertir { font-size:.85rem; color:var(--doux); margin:6px 0 0; }
+.marque { font-weight:700; margin-right:6px; }
+.chrono { font-variant-numeric:tabular-nums; font-weight:600; }
+.chrono.fini { color:var(--ko); }
+ul { padding-left:20px; margin:8px 0; }
+.score { font-size:2.6rem; font-weight:700; margin:6px 0; }
+.erreur { color:var(--ko); margin-top:10px; }
+.cours h2 { font-size:1.2rem; margin:0 0 14px; }
+.cours h3 { font-size:.95rem; margin:18px 0 4px; color:var(--doux); font-weight:600; }
+.cours p { margin:0 0 6px; }
+.exemples { list-style:none; padding:0; margin:6px 0; display:grid; gap:10px; }
+.exemples li { border:1px solid var(--trait); border-radius:10px; padding:10px 14px; }
+.exemples li p { margin:4px 0 0; }
+.definition { font-size:1.12rem; margin:0 0 6px; }
+.projet { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.cas { font-size:.8rem; border-radius:999px; padding:2px 8px; border:1px solid var(--trait); color:var(--doux); }
+.cas.existe { color:var(--ok); border-color:var(--ok); }
+.ancre { display:block; font-size:.85rem; color:var(--doux); margin-top:4px; overflow-wrap:anywhere; }
+.rappel { font-size:.95rem; border-left:3px solid var(--trait); padding:4px 12px; margin:0 0 12px; }
+.bloc { margin:0 0 4px; }
+.glose { font-size:.88rem; color:var(--doux); margin:4px 0 0; }
+.reagir { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:8px 0 0; }
+.reagir button { font:inherit; font-size:1rem; line-height:1; color:var(--doux); background:transparent; border:1px solid var(--trait); border-radius:50%; width:44px; height:44px; padding:0; cursor:pointer; }
+.reagir button.lien { width:auto; border-radius:0; font-size:.88rem; }
+.legende { font-size:.85rem; color:var(--doux); margin:0 0 12px; }
+h2[tabindex="-1"]:focus { outline:none; }
+.reagir button[aria-pressed="true"].compris { color:var(--ok); border-color:var(--ok); background:var(--okf); font-weight:600; }
+.reagir button[aria-pressed="true"].pas_sur { color:var(--accent); border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); font-weight:600; }
+.reagir button:hover:not(:disabled) { border-color:var(--accent); color:var(--texte); }
+.reagir button.lien:hover:not(:disabled) { text-decoration:underline; }
+.reagir button:disabled { opacity:.55; cursor:default; text-decoration:none; }
+.reagir[aria-busy="true"] button:not(.lien) { opacity:.7; }
+.reagir + .erreur { margin-top:6px; }
+[tabindex="-1"]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.reagir button[aria-pressed="true"].pas_compris { color:var(--ko); border-color:var(--ko); background:var(--kof); font-weight:600; }
+.reagir button.lien { border:0; height:44px; padding:0 6px; }
+.autrement { border-left:3px solid var(--accent); padding:4px 12px; margin:8px 0 0; }
+.note { font-size:.88rem; color:var(--doux); margin:6px 0 0; }
+details.revoir { margin-top:18px; border-top:1px solid var(--trait); padding-top:6px; }
+details.revoir summary { cursor:pointer; color:var(--doux); min-height:44px; display:flex; align-items:center; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="titre"></h1><span class="doux" id="rang"></span></header>
+  <div class="barre"><i id="avance"></i></div>
+  <div class="carte" id="carte"></div>
+  <p class="erreur" id="erreur" role="alert"></p>
+</main>
+<script type="application/json" id="donnees">__DONNEES__</script>
+<script>
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const carte = document.getElementById('carte'), erreur = document.getElementById('erreur');
+let i = 0, minuteur = null;
+const C = D.cours || null, travaillees = new Set(D.travaillees || []), lus = new Set();
+const ressentis = {}; (D.comprehension || []).forEach(x => { ressentis[x.notion + '|' + x.bloc] = x.niveau; });
+const NIVEAUX = [['compris', '✓', 'Compris'], ['pas_sur', '?', 'Pas sûr'], ['pas_compris', '✗', 'Pas compris']];
+const premiere = k => D.questions.findIndex(q => q.notion === D.questions[k].notion) === k;
+const faites = new Set((D.faites || []).map(f => f.question));
+const bilan = (D.faites || []).map(f => ({ notion:f.notion, score:f.score }));
+function libre(k) { while (k < D.questions.length && faites.has(D.questions[k].id)) k += 1; return k; }
+function el(nom, attrs, ...enfants) {
+  const e = document.createElement(nom);
+  for (const [k, v] of Object.entries(attrs || {})) { if (k === 'texte') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); }
+  for (const c of enfants) if (c) e.append(c);
+  return e;
+}
+async function poster(chemin, corps) {
+  erreur.textContent = '';
+  let r;
+  try { r = await fetch(chemin, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corps) }); }
+  catch (e) { throw new Error('La séance ne répond plus (elle s’arrête seule après un moment sans réponse) : tes réponses déjà validées sont gardées. Relance-la depuis ton assistant.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || 'la séance ne répond plus : relance-la depuis ton assistant');
+  return j;
+}
+function dire(e, pres) {
+  // une erreur d'un encadré du cours s'affiche sous lui (vague 2, V3) : la zone du bas sort de l'écran à 375 px
+  if (!pres) { erreur.textContent = e.message; return; }
+  let p = pres.nextElementSibling;
+  if (!p || !p.classList.contains('erreur')) { p = el('p', { class:'erreur', role:'alert' }); pres.after(p); }
+  p.textContent = e.message;
+}
+function effacer(pres) { const p = pres.nextElementSibling; if (p && p.classList.contains('erreur')) p.remove(); }
+function montrer(noeud) { noeud.setAttribute('tabindex', '-1'); noeud.focus(); }   // V4/V5 : le focus suit, le lecteur d'écran lit
+function entete() {
+  document.getElementById('titre').textContent = D.sujet;
+  document.getElementById('rang').textContent = i < D.questions.length ? `question ${i + 1} sur ${D.questions.length}` : 'séance terminée';
+  document.getElementById('avance').style.width = (100 * i / D.questions.length) + '%';
+}
+function suivante() { clearInterval(minuteur); i = libre(i + 1); i < D.questions.length ? poser() : finir(); }
+function dans(projet) { return projet.trim().toLowerCase() === 'ta vie' ? 'Dans ta vie' : 'Dans ' + projet; }
+function etoiler(texte, x, vus) {
+  // FS-5 : le premier « embeddings » du cours prend un astérisque, sa définition simple va sous l'encadré
+  const trouves = [];
+  for (const mot of Object.keys(x.glossaire || {})) {
+    if (vus.has(mot)) continue;
+    const k = texte.toLowerCase().indexOf(mot.toLowerCase());
+    if (k >= 0) { trouves.push([k, mot]); vus.add(mot); }
+  }
+  trouves.sort((u, v) => u[0] - v[0]);
+  const noeuds = []; let pos = 0;
+  for (const [k, mot] of trouves) { const fin = k + mot.length; noeuds.push(document.createTextNode(texte.slice(pos, fin) + '*')); pos = fin; }
+  noeuds.push(document.createTextNode(texte.slice(pos)));
+  return { noeuds, gloses:trouves.map(([, mot]) => el('p', { class:'glose', texte:'* ' + mot + ' : ' + x.glossaire[mot] })) };
+}
+const NOMS = { definition:'la définition', analogie:'Pour te le représenter', mecanisme:'Comment ça marche', nuance:'Ce que ça change pour toi' };
+function reagir(notion, bloc, x, cible) {
+  const nom = NOMS[bloc] || bloc.replace('exemple-', 'l’exemple ');
+  const ligne = el('div', { class:'reagir', role:'group', 'aria-label':'Ton ressenti sur ' + nom });
+  const boutons = NIVEAUX.map(([niveau, icone, mot]) => el('button', { type:'button', class:niveau, 'aria-pressed':String(ressentis[notion + '|' + bloc] === niveau), texte:icone, 'aria-label':mot, title:mot, onclick: async () => {
+    ligne.setAttribute('aria-busy', 'true');
+    try {
+      await poster('comprendre', { notion, bloc, niveau });
+      ressentis[notion + '|' + bloc] = niveau;
+      boutons.forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(niveau))));
+      effacer(ligne);
+    } catch (e) { dire(e, ligne); }
+    finally { ligne.removeAttribute('aria-busy'); }
+  } }));
+  ligne.append(...boutons);
+  const variante = (x.autrement || {})[bloc];
+  const autrement = el('button', { type:'button', class:'lien', texte:'↻ Autrement', 'aria-label':'Dis-le autrement', onclick: async () => {
+    autrement.setAttribute('aria-busy', 'true');
+    try {
+      await poster('demande', { notion, bloc, quoi:'autrement', servie:!!variante });
+      const dit = variante ? el('p', { class:'autrement', texte:'Autrement dit : ' + variante })
+                           : el('p', { class:'note', texte:'Noté : ton assistant le redira autrement pour ta prochaine séance.' });
+      cible.append(dit);
+      effacer(ligne);
+      autrement.disabled = true;
+      montrer(dit);
+    } catch (e) { dire(e, ligne); }
+    finally { autrement.removeAttribute('aria-busy'); }
+  } });
+  ligne.append(autrement);
+  return ligne;
+}
+function exempleDe(e, x, vus) {
+  const t = etoiler(e.texte, x, vus);
+  return [el('span', { class:'projet' }, el('strong', { texte:dans(e.projet) }), el('span', { class:'cas ' + e.cas, texte:e.cas === 'existe' ? 'ça existe déjà' : 'ça pourrait servir' })),
+    el('p', {}, ...t.noeuds), e.fichier ? el('span', { class:'ancre', texte:'Fichier : ' + e.fichier }) : null, ...t.gloses];
+}
+function coursDe(x, actif) {
+  const vus = new Set(), notion = x.notion;
+  const bloc = (id, titre, texte, classe) => {
+    const t = etoiler(texte, x, vus), boite = el('div', { class:'bloc' });
+    if (titre) boite.append(el('h3', { texte:titre }));
+    boite.append(el('p', { class:classe || null }, ...t.noeuds), ...t.gloses);
+    if (actif) boite.append(reagir(notion, id, x, boite));
+    return boite;
+  };
+  const blocs = [bloc('definition', null, x.definition, 'definition')];
+  const liste = el('ul', { class:'exemples' });
+  x.exemples.forEach((e, k) => { const li = el('li', {}, ...exempleDe(e, x, vus)); if (actif) li.append(reagir(notion, 'exemple-' + (k + 1), x, li)); liste.append(li); });
+  blocs.push(el('h3', { texte:'Dans tes projets' }), liste);
+  if (actif) {
+    const plus = [...(x.exemples_en_plus || [])];
+    const autre = el('button', { type:'button', class:'lien', texte:'＋ Un autre exemple', onclick: async () => {
+      const e = plus.shift();
+      try {
+        await poster('demande', { notion, bloc:'exemples', quoi:'exemple', servie:!!e });
+        effacer(rangee);
+        if (e) { const li = el('li', {}, ...exempleDe(e, x, vus)); liste.append(li); montrer(li); }
+        else { const note = el('p', { class:'note', texte:'Noté : ton assistant cherchera un autre exemple dans tes projets pour ta prochaine séance.' }); rangee.after(note); autre.disabled = true; montrer(note); }
+        if (!plus.length && e) autre.textContent = '＋ Encore un autre exemple';
+      } catch (err) { if (e) plus.unshift(e); dire(err, rangee); }
+    } });
+    const rangee = el('div', { class:'reagir' }, autre);
+    blocs.push(rangee);
+  }
+  if (x.analogie) blocs.push(bloc('analogie', 'Pour te le représenter', x.analogie));
+  if (x.mecanisme) blocs.push(bloc('mecanisme', 'Comment ça marche', x.mecanisme));
+  if (x.nuance) blocs.push(bloc('nuance', 'Ce que ça change pour toi', x.nuance));
+  return blocs;
+}
+function cours(notion) {
+  entete();
+  document.getElementById('rang').textContent = `le cours, avant la question ${i + 1} sur ${D.questions.length}`;
+  const n = D.questions.filter(q => q.notion === notion).length;
+  const titre = el('h2', { id:'cours-titre', tabindex:'-1', texte:notion.charAt(0).toUpperCase() + notion.slice(1) + ', c’est quoi ?' });
+  carte.replaceChildren(el('div', { class:'cours', role:'region', 'aria-labelledby':'cours-titre' },
+    el('span', { class:'notion', texte:notion }), titre,
+    el('p', { class:'legende', texte:'Sous chaque partie du cours, dis où tu en es : ✓ compris · ? pas sûr · ✗ pas compris — ou ↻ pour le dire autrement.' }), ...coursDe(C[notion], true),
+    el('div', { class:'actions' }, el('button', { class:'go', type:'button', texte:n > 1 ? `Aux questions (${n})` : 'À la question', onclick:() => { lus.add(notion); poser(); } }))));
+  titre.focus();
+}
+function poser() {
+  const q = D.questions[i];
+  if (C && C[q.notion] && premiere(i) && !travaillees.has(q.notion) && !lus.has(q.notion)) return cours(q.notion);
+  entete();
+  carte.replaceChildren(el('span', { class:'notion', texte:q.notion }));
+  const ex = C && C[q.notion] && q.exemple ? C[q.notion].exemples.find(e => String(e.id) === String(q.exemple)) : null;
+  if (ex) carte.append(el('p', { class:'rappel', texte:'Rappel du cours : ' + ex.texte }));
+  carte.append(el('p', { class:'enonce', id:'enonce', texte:q.enonce }));
+  if (q.source) carte.append(el('p', { class:'doux', texte:'D’après ' + q.source }));
+  if (!C && i === libre(0)) carte.append(el('p', { class:'doux', texte:'Pas encore de cours pour cette formation : demande à ton assistant « écris le cours de ma formation ».' }));
+  q.type === 'qcm' ? qcm(q) : ouverte(q);
+  if (C && C[q.notion]) carte.append(el('details', { class:'revoir' }, el('summary', { texte:'Revoir le cours de « ' + q.notion + ' »' }), el('div', { class:'cours' }, ...coursDe(C[q.notion], false))));
+}
+function qcm(q) {
+  const boite = el('div', { class:'choix', role:'group', 'aria-labelledby':'enonce' });
+  q.choix.forEach((c, k) => boite.append(el('button', { type:'button', texte:c, onclick: async () => {
+    const boutons = [...boite.children];
+    boutons.forEach(b => b.disabled = true);
+    try {
+      const r = await poster('repondre', { question:q.id, reponse:k + 1, oral:false });
+      boutons[r.bonne - 1].classList.add('juste');
+      boutons[r.bonne - 1].prepend(el('span', { class:'marque', texte:'✓ bonne réponse —' }));
+      if (!r.juste) { boutons[k].classList.add('faux'); boutons[k].prepend(el('span', { class:'marque', texte:'✗ ton choix —' })); }
+      bilan.push({ notion:q.notion, score:r.juste ? 100 : 0 });
+      const rev = carte.querySelector('details.revoir');
+      (rev ? (...x) => rev.before(...x) : (...x) => carte.append(...x))(el('div', { class:'retour ' + (r.juste ? 'ok' : 'ko'), role:'status' }, el('strong', { texte:r.juste ? 'Juste. ' : 'Pas cette fois. ' }),
+          r.juste ? null : document.createTextNode('La bonne réponse : « ' + q.choix[r.bonne - 1] + ' ». '), document.createTextNode(r.explication)),
+        el('div', { class:'actions' }, el('button', { class:'go', type:'button', texte:'Continuer', onclick:suivante })));
+      carte.querySelector('.go').focus();
+    } catch (e) { boutons.forEach(b => b.disabled = false); dire(e); }
+  } })));
+  carte.append(boite);
+}
+function ouverte(q) {
+  const zone = el('textarea', { id:'zone', placeholder:D.oral ? 'Ta réponse dictée s’écrit ici.' : 'Par exemple : « on le ferme pour… »' });
+  const consigne = el('label', { class:'consigne', for:'zone', texte:D.oral ? 'Réponds à voix haute : clique dans la zone, lance la dictée de ton système, et parle sans te relire.' : 'Ta réponse, avec tes mots, sans notes.' });
+  const avertir = D.oral ? el('p', { class:'avertir', texte:'Selon le réglage de ton appareil, la dictée peut envoyer ta voix à l’éditeur de ton système (Apple, Microsoft, Google) : vérifie l’option « dictée sur l’appareil ».' }) : null;
+  const oral = el('input', { type:'checkbox' }); oral.checked = !!D.oral;
+  const temps = el('span', { class:'chrono' });
+  const envoyer = el('button', { class:'go', type:'button', texte:'Valider ma réponse', onclick: async () => {
+    if (!zone.value.trim()) return dire(new Error('Écris ou dicte ta réponse, ou passe la question.'));
+    envoyer.disabled = true;
+    try {
+      const r = await poster('repondre', { question:q.id, reponse:zone.value, oral:oral.checked });
+      clearInterval(minuteur); zone.readOnly = true;
+      bilan.push({ notion:q.notion, score:null });
+      const gardee = el('span', { role:'status' });
+      const garde = el('input', { type:'checkbox', onchange: async () => { garde.disabled = true; try { await poster('garder', { reponse:r.reponse }); gardee.textContent = ' ✓ gardée dans tes exemples'; } catch (e) { garde.checked = false; garde.disabled = false; dire(e); } } });
+      const liste = el('ul'); r.attendu.forEach(a => liste.append(el('li', { texte:a })));
+      carte.querySelector('.actions').replaceWith(
+        el('div', { class:'retour', role:'status' }, el('strong', { texte:'Relis-toi : une bonne réponse contient' }), liste, el('span', { class:'doux', texte:'Ton assistant notera cette réponse contre ces points.' })),
+        el('label', { class:'coche' }, garde, document.createTextNode('Cette réponse me ressemble : la garder mot pour mot dans mes exemples'), gardee),
+        el('div', { class:'actions' }, el('button', { class:'go', type:'button', texte:'Continuer', onclick:suivante })));
+      carte.querySelector('.go').focus();
+    } catch (e) { envoyer.disabled = false; dire(e); }
+  } });
+  carte.append(...[consigne, avertir, zone].filter(Boolean), el('div', { class:'actions' }, envoyer, el('label', { class:'coche' }, oral, document.createTextNode('répondu à voix haute')),
+    D.chrono ? temps : null, el('button', { class:'lien', type:'button', texte:'passer (elle reviendra)', onclick:suivante })));
+  zone.focus();
+  if (D.chrono) {
+    let reste = D.chrono;
+    const montrer = () => { temps.textContent = (reste < 0 ? '+' : '') + Math.floor(Math.abs(reste) / 60) + ':' + String(Math.abs(reste) % 60).padStart(2, '0'); temps.classList.toggle('fini', reste <= 0); };
+    montrer(); minuteur = setInterval(() => { reste -= 1; montrer(); }, 1000);
+  }
+}
+async function finir() {
+  entete();
+  carte.replaceChildren(el('p', { texte:'Je range ta séance…' }));
+  try {
+    const r = await poster('fin', {});
+    const notes = bilan.filter(b => b.score !== null), attente = bilan.length - notes.length;
+    const blocs = [el('span', { class:'notion', texte:'Séance terminée' })];
+    if (r.score !== undefined) blocs.push(el('p', { class:'score', texte:r.score + ' / 100' }));
+    else if (notes.length) blocs.push(el('p', { class:'score', texte:Math.round(notes.reduce((s, b) => s + b.score, 0) / notes.length) + ' / 100' }), el('p', { class:'doux', texte:'aux QCM, pour l’instant' }));
+    if (r.a_revoir && r.a_revoir.length) blocs.push(el('p', { texte:'À revoir : ' + r.a_revoir.join(' · ') }));
+    if (r.acquis && r.acquis.length) blocs.push(el('p', { texte:'Solide : ' + r.acquis.join(' · ') }));
+    const juges = Object.values(ressentis);
+    if (juges.length) {
+      const n = v => juges.filter(x => x === v).length;
+      blocs.push(el('p', { texte:'Ta compréhension du cours : ' + n('compris') + ' ✓ compris · ' + n('pas_sur') + ' ? pas sûr · ' + n('pas_compris') + ' ✗ pas compris' }));
+      if (n('pas_sur') + n('pas_compris')) blocs.push(el('p', { class:'doux', texte:'Ce qui t’a résisté, ton assistant le réécrit pour la prochaine fois : dis-lui « reprends ce que je n’ai pas compris ».' }));
+    }
+    blocs.push(el('p', { class:'doux', texte:'Tes résultats et ton ressenti sont enregistrés sur ton ordinateur, pas sur un serveur de solo. Ton assistant les lit quand il prépare tes cours (il les envoie alors au service d’IA que tu utilises), et seulement pour ça. Personne d’autre n’y a accès par solo.' }));
+    if (attente) blocs.push(el('div', { class:'retour' }, document.createTextNode(attente + ' réponse(s) ouverte(s) attendent leur note. Retourne voir ton assistant et dis-lui : « note mes réponses ».')));
+    if (!D.questions.length) blocs.push(el('p', { texte:'Cette séance n’avait aucune question : dis à ton assistant « complète ma banque de questions ».' }));
+    else if (!bilan.length) blocs.push(el('p', { texte:'Aucune réponse : rien n’a été rangé. Tu peux relancer une séance quand tu veux.' }));
+    blocs.push(el('p', { class:'doux', texte:'Tu peux fermer cet onglet. Le tableau de bord : dis « montre mon tableau de formation ».' }));
+    carte.replaceChildren(...blocs);
+  } catch (e) { dire(e); }
+}
+i = libre(0);
+i < D.questions.length ? poser() : finir();
+</script>
+</body>
+</html>

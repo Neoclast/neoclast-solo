@@ -1,0 +1,21 @@
+# Venture : un projet entrepreneurial de l'utilisateur (une société, un produit, une association qu'il porte).
+type: venture
+chemin: "20-ventures/<slug>/_fiche.md"   # + annexes/ (PRD, dépôts), admin/ (NDA, fiscal), captures/
+statut: { valeurs: [idee, actif, en_pause, archive], ouvert: [actif] }
+champs:
+  nom:                  { requis: true }
+  stade:                { requis: "si actif", valeurs: [idee, poc, mvp, clients, croissance, transfert] }
+  pitch:                { requis: "si actif", format: "deux phrases" }
+  utilisateurs:         { requis: false }
+  preuves:              { requis: false, note: "chiffres datés, jamais recopiés d'un dépôt produit (l'assistant pointe, les projets font foi)" }
+  catalogue_servi:      { requis: false, format: "[[slug]] de 40-catalogue/" }
+  prochaine_etape:      { requis: "si actif" }
+  ce_que_l_assistant_fait: { requis: "si actif", note: "le rôle de l'assistant pour cette venture (demandes, relances, contenu)" }
+  depot:                { requis: false, format: "chemin local du dépôt produit (~/Projects/…)" }
+  courrier:             { requis: false, format: "domaines et mots-clés qui rattachent un e-mail à ce projet, séparés par des virgules (ex. « exemple.fr, atelier-lou »)", note: "lu par le tri (18/11/2026) : chaque fil reçu dit son projet" }
+  sources_de_verite:    { requis: false, note: "où vivent les décisions techniques : jamais ici" }
+regles:
+  - "actif ⇒ au moins une action ouverte dans etat.json (project_id = slug)"
+  - "les 11 ventures du prompt (§Phase 6) existent toutes, même vides : stade et pitch remplis par lots de 5 questions"
+  - "aucune donnée technique copiée : liens seulement"
+vues_generees: [ventures.md]

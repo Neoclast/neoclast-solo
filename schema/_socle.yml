@@ -1,0 +1,19 @@
+# Socle commun à toutes les fiches (prompt-v2 §5). Lu par la CLI avant le schéma du type.
+version: 1
+frontmatter: yaml            # bloc `---` en tête de fichier, puis le corps Markdown libre
+champs:
+  type:    { requis: true,  valeurs: [organisation, opportunite, echange, reunion, personne, venture, implication, catalogue, cible, strategie, demande, veille, contenu, presse, modele_presse] }
+  statut:  { requis: true,  note: "vocabulaire défini par le schéma du type ; jamais dans le nom du fichier" }
+  resume:  { requis: true,  format: "une ligne, 160 caractères au plus" }
+  cree:    { requis: true,  format: "AAAA-MM-JJ", note: "date de création réelle (migration : date de l'objet, sinon null + signalement check)" }
+  maj:     { requis: true,  format: "AAAA-MM-JJ", note: "mise à jour par la CLI à chaque écriture" }
+liens:
+  syntaxe: "[[slug]]"         # slug = nom du dossier (organisation, venture) ou du fichier sans extension (personne, catalogue…)
+  resolution: "check signale tout lien sans cible"
+regles_cli:
+  - "check : socle présent, statut dans le vocabulaire, liens résolus"
+  - "add : refuse une fiche sans les champs requis de son type"
+  - "toute fiche dont statut est ouvert (voir chaque type) a au moins une action ouverte dans suivi/etat.json portant `fiche: <chemin>` ; sinon check la signale"
+  - "les fichiers de _vues/ sont générés depuis l'index des frontmatters, jamais édités"
+archivage:
+  regle: "une fiche ne se supprime pas : statut archive/close ; un fichier remplacé part dans _archive/<AAAA-MM-JJ>/<chemin d'origine>"

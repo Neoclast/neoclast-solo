@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "workspace-mcp": {
+      "command": "python3",
+      "args": [
+        "<instance>/scripts/connecteur_google.py", "uvx",
+        "--quiet", "workspace-mcp@2.2.1",
+        "--transport", "stdio",
+        "--permissions", "gmail:drafts", "calendar:readonly",
+        "--disabled-tools", "send_gmail_message", "manage_gmail_filter"
+      ]
+    }
+  }
+}

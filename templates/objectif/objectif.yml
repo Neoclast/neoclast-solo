@@ -1,0 +1,28 @@
+# objectifs/<slug>/objectif.yml — le plan que l'utilisateur valide ou ajuste (`solo objectif controler <slug>`).
+# L'état d'exécution n'est PAS ici : chaque jalon vit comme une action du suivi (OBJ-<slug>-<id>), preuves comprises.
+slug: exemple
+projet: exemple              # id d'un projet du suivi
+objectif: >-
+  Ce qu'on veut obtenir, en une phrase.
+critere:                     # soit chiffré, soit une observation de terrain convenue
+  forme: terrain             # chiffre | terrain
+  # chiffre : mesure, valeur, sens (au_moins | au_plus), echeance (date ou « proposée »), source, depart (facultatif)
+  # terrain : qui, fait_quoi, seul (oui/non), ou_on_observe
+  qui: un utilisateur du métier   # un rôle, jamais un nom : il est recopié dans les preuves et le journal
+  fait_quoi: retrouve l'objet et s'en sert dans son travail
+  seul: oui
+  ou_on_observe: dans l'outil métier, sur l'environnement de test
+  preuve_acceptee: observation datée qui dit qui a réalisé le test
+jalons:                      # l'ordre de la liste = l'ordre du plan ; l'id (J-<nom>, jamais une place) ne change plus
+  - id: J-exemple
+    titre: Ce qui doit être vrai
+    qui: assistant           # assistant (son mandat) | utilisateur (à toi) | tiers:<projet>
+    preuve_attendue: ce qu'on constate pour dire « fait »
+    depend_de: []
+    echeance: proposée       # date ISO ou « proposée »
+  - id: J-final
+    titre: Vérification finale du critère
+    qui: utilisateur
+    preuve_attendue: la preuve acceptée par le critère
+    depend_de: [J-exemple]
+    final: true              # un seul jalon final, en dernier : il vérifie le critère

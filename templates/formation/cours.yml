@@ -1,0 +1,31 @@
+# Le cours de « {sujet} » — écrit par la session AVEC toi, validé par `formation questions <slug>` (FS-4, 21/11/2026).
+# La séance montre le cours d'une notion AVANT ses questions : les questions en sont la suite.
+# L'ordre, voulu : la définition d'abord, dite à un débutant (« X, c'est… »), puis TOUT DE SUITE des exemples dans tes
+# projets, nommés — ce qui y existe déjà, ou ce à quoi ça pourrait y servir. Le détail technique vient après, s'il sert.
+# Un exemple sans `projet` ni `cas` est refusé. Dès qu'une entrée existe, chaque notion de questions.yml a la sienne.
+# Chaque encadré reçoit « ✓ Compris · ? Pas sûr · ✗ Pas compris » : ton ressenti reste chez toi, il ne sert qu'à
+# réécrire ce qui a résisté (`formation comprehension <slug>`).
+#
+#   - notion: "sauvegarde automatique"     # le même mot que dans questions.yml
+#     definition: "La sauvegarde automatique, c'est quand l'ordinateur garde ton travail tout seul, sans que tu cliques."
+#     exemples:
+#       - id: e1                           # facultatif ; une question le cite par `exemple: e1` (« Rappel du cours »)
+#         projet: "ton site de recettes"   # le nom de TON projet, ou « ta vie »
+#         cas: existe                      # existe : c'est déjà là · pourrait : ça pourrait y servir
+#         texte: "Quand tu écris une recette, le brouillon se garde toutes les 10 secondes : une coupure ne te fait rien perdre."
+#         fichier: "app/brouillon.ts"      # facultatif : où ça se passe
+#       - projet: "ta vie"
+#         cas: pourrait
+#         texte: "Tes notes de réunion pourraient se garder de la même façon pendant que tu tapes."
+#     glossaire:                           # facultatif : un mot qui pourrait bloquer prend un astérisque (mot*)
+#       brouillon: "un texte pas encore fini, gardé de côté"      #   et sa définition simple sous l'encadré
+#     autrement:                           # facultatif : « ↻ Autrement » s'affiche tout de suite, sans attendre
+#       definition: "La même idée, dite avec d'autres mots."      #   encadrés : definition · exemple-1… · analogie · mecanisme · nuance
+#     exemples_en_plus:                    # facultatif : « ＋ Un autre exemple », même forme que `exemples`
+#       - projet: "ta vie"
+#         cas: pourrait
+#         texte: "…"
+#     analogie: "Comme un carnet qui recopierait ta page à chaque ligne."          # facultatif
+#     mecanisme: "comment ça marche, pour aller plus loin (facultatif)"
+#     nuance: "ce que ça change dans ton projet ou ton métier, avec tes mots (facultatif)"
+cours: []

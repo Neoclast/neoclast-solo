@@ -1,0 +1,344 @@
+"""`solo init` : une instance neuve depuis les réponses de /installer, sans nom de personne, verrous compris."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import yaml
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "socle"))
+import init  # noqa: E402
+
+NOMS = re.compile(r"(?i)brieg|willvan|monsant")
+TOUS = ["pipeline", "jobs", "catalogue", "marketing", "discours", "media", "veille", "email", "famille",
+        "admin", "ventures", "alignement", "video"]
+REP = {"assistant": "Ada", "protagoniste": {"prenom": "Lou", "nom": "Martin"}, "cli": "ada",
+       "raison": "être carrée et trouver des clients", "modules": TOUS,
+       "comptes": {"pro": "lou@exemple.fr", "perso": "lou.martin@exemple.fr"},
+       "priorites": ["projets", "retours_offres", {"cle": "cash", "titre": "Clients de Lou"}]}
+
+
+def noms_dans(racine: Path) -> list[str]:
+    """Les mentions de la première instance dans les fichiers écrits (les liens vers le moteur ne sont pas suivis)."""
+    out = []
+    for dossier, _, noms in os.walk(racine):                 # os.walk ne descend pas dans les liens de dossier
+        for n in sorted(noms):
+            f = Path(dossier) / n
+            if not f.is_symlink():
+                out += [f"{f.relative_to(racine)} « {m.group()} »" for m in NOMS.finditer(f.read_text(encoding="utf-8"))]
+    return out
+
+
+class Init(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name).resolve() / "ada"
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def creer(self, rep=REP):
+        init.appliquer(init.plan(rep, self.d, date(2026, 11, 8)), self.d)
+
+    def test_instance_complete(self):
+        self.creer()
+        e = {k: v for k, v in os.environ.items() if k not in ("SOLO_DONNEES", "CLAUDE_PROJECT_DIR")}
+        r = subprocess.run([sys.executable, "scripts/ada.py", "check"], cwd=self.d, capture_output=True, text=True, env=e)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        table = init.charger_modules()
+        attendues = {c for m in table["modules"].values() for c in m["commandes"]} | {"problem", "contribute"}   # + le socle (1.1.0 ; /contribute : T7, 25/11)
+        self.assertEqual({p.stem for p in (self.d / ".claude/commands").iterdir()}, attendues)
+        self.assertNotIn("emails-perso.md", os.listdir(self.d / ".claude/commands"))   # héritage jamais installé
+        self.assertTrue(all(p.is_symlink() for p in (self.d / ".claude/agents").iterdir()))
+        self.assertTrue((self.d / "10-lou/faits.md").is_file())
+        prio = (self.d / "00-boussole/priorites.md").read_text(encoding="utf-8")
+        self.assertIn('{rang: 3, cle: cash, titre: "Clients de Lou", sources: [file_💰]}', prio)
+        self.assertEqual(noms_dans(self.d), [])
+        self.assertFalse([p for p in self.d.parent.iterdir() if p.name.startswith(".ada-init-")])
+
+    def test_le_prive_hors_de_git_des_init(self):      # 01/12/2026 : une instance neuve ne versionne ni famille ni compta
+        self.creer()
+        for f in ("famille/devoirs/n.md", "compta/pieces/facture.pdf", "notes/n.md"):
+            (self.d / f).parent.mkdir(parents=True, exist_ok=True); (self.d / f).write_text("x\n", encoding="utf-8")
+        subprocess.run(["git", "init", "-q"], cwd=self.d, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=self.d, check=True)
+        suivis = subprocess.run(["git", "ls-files"], cwd=self.d, capture_output=True, text=True).stdout.splitlines()
+        self.assertIn("notes/n.md", suivis)                                # témoin : le reste est bien versionné
+        self.assertFalse([s for s in suivis if s.startswith(("famille/", "compta/"))], suivis)
+
+    def jouer(self, *args):
+        e = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"} | {"SOLO_DONNEES": str(self.d)}
+        return subprocess.run([sys.executable, *args], cwd=self.d, capture_output=True, text=True, env=e)
+
+    def test_les_commandes_des_modules_tournent(self):  # hors réseau : agenda et Gmail non lus, jamais un plantage
+        self.creer({**REP, "modules": [m for m in TOUS if m not in ("email", "veille")], "priorites": ["projets", "retours_offres"]})
+        (self.d / "vide.json").write_text("{}", encoding="utf-8")
+        (self.d / "b.md").write_text(
+            "---\ntype: echange\nstatut: brouillon\nresume: x\ncree: 2026-11-08\nmaj: 2026-11-08\n"
+            "type_echange: proposition\ncanal: email\nexpediteur: lou@exemple.fr\ndestinataire: jeanne@acme.fr\n---\n"
+            "Bonjour Jeanne,\n\nAuriez-vous 20 minutes mardi ?\n\nBelle journée,\nLou Martin\n", encoding="utf-8")
+        for args in (["socle/fiches.py", "check"], ["socle/fiches.py", "index"], ["socle/relance.py"],
+                     ["socle/editorial.py"], ["socle/interview.py"], ["socle/medias.py"], ["socle/presse.py"],
+                     ["socle/demandes.py"], ["socle/outils.py"], ["socle/video.py"], ["socle/video.py", "brief"], ["socle/hebdo.py"], ["socle/soir.py"], ["socle/prospection.py"],
+                     ["socle/jobs.py", "--fixtures", "vide.json"], ["socle/lint.py", "b.md"]):
+            r = self.jouer(*args)
+            self.assertEqual(r.returncode, 0, f"{args} : {r.stdout[-400:]}{r.stderr[-800:]}")
+        self.assertIn("sans objet (aucun module courrier)", self.jouer("socle/hebdo.py").stdout)
+
+    def test_temoin_loi_absente_le_lint_echoue(self):
+        self.creer()
+        (self.d / "config/lint.yml").unlink()
+        (self.d / "b.md").write_text("---\ntype: echange\n---\nBonjour\n", encoding="utf-8")
+        self.assertNotEqual(self.jouer("socle/lint.py", "b.md").returncode, 0)
+
+    def test_pipeline_sans_comptes_refuse(self):
+        with self.assertRaisesRegex(init.Refus, "module pipeline : `comptes`"):
+            self.creer({**REP, "modules": ["pipeline"], "comptes": None, "priorites": ["projets"]})
+
+    def releve(self, sauf=0):
+        import re as _re
+        noms = _re.findall(r'^  ([a-z_]+): "(.+)"$', (self.d / "config/libelles.yml").read_text(encoding="utf-8"), _re.M)
+        fx = {b: [{"id": f"L_{b}_{k}", "name": n} for k, n in noms[sauf:]] for b in ("pro", "perso")}
+        f = self.d / "labels.json"
+        f.write_text(json.dumps(fx, ensure_ascii=False), encoding="utf-8")
+        return f
+
+    def test_courrier_libelles_puis_tri(self):
+        with mock.patch.dict(os.environ, {"GOOGLE_OAUTH_CLIENT_ID": "id-fictif", "GOOGLE_OAUTH_CLIENT_SECRET": "secret-fictif"}):   # F6 : le connecteur s'inscrit avec les clés
+            self.creer()
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import libelles
+        import tri
+        for fichier in ("tri.yml", "tri-perso.yml"):            # avant le relevé : le tri refuse
+            with self.assertRaisesRegex(tri.ConfigErreur, "solo libelles"):
+                tri.charger_config(self.d / "config" / fichier)
+        self.assertNotEqual(self.jouer("socle/jobs.py").returncode, 0)
+        self.assertNotEqual(self.jouer("socle/veille.py").returncode, 0)
+        avant = (self.d / "config/tri.yml").read_text(encoding="utf-8")
+        self.assertNotEqual(libelles.main(["--racine", str(self.d), "--fixtures", str(self.releve(sauf=3)), "--ecrire"]), 0)
+        self.assertEqual((self.d / "config/tri.yml").read_text(encoding="utf-8"), avant)   # un manque : rien d'écrit
+        self.assertEqual(libelles.main(["--racine", str(self.d), "--fixtures", str(self.releve()), "--ecrire"]), 0)
+        self.assertFalse([p.name for p in (self.d / "config").glob("*.yml")
+                          if libelles.JETON.search(p.read_text(encoding="utf-8"))])
+        cfg = tri.charger_config(self.d / "config/tri-perso.yml")
+        self.assertEqual(cfg["etiquettes"]["securite"], "L_perso_securite")
+        mcp = json.loads((self.d / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["workspace-mcp"]["args"]
+        self.assertIn("send_gmail_message", mcp)                              # l'envoi est désactivé dans le connecteur
+        self.assertEqual(mcp[0], str(self.d.resolve() / "scripts/connecteur_google.py"))   # 25/11 : clés par le lanceur
+        self.assertTrue(os.path.lexists(self.d / "scripts/connecteur_google.py"))
+        msg = lambda de, objet: {"labelIds": ["INBOX", "UNREAD"], "snippet": "", "payload": {"headers": [  # noqa: E731
+            {"name": "From", "value": f"X <{de}>"}, {"name": "To", "value": "lou.martin@exemple.fr"},
+            {"name": "Subject", "value": objet}]}}
+        d = tri.decider(tri.fil_depuis_api({"id": "f", "messages": [msg("no-reply@service.fr", "Votre code de vérification")]}),
+                        cfg, set())
+        self.assertIn("L_perso_securite", d.ajouter)
+        d = tri.decider(tri.fil_depuis_api({"id": "g", "messages": [msg("rh@acme.fr", "Votre candidature chez Acme")]}),
+                        cfg, set())
+        self.assertNotIn("L_perso_securite", d.ajouter)                       # témoin : une réponse RH n'est pas sécurité
+        # règles de départ (premier passage réel du 08/11 : 70 fils, 0 rangé) : alertes de compte, liens, automates
+        fil = lambda i, de, objet: tri.decider(tri.fil_depuis_api({"id": i, "messages": [msg(de, objet)]}), cfg, set())  # noqa: E731
+        self.assertIn("L_perso_securite", fil("h", "no-reply@accounts.google.com", "Alerte de sécurité").ajouter)
+        self.assertIn("L_perso_securite", fil("i", "noreply@send.app.fr", "Nouvelle connexion à votre compte").ajouter)
+        self.assertIn("L_perso_securite",                                     # l'alerte passe avant l'automate
+                      fil("j", "noreply@github.com", "[GitHub] A third-party OAuth application has been added").ajouter)
+        lien = fil("k", "noreply@mail.app.supabase.io", "Your sign-in link")
+        self.assertIn("L_perso_notifications", lien.ajouter)
+        self.assertIn("INBOX", lien.retirer)                                  # archivé
+        self.assertIn("L_perso_notifications", fil("l", "noreply@github.com", "Your GitHub launch code").ajouter)
+        temoin = fil("m", "rh@acme.fr", "Nouvelle offre : product manager")
+        self.assertNotIn("L_perso_securite", temoin.ajouter)                  # témoin : un mail humain reste au jugement
+        self.assertNotIn("L_perso_notifications", temoin.ajouter)
+        (self.d / "fils.json").write_text("[]", encoding="utf-8")
+        (self.d / "alertes.json").write_text("{}", encoding="utf-8")
+        for f in ("tri.yml", "tri-perso.yml"):
+            r = self.jouer("scripts/tri.py", "--config", f"config/{f}", "--fixtures", "fils.json")
+            self.assertEqual(r.returncode, 0, r.stderr[-500:])
+        self.assertEqual(self.jouer("socle/jobs.py", "--fixtures", "alertes.json").returncode, 0)
+
+    def test_branchement_courrier_dans_claude_md(self):
+        self.creer()
+        texte = (self.d / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertNotIn("settings.local.json", texte)                     # 25/11 : plus de clés dans les réglages
+        for attendu in ("GOOGLE_OAUTH_CLIENT_ID", ".env.local", "chmod 600", "connecteur_google.py", "Utilisateurs tests",
+                        "! python3 scripts/ada.py libelles", "! uv run -q --python 3.12 scripts/tri.py", "Tri à blanc"):
+            self.assertIn(attendu, texte)
+        self.assertLess(texte.index("Tri à blanc"), texte.index("`/inbox`"))   # le tri à blanc avant /inbox
+        self.assertLess(texte.index("Clés Google"), texte.index("**Connexion**"))
+        self.assertFalse((self.d / ".claude/settings.local.json").exists())    # aucun secret écrit par init
+        self.assertNotIn("{", texte)                                          # gabarit entièrement rempli
+
+    def test_temoin_sans_courrier_pas_de_branchement(self):
+        self.creer({**REP, "modules": [], "comptes": None, "priorites": ["projets"]})
+        texte = (self.d / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertNotIn("GOOGLE_OAUTH", texte)
+        self.assertNotIn("{courrier}", texte)
+
+    def test_une_seule_boite_l_installation_passe_et_la_veille_attend(self):   # F1 (02/12) : jamais un refus d'installer
+        self.creer({**REP, "comptes": {"pro": "lou@exemple.fr"}})
+        self.assertTrue((self.d / "config/instance.yml").is_file())
+        self.assertFalse((self.d / "config/veille.yml").exists())
+        self.assertNotIn("veille", (self.d / "config/instance.yml").read_text(encoding="utf-8").split("modules:")[-1].split("\n")[0])
+
+    def test_une_seule_boite_l_ecran_dit_que_la_veille_attend(self):
+        import contextlib, io
+        r = self.d.parent / "r.yml"
+        r.write_text(yaml.safe_dump({**REP, "comptes": {"pro": "lou@exemple.fr"}}, allow_unicode=True), encoding="utf-8")
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie):
+            self.assertEqual(init.main([str(self.d), "--reponses", str(r)]), 0)
+        self.assertIn("veille mise de côté", sortie.getvalue())
+
+    def test_temoin_un_nom_plante_est_vu(self):
+        self.creer()
+        (self.d / "10-lou/faits.md").write_text("Brieg", encoding="utf-8")
+        self.assertEqual(len(noms_dans(self.d)), 1)
+
+    def test_verrous_de_l_instance(self):
+        self.creer()
+        deny = json.loads((self.d / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+        self.assertIn("mcp__workspace-mcp__send_gmail_message", deny)
+        for outil, refuse in (("search_gmail_messages", False), ("send_gmail_message", True)):
+            entree = json.dumps({"tool_name": f"mcp__workspace-mcp__{outil}",
+                                 "tool_input": {"user_google_email": "lou@exemple.fr"}})
+            out = subprocess.run([sys.executable, str(self.d / "scripts/hooks/verrou_gmail.py")], input=entree,
+                                 capture_output=True, text=True, env={"CLAUDE_PROJECT_DIR": str(self.d), "PATH": "/usr/bin:/bin"}).stdout
+            self.assertEqual('"deny"' in out, refuse, outil)
+
+    def test_seulement_les_modules_actifs(self):
+        self.creer({**REP, "modules": [], "comptes": None, "priorites": ["projets"]})
+        self.assertEqual(sorted(p.stem for p in (self.d / ".claude/commands").iterdir()),
+                         ["boussole", "clean-ordinateur", "contribute", "formation", "hebdo", "interview", "objectif", "outils", "problem", "promoter", "routine-matin", "routine-soir", "update-assistant"])   # 10/12 : scan, clean-bureau et infra fondus · update-assistant : pour tous (07/12) · scan : pour tous (25/11) · problem : socle 1.1.0 · contribute : T7 (25/11) · formation : pour tous (18/11) · outils : pour tous (20/11) · objectif, promoter : pour tous (21/11)
+        self.assertEqual(sorted(p.stem for p in (self.d / ".claude/agents").iterdir()), ["greffier", "plume"])   # messages : pour tous (28/11)
+        self.assertFalse((self.d / "config/comptes.yml").exists())
+
+    def test_refus_rien_n_est_ecrit(self):
+        cas = [({**REP, "modules": ["media"]}, "requiert"),
+               ({**REP, "cli": "solo"}, "pas « solo »"),
+               ({**REP, "modules": ["pipeline"], "priorites": ["nouvelles_offres"]}, "module jobs inactif"),
+               ({**REP, "modules": ["email"], "comptes": {}}, "comptes"),
+               ({**REP, "assistant": ""}, "requis")]
+        for rep, motif in cas:
+            with self.assertRaisesRegex(init.Refus, motif):
+                self.creer(rep)
+            self.assertFalse(self.d.exists())
+
+    def test_refus_dossier_non_vide_et_dans_le_moteur(self):
+        self.d.mkdir()
+        (self.d / "a").write_text("x")
+        with self.assertRaisesRegex(init.Refus, "pas vide"):
+            self.creer()
+        self.assertEqual(os.listdir(self.d), ["a"])
+        with self.assertRaisesRegex(init.Refus, "dans le moteur"):
+            init.verifier_cible(ROOT / "essai")
+
+    def lancer_init(self, env_plus=None):
+        env = {k: v for k, v in os.environ.items() if k not in ("SOLO_DONNEES", "CLAUDE_PROJECT_DIR")} | (env_plus or {})
+        return subprocess.run([sys.executable, str(ROOT / "socle/init.py"), str(self.d), "--reponses", "-"],
+                              input=yaml.safe_dump(REP, allow_unicode=True), capture_output=True, text=True, env=env)
+
+    def test_l_installation_prend_sa_premiere_sauvegarde(self):   # séance d'essai du 05/12 : « 99 fichiers » au premier soir
+        r = self.lancer_init()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("première sauvegarde faite", r.stdout)
+        self.assertNotRegex(r.stdout, r"\d+ fichier")                # jamais un nombre de fichiers dit à l'utilisateur
+        log = subprocess.run(["git", "log", "--format=%s"], cwd=self.d, capture_output=True, text=True).stdout.split("\n")
+        self.assertEqual(log[0], "solo : l'installation")
+        reste = subprocess.run(["git", "status", "--porcelain"], cwd=self.d, capture_output=True, text=True).stdout
+        self.assertEqual(reste, "")
+
+    def test_temoin_sans_identite_git_l_installation_passe_quand_meme(self):
+        r = self.lancer_init({"HOME": self.t.name, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+                              "GIT_AUTHOR_NAME": "", "GIT_COMMITTER_NAME": "", "EMAIL": ""})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("première sauvegarde non faite", r.stdout)
+        self.assertIn("instance créée", r.stdout)
+
+    def test_echec_au_milieu_ne_laisse_rien(self):
+        with mock.patch.object(init.tracking, "render", side_effect=RuntimeError("panne")):
+            with self.assertRaises(RuntimeError):
+                self.creer()
+        self.assertEqual(os.listdir(self.d.parent), [])
+
+    def test_plan_n_ecrit_rien(self):
+        r = subprocess.run([sys.executable, str(ROOT / "socle/init.py"), str(self.d), "--reponses", "/dev/null", "--plan"],
+                           capture_output=True, text=True, env={**os.environ})
+        self.assertNotEqual(r.returncode, 0)                 # réponses vides : refus, et rien d'écrit
+        self.assertFalse(self.d.exists())
+        self.assertEqual(init.plan(REP, self.d, date(2026, 11, 8)), init.plan(REP, self.d, date(2026, 11, 8)))   # déterministe
+        self.assertFalse(self.d.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Ajouter(unittest.TestCase):
+    """`solo init <instance> --ajouter` : un module de plus, sans réinstaller, sans rien écraser, deux fois = une fois."""
+    BASE = {**REP, "modules": ["pipeline"], "priorites": ["projets"]}
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name).resolve() / "ada"
+        init.appliquer(init.plan(self.BASE, self.d, date(2026, 11, 8)), self.d)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def ajouter(self, *mods):
+        ops, ajoutes, gardes = init.plan_ajout(self.d, list(mods))
+        init.appliquer_ajout(ops, self.d)
+        return ops, ajoutes, gardes
+
+    def modules(self):
+        return (self.d / "config/instance.yml").read_text(encoding="utf-8")
+
+    def test_ajoute_alignement(self):
+        self.assertFalse((self.d / ".claude/commands/aligner.md").exists())
+        _, ajoutes, _ = self.ajouter("alignement")
+        self.assertEqual(ajoutes, ["alignement"])
+        self.assertTrue((self.d / ".claude/commands/aligner.md").is_symlink())
+        self.assertTrue((self.d / ".claude/commands/aligner.md").resolve().is_file())   # lien valide vers le moteur
+        self.assertIn("objectifs:", (self.d / "config/objectifs.yml").read_text(encoding="utf-8"))
+        self.assertRegex(self.modules(), r"(?m)^modules: .*alignement")
+
+    def test_idempotent(self):
+        self.ajouter("alignement")
+        avant = self.modules()
+        ops, ajoutes, _ = self.ajouter("alignement")
+        self.assertEqual((ops, ajoutes), ([], []))
+        self.assertEqual(self.modules(), avant)
+
+    def test_temoin_fichier_de_l_instance_garde(self):  # une commande locale déjà là n'est jamais remplacée
+        p = self.d / ".claude/commands/aligner.md"
+        p.write_text("ma version\n", encoding="utf-8")
+        _, _, gardes = self.ajouter("alignement")
+        self.assertIn(".claude/commands/aligner.md", gardes)
+        self.assertEqual(p.read_text(encoding="utf-8"), "ma version\n")
+        self.assertFalse(p.is_symlink())
+
+    def test_prerequis_manquant_refuse_sans_rien_ecrire(self):
+        avant = self.modules()
+        with self.assertRaises(init.Refus):
+            init.plan_ajout(self.d, ["veille"])                 # requiert email, inactif
+        self.assertEqual(self.modules(), avant)
+        self.assertFalse((self.d / "config/veille.yml").exists())
+
+    def test_module_inconnu_et_dossier_non_instance(self):
+        with self.assertRaises(init.Refus):
+            init.plan_ajout(self.d, ["inconnu"])
+        with self.assertRaises(init.Refus):
+            init.plan_ajout(Path(self.t.name), ["alignement"])
+
+    def test_le_check_passe_apres_ajout(self):
+        self.ajouter("jobs", "alignement")
+        e = {k: v for k, v in os.environ.items() if k not in ("SOLO_DONNEES", "CLAUDE_PROJECT_DIR")}
+        r = subprocess.run([sys.executable, "scripts/ada.py", "check"], cwd=self.d, capture_output=True, text=True, env=e)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((self.d / ".claude/agents/radar.md").is_symlink())

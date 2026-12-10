@@ -1,0 +1,21 @@
+# /presse medias — la loi des opportunités médias et presse. Écrit par `solo init` ; modifié avec l'utilisateur.
+version: 1
+segments: {}         # par projet : les types de médias visés (pas des noms ; aim vérifie chaque média)
+qualification:
+  - "gratuit ou payant (prix lu, source datée)"
+  - "audience : qui lit, combien (chiffre publié ou « non publié »)"
+  - "cible : quel projet, quel lecteur"
+  - "angle : la phrase du récit de l'utilisateur qui colle à cette rubrique"
+  - "délai : date de bouclage, d'émission ou d'appel, si publiée"
+  - "contact public : fonction et canal ; jamais une adresse devinée"
+sollicitation:
+  etiquette_gmail: null
+  mots_cles: '(?i)(journaliste|rédaction|redaction|presse|podcast|émission|emission|interview|reportage|témoignage|temoignage|plateau|tournage|relations presse|communiqué|communique)'
+  regle: "jamais archivée sans être dite à l'utilisateur, payante ou non"
+  payant: "pas_de_suite par défaut, avec le prix et la source dans la fiche ; l'utilisateur décide autrement s'il le veut"
+  gratuit: "a_contacter si l'angle colle à un projet, a_qualifier sinon"
+exclusions: []
+jamais:
+  - "écrire, envoyer, s'inscrire, créer un compte, remplir un formulaire : l'utilisateur"
+  - "inventer un média, un journaliste, une audience, un prix, une date"
+  - "proposer un média de la liste d'exclusion"

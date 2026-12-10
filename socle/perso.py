@@ -1,0 +1,554 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml>=6"]
+# ///
+"""La zone personnelle d'une instance et son registre `config/perso.yml` (25/11/2026).
+
+La règle (README du moteur, § Alignement) : une instance suit son moteur ; elle ne s'en écarte que pour une consigne
+personnelle de son utilisateur que solo ne sait pas encore porter. Cet écart vit ICI, à un endroit que la mise à jour
+ne touche jamais :
+
+- **où** : aux endroits natifs du harnais, en VRAIS fichiers (jamais un lien vers le moteur) —
+  `.claude/skills/<nom>/` (avec `SKILL.md`), `.claude/commands/<nom>.md`, `.claude/agents/<nom>.md` ;
+- **déclaré** : une entrée de `config/perso.yml` — chemin, type, ce que ça fait, pourquoi solo ne le porte pas,
+  depuis quand. C'est l'assistant qui inscrit, au moment où il crée (aucun geste de l'utilisateur).
+
+Ce que le registre permet ensuite : `doctor` distingue le perso déclaré d'une dérive ; la mise à jour compare le perso
+aux nouveautés du moteur ; le perso a son pointeur sous Codex. Un nom déjà pris par le moteur est refusé : il
+masquerait la commande, le skill ou l'agent du moteur (sous Codex, une commande devient un skill du même nom).
+
+    solo perso                                  la liste, avec l'état de chaque entrée (✅ présent · ❌ absent)
+    solo perso inscrire <chemin> --quoi "…" --pourquoi "…"
+    solo perso retirer <chemin>                 retire l'entrée (le fichier, lui, reste)
+    solo perso garder <chemin> [<commande:nom>] « je garde le mien » face à ce que la mise à jour a signalé
+                                                (sans clé : face à tout le moteur, pour ce fichier)
+    solo perso detacher <commande> --quoi "…" --pourquoi "…"
+                                                garder à soi une commande du moteur (avant qu'il la retire)
+
+`detacher` (10/12/2026, friction de la V1 vue sur une instance réelle) : garder pour soi une commande du moteur
+demandait de faire du lien un vrai fichier — geste que le verrou des fichiers refuse à la session, puisque le lien
+mène dans le moteur — puis de l'inscrire, ce que `inscrire` refuse tant que le moteur porte le nom. C'est le moteur
+qui joue ce geste ici, en une fois : le texte lu à travers le lien devient un vrai fichier de l'instance (un seul
+renommage par-dessus le lien, jamais un moment sans fichier ; le fichier du moteur n'est pas touché), l'entrée est
+inscrite — seul endroit où un nom encore porté par le moteur est accepté, puisque c'est sa copie — et le pointeur
+Codex suit. Seulement une commande : un skill est un dossier, qu'un renommage ne pose pas par-dessus un lien.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import date
+import os
+from pathlib import Path
+import re
+import sys
+
+import yaml
+
+MOTEUR = Path(__file__).resolve().parents[1]
+REGISTRE = "config/perso.yml"
+NOM = r"[a-z0-9][a-z0-9-]*"
+FORMES = (("skill", re.compile(rf"\.claude/skills/({NOM})")),
+          ("commande", re.compile(rf"\.claude/commands/({NOM})\.md")),
+          ("agent", re.compile(rf"\.claude/agents/({NOM})\.md")))
+ENTETE = ("# Ce qui est à l'utilisateur de cette instance et que le moteur ne porte pas encore (zone personnelle).\n"
+          "# Géré par `perso inscrire` / `perso retirer` ; la mise à jour du moteur ne touche jamais ces fichiers.\n")
+
+
+class Refus(ValueError):
+    pass
+
+
+def forme(chemin: str) -> tuple[str, str]:
+    """(type, nom) d'un chemin de la zone personnelle ; Refus pour tout autre chemin."""
+    c = chemin.strip().rstrip("/")
+    for t, motif in FORMES:
+        m = motif.fullmatch(c)
+        if m:
+            return t, m.group(1)
+    raise Refus(f"{chemin} : la zone personnelle, c'est .claude/skills/<nom>/, .claude/commands/<nom>.md ou "
+                ".claude/agents/<nom>.md (nom en minuscules, chiffres et tirets)")
+
+
+def pris_par_le_moteur(nom: str, moteur: Path = MOTEUR) -> str | None:
+    """Le chemin du moteur qui porte déjà ce nom (commande, skill ou agent), sinon None."""
+    for p in (f".claude/commands/{nom}.md", f".claude/skills/{nom}", f".claude/agents/{nom}.md"):
+        if (moteur / p).exists():
+            return p
+    # Les commandes que le socle commun pose dans chaque instance (`/problem`…) : présentes dans le moteur assemblé,
+    # pas forcément dans sa source. Lues dans init.reglages_socle(), jamais recopiées ici.
+    sys.path.insert(0, str(MOTEUR / "socle"))
+    import init
+    for op in init.reglages_socle():
+        if op[0] == "lien" and str(op[1]).startswith(".claude/commands/") and Path(op[1]).stem == nom:
+            return str(op[1])
+    return None
+
+
+def lire(racine: Path) -> list[dict]:
+    p = racine / REGISTRE
+    if not p.is_file():
+        return []
+    try:
+        d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        raise Refus(f"{REGISTRE} illisible ({e}) : rien n'est écrit")
+    entrees = d.get("perso") if isinstance(d, dict) else None
+    if entrees is None:
+        return []
+    if not isinstance(entrees, list) or not all(isinstance(e, dict) and e.get("chemin") for e in entrees):
+        raise Refus(f"{REGISTRE} : la clé `perso` doit être une liste d'entrées avec un `chemin`")
+    return entrees
+
+
+def ecrire(racine: Path, entrees: list[dict]) -> None:
+    p = racine / REGISTRE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    corps = yaml.safe_dump({"perso": entrees}, allow_unicode=True, sort_keys=False, width=110)
+    tmp = p.with_suffix(".yml.tmp")
+    tmp.write_text(ENTETE + corps, encoding="utf-8")
+    tmp.replace(p)
+
+
+def chemins(racine: Path) -> set[str]:
+    """Les chemins déclarés personnels (pour doctor, la mise à jour, le miroir Codex)."""
+    return {str(e["chemin"]).rstrip("/") for e in lire(racine)}
+
+
+def canevas_du_skill(racine: Path, nom: str) -> bool:
+    """Un canevas posé qui porte `skill: <nom>` (le canevas du skill lui-même)."""
+    import yaml
+    for f in (racine / "00-boussole/canevas").glob("*.yml") if (racine / "00-boussole/canevas").is_dir() else []:
+        try:
+            if (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("skill") == nom:
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def inscrire(racine: Path, chemin: str, quoi: str, pourquoi: str, jour: date | None = None,
+             moteur: Path = MOTEUR) -> dict:
+    """Inscrit (ou met à jour) une entrée. Refus sans rien écrire si le chemin n'est pas de la zone personnelle, s'il
+    n'existe pas en vrai fichier dans l'instance, si le moteur porte déjà ce nom, ou si quoi/pourquoi manquent."""
+    c = chemin.strip().rstrip("/")
+    t, nom = forme(c)
+    if not quoi.strip() or not pourquoi.strip():
+        raise Refus("dis en une phrase ce que ça fait (--quoi) et pourquoi solo ne le porte pas (--pourquoi)")
+    cible = racine / c
+    for parent in (racine / ".claude", cible.parent):
+        if parent.is_symlink():
+            raise Refus(f"{parent.relative_to(racine)} est un lien (vers le moteur, sur une instance ancienne) : un fichier "
+                        "écrit là irait dans le moteur. Réaligne d'abord (`doctor` donne le geste), puis réécris-le ici")
+    if cible.is_symlink():
+        raise Refus(f"{c} est un lien (vers le moteur ou ailleurs) : la zone personnelle ne porte que de vrais fichiers")
+    if t == "skill" and not (cible / "SKILL.md").is_file():
+        raise Refus(f"{c}/SKILL.md absent : un skill est un dossier qui porte son SKILL.md")
+    if t != "skill" and not cible.is_file():
+        raise Refus(f"{c} absent de l'instance : écris d'abord le fichier, puis inscris-le")
+    deja = pris_par_le_moteur(nom, moteur)
+    if deja:
+        raise Refus(f"« {nom} » est déjà pris par le moteur ({deja}) : ton {t} le masquerait. Choisis un autre nom.")
+    entrees = lire(racine)
+    for e in entrees:
+        if str(e["chemin"]).rstrip("/") == c:
+            e.update(quoi=quoi.strip(), pourquoi=pourquoi.strip())
+            ecrire(racine, entrees)
+            return e
+    e = {"chemin": c, "type": t, "quoi": quoi.strip(), "pourquoi": pourquoi.strip(),
+         "depuis": (jour or date.today()).isoformat()}
+    entrees.append(e)
+    ecrire(racine, entrees)
+    return e
+
+
+def retirer(racine: Path, chemin: str) -> bool:
+    c = chemin.strip().rstrip("/")
+    entrees = lire(racine)
+    restes = [e for e in entrees if str(e["chemin"]).rstrip("/") != c]
+    if len(restes) == len(entrees):
+        return False
+    ecrire(racine, restes)
+    return True
+
+
+def _lien_vers_le_moteur(p: Path, moteur: Path) -> bool:
+    """Le lien `p` mène-t-il dans le moteur ? Sa cible DIRECTE suffit (le moteur relie lui-même certaines commandes à
+    sa copie du socle), sinon sa cible résolue — la même lecture que `doctor`."""
+    bases = {str(moteur), str(moteur.resolve())}
+    direct = os.path.normpath(os.path.join(str(p.parent), os.readlink(p)))
+    if any(direct == b or direct.startswith(b + os.sep) for b in bases):
+        return True
+    try:
+        return p.resolve().is_relative_to(moteur.resolve())
+    except OSError:
+        return False
+
+
+def detacher(racine: Path, commande: str, quoi: str, pourquoi: str, jour: date | None = None,
+             moteur: Path = MOTEUR) -> dict:
+    """Fait d'une commande du moteur (un lien `.claude/commands/<nom>.md`) un vrai fichier de l'instance, et l'inscrit.
+
+    Tout se vérifie avant le moindre geste ; un refus n'écrit rien. Le texte est lu à travers le lien, écrit dans un
+    fichier voisin qui n'est pas une commande (pas de `.md`), puis renommé PAR-DESSUS le lien : le renommage remplace
+    le lien lui-même, jamais sa cible — le fichier du moteur reste octet pour octet, et il n'y a pas un instant sans
+    commande. Le nom encore porté par le moteur est accepté ici seulement : c'est sa copie qu'on garde."""
+    brut = commande.strip().lstrip("/")
+    c = brut if "/" in brut else f".claude/commands/{brut.removesuffix('.md')}.md"
+    t, nom = forme(c)
+    if t != "commande":
+        raise Refus(f"{commande} : seule une commande se détache (.claude/commands/<nom>.md) ; un skill ou un agent du "
+                    "moteur se réécrit dans la zone personnelle sous un autre nom, puis `perso inscrire`")
+    if not quoi.strip() or not pourquoi.strip():
+        raise Refus("dis en une phrase ce que fait la commande (--quoi) et pourquoi tu la gardes (--pourquoi)")
+    cible = racine / c
+    for parent in (racine / ".claude", cible.parent):
+        if parent.is_symlink():
+            raise Refus(f"{parent.relative_to(racine)} est un lien (vers le moteur, sur une instance ancienne) : un fichier "
+                        "écrit là irait dans le moteur. Réaligne d'abord (`doctor` donne le geste)")
+    if not cible.is_symlink():
+        if cible.is_file():
+            raise Refus(f"{c} est déjà un vrai fichier de l'instance, pas un lien vers le moteur : rien à détacher "
+                        "(s'il est à toi et pas encore déclaré : `perso inscrire`)")
+        raise Refus(f"{c} absent de l'instance : rien à détacher")
+    if not _lien_vers_le_moteur(cible, moteur):
+        raise Refus(f"{c} est un lien, mais pas vers le moteur : rien à détacher")
+    if not cible.is_file():
+        raise Refus(f"{c} pointe dans le vide : le moteur ne porte plus ce texte, il n'y a plus rien à garder "
+                    "(un détachement se fait AVANT la mise à jour qui retire la commande)")
+    entrees = lire(racine)                          # un registre illisible refuse ici, avant tout geste
+    texte = cible.read_bytes()
+    tmp = cible.with_name(f".{nom}.detache")
+    try:
+        tmp.write_bytes(texte)
+        os.replace(tmp, cible)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    for e in entrees:
+        if str(e["chemin"]).rstrip("/") == c:
+            e.update(quoi=quoi.strip(), pourquoi=pourquoi.strip())
+            ecrire(racine, entrees)
+            return e
+    e = {"chemin": c, "type": t, "quoi": quoi.strip(), "pourquoi": pourquoi.strip(),
+         "depuis": (jour or date.today()).isoformat()}
+    entrees.append(e)
+    ecrire(racine, entrees)
+    return e
+
+
+# --- Le scan à la mise à jour (T6, 25/11/2026) -------------------------------------------------------------------
+# Chaque entrée du registre est comparée, sans réseau ni modèle, aux commandes, skills et déclencheurs du moteur : les
+# mots de son nom, de son `quoi` et de la description de son fichier contre ceux du moteur. Rien n'est remplacé ni
+# désactivé ; un rapprochement tranché « je garde le mien » est noté dans l'entrée (`garde`) et n'est plus redit.
+
+# Les mots qui ne disent rien du métier : grammaire, et le vocabulaire que toutes les descriptions du moteur partagent.
+VIDES = set("""
+avec dans pour sans chez sous vers entre depuis puis apres avant pendant selon contre comme
+elle elles ils leur leurs nous vous votre notre mes tes ses mon ton son les des une aux est sont
+cette ces cet tout tous toute toutes chaque autre autres plus moins tres bien deja encore jamais rien
+fait faire font etre avoir peut doit quand dont mais donc aussi alors meme
+utilisateur utilisatrice assistant ecrite ecrit ecrits script scripts verifiee verifie fin jour jours
+envoie envoyer envoi reponse reponses issue issues fiche fiches commande commandes skill skills agent agents
+""".split())
+SEUIL_MOTS = 3          # mots du métier partagés avec une description du moteur pour la signaler
+TOUT = "tout"            # `garde: [tout]` : « je garde le mien » pour toutes les ressemblances du fichier
+SEUIL_DECLENCHEUR = 2   # mots du métier distincts (déclencheur compris) pour qu'un déclencheur rapproche
+DF_MAX = 2              # un mot ne compte comme « commun » que s'il est rare dans le moteur : au plus 2 de ses entrées
+
+
+def _plat(s: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKD", str(s).lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return " ".join("".join(c if c.isalnum() else " " for c in s).split())
+
+
+def _racines(texte: str) -> set[str]:
+    """Les mots du métier d'un texte, ramenés à leurs six premières lettres (« relances » et « relance » se
+    rejoignent) ; quatre lettres au moins, sans les mots vides."""
+    return {m[:6] for m in _plat(texte).split() if len(m) >= 4 and m not in VIDES}
+
+
+def _description(p: Path) -> str:
+    """La description du frontmatter d'un fichier (SKILL.md, commande, agent), sinon vide. Lecture tolérante."""
+    try:
+        t = p.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    if not t.startswith("---"):
+        return ""
+    try:
+        fm = yaml.safe_load(t.split("---", 2)[1]) or {}
+    except (yaml.YAMLError, IndexError):
+        return ""
+    return str(fm.get("description") or "") if isinstance(fm, dict) else ""
+
+
+def catalogue(moteur: Path = MOTEUR) -> list[dict]:
+    """Ce que le moteur sait faire : une ligne par commande et par skill de chaque module (clé, module, nom, texte,
+    déclencheurs du module)."""
+    t = yaml.safe_load((moteur / "modules.yml").read_text(encoding="utf-8")) or {}
+    out = []
+    for m, d in (t.get("modules") or {}).items():
+        decl = [str(x) for x in d.get("declencheurs") or []]
+        for genre, cle, chemin in (("commande", "commandes", ".claude/commands/{}.md"),
+                                   ("skill", "skills", ".claude/skills/{}/SKILL.md")):
+            for nom in d.get(cle) or []:
+                desc = _description(moteur / chemin.format(nom))
+                if desc.lower().startswith("renvoi"):      # une commande remplacée ne s'adopte pas
+                    continue
+                out.append({"cle": f"{genre}:{nom}", "genre": genre, "module": m, "nom": nom,
+                            "texte": f"{nom.replace('-', ' ')} {desc}", "declencheurs": decl})
+    return out
+
+
+def _texte_entree(racine: Path, e: dict) -> tuple[str, str]:
+    """(nom, texte) d'une entrée : son nom, son `quoi`, la description de son fichier."""
+    c = str(e["chemin"]).rstrip("/")
+    try:
+        t, nom = forme(c)
+    except Refus:
+        return "", ""
+    f = racine / c / "SKILL.md" if t == "skill" else racine / c
+    return nom, f"{nom.replace('-', ' ')} {e.get('quoi') or ''} {_description(f)}"
+
+
+def ressemblances(racine: Path, moteur: Path = MOTEUR) -> list[dict]:
+    """Pour chaque entrée du registre : ce qui lui ressemble dans le moteur (deux au plus, le plus proche d'abord),
+    hors rapprochements déjà tranchés. Une entrée sans ressemblance n'apparaît pas."""
+    cat = catalogue(moteur)
+    # 10/12/2026 (V1, mesuré sur une instance réelle) : « abord », « passe », « manque », « question »… se retrouvent
+    # dans beaucoup de descriptions et rapprochaient n'importe quoi ; une liste de mots vides à rallonge ne converge
+    # pas (chaque mot retiré laissait monter le suivant). Un mot partagé ne compte que s'il est rare dans le catalogue
+    # du moteur (DF_MAX) : le filtre suit le moteur tout seul, et garde les mots du métier (« comptable », « canevas »).
+    frequence: dict[str, int] = {}
+    for x in cat:
+        for m in _racines(x["texte"]):
+            frequence[m] = frequence.get(m, 0) + 1
+    out = []
+    for e in lire(racine):
+        nom, texte = _texte_entree(racine, e)
+        if not nom:
+            continue
+        plat, mots, mots_nom = f" {_plat(texte)} ", _racines(texte), _racines(nom.replace("-", " "))
+        tranches = {str(x) for x in e.get("garde") or []}
+        if TOUT in tranches:                         # gardé pour tout le fichier : plus rien n'est redit pour lui
+            continue
+        # Tranché face à une commande d'un module : ce module ne revient plus par son seul déclencheur.
+        modules_tranches = {x["module"] for x in cat if x["cle"] in tranches}
+        trouves = []
+        for x in cat:
+            if x["cle"] in tranches:
+                continue
+            communs = {m for m in mots & _racines(x["texte"]) if frequence.get(m, 0) <= DF_MAX}
+            # 10/12/2026 (friction de la V1 : un mot commun rapprochait deux commandes sans rapport) — plus exigeant :
+            # « même nom » veut TOUT le nom du moteur dans celui de l'entrée (`relance` dans `relances-clients`), pas un
+            # mot partagé au hasard ; un déclencheur d'un seul mot (« contenu », « bureau ») doit être appuyé par un
+            # autre mot du métier partagé, une expression de plusieurs mots (« boite de reception ») suffit seule.
+            nom_moteur = _racines(x["nom"].replace("-", " "))
+            par_nom = bool(nom_moteur) and nom_moteur <= mots_nom
+            decl = [d for d in x["declencheurs"] if f" {_plat(d)} " in plat and x["module"] not in modules_tranches]
+            preuves = set(communs)
+            for d in decl:
+                preuves |= _racines(d) or {_plat(d)}
+            # Un déclencheur d'un seul mot qui EST le nom de la commande du moteur (« objectif » → /objectif) suffit seul.
+            nomme = [d for d in decl if _plat(d) == _plat(x["nom"].replace("-", " "))]
+            decl = decl if len(preuves) >= SEUIL_DECLENCHEUR else nomme
+            if par_nom or decl or len(communs) >= SEUIL_MOTS:
+                pourquoi = (["même nom"] if par_nom else []) + [f"« {d} »" for d in decl[:2]]
+                if len(communs) >= SEUIL_MOTS:
+                    pourquoi.append("mots communs : " + ", ".join(sorted(communs)[:4]))
+                trouves.append({**x, "pourquoi": pourquoi, "fort": par_nom or len(communs) >= SEUIL_MOTS,
+                                "score": 10 * par_nom + 5 * bool(decl) + len(communs)})
+        # Un déclencheur désigne un module, pas chacune de ses commandes : seule la plus proche du module reste,
+        # à moins qu'une autre ressemble aussi par son nom ou ses mots.
+        meilleur: dict[str, dict] = {}
+        for x in trouves:
+            if x["module"] not in meilleur or x["score"] > meilleur[x["module"]]["score"]:
+                meilleur[x["module"]] = x
+        trouves = [x for x in trouves if x["fort"] or meilleur[x["module"]] is x]
+        trouves.sort(key=lambda x: -x["score"])
+        if trouves:
+            out.append({"chemin": str(e["chemin"]).rstrip("/"), "type": e.get("type"), "proches": trouves[:2]})
+    return out
+
+
+def rapport(racine: Path, actifs: list[str], cli: str = "solo", moteur: Path = MOTEUR) -> str:
+    """Le rapport « ressemble à » de la mise à jour : vide s'il n'y a rien (muet)."""
+    r = ressemblances(racine, moteur)
+    if not r:
+        return ""
+    lignes = ["🔎 Ton perso et le moteur — ce qui se ressemble (rien n'est changé) :"]
+
+    def outil(p: dict) -> str:
+        return ("/" if p["genre"] == "commande" else "le skill ") + p["nom"]
+
+    for x in r:
+        decrits = [f"{outil(p)} (module {p['module']}"
+                   f"{'' if p['module'] in actifs or p['module'] == 'core' else ', pas encore activé'} ; "
+                   f"{' · '.join(p['pourquoi'])})" for p in x["proches"]]
+        lignes.append(f"- {x['chemin']} ressemble à {' et à '.join(decrits)}")
+        p = x["proches"][0]
+        adopter = (f"utiliser {outil(p)}" if p["module"] in actifs or p["module"] == "core"
+                   else f"`{cli} init . --ajouter {p['module']} --plan`, puis {outil(p)}")
+        lignes.append(f"    garder le tien : `{cli} perso garder {x['chemin']}` (face à tout le moteur ; face à "
+                      f"{outil(p)} seulement : `{cli} perso garder {x['chemin']} {p['cle']}`) · adopter celui de solo : "
+                      f"{adopter}, puis `{cli} perso retirer {x['chemin']}` · proposer le tien : /contribute")
+    return "\n".join(lignes) + "\n"
+
+
+def garder(racine: Path, chemin: str, cle: str | None = None) -> bool:
+    """Note « je garde le mien » : face à ce rapprochement (`cle`), ou sans clé face à TOUT le moteur pour ce fichier
+    (10/12/2026, friction de la V1 : gardé face à une commande, le même fichier était redit face à une autre). Le
+    scan ne le redira plus. False si l'entrée n'existe pas. Un `garde` ancien (`commande:x`) reste lu tel quel."""
+    c = chemin.strip().rstrip("/")
+    cle = TOUT if cle is None else cle
+    if cle != TOUT and not re.fullmatch(rf"(commande|skill):{NOM}", cle):
+        raise Refus(f"{cle} : attendu commande:<nom> ou skill:<nom>, tel que le rapport le donne")
+    entrees = lire(racine)
+    for e in entrees:
+        if str(e["chemin"]).rstrip("/") == c:
+            g = [str(y) for y in e.get("garde") or []]
+            if cle not in g:
+                e["garde"] = g + [cle]
+                ecrire(racine, entrees)
+            return True
+    return False
+
+
+def _sous_codex(racine: Path) -> bool:
+    sys.path.insert(0, str(MOTEUR / "socle"))
+    import codex
+    import instance
+    try:
+        return codex.avec_codex(codex.outil_de(instance.lire(racine / "config/instance.yml")))
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR) -> list[str]:
+    """Pose le miroir Codex d'une entrée (si l'instance tourne sous Codex). Un chemin déjà occupé par autre chose que
+    notre miroir (fichier sans la marque, autre lien) est gardé et rendu dans la liste ; rien n'est écrasé."""
+    if not _sous_codex(racine):
+        return []
+    import codex
+    gardes = []
+    for op in codex.ops_perso(moteur, racine, [entree]):
+        p = racine / op[1]
+        if op[0] == "lien":
+            if os.path.lexists(p):
+                if not (p.is_symlink() and p.resolve() == Path(op[2]).resolve()):
+                    gardes.append(op[1])
+                continue
+            p.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(os.path.relpath(op[2], p.parent), p)
+        else:
+            if p.exists() and codex.MARQUE not in p.read_text(encoding="utf-8"):
+                gardes.append(op[1])
+                continue
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(op[2], encoding="utf-8")
+    return gardes
+
+
+def miroir_retirer(racine: Path, entree: dict) -> None:
+    """Retire le miroir Codex d'une entrée : seulement ce qui est à nous (le lien vers l'entrée, un fichier marqué)."""
+    sys.path.insert(0, str(MOTEUR / "socle"))
+    import codex
+    c = str(entree.get("chemin") or "").rstrip("/")
+    nom = Path(c).stem if c.endswith(".md") else Path(c).name
+    lien = racine / ".agents/skills" / nom
+    if lien.is_symlink() and lien.resolve() == (racine / c).resolve():
+        lien.unlink()
+    for f in (racine / ".agents/skills" / nom / "SKILL.md", racine / ".codex/agents" / f"{nom}.toml"):
+        if f.is_file() and not f.is_symlink() and codex.MARQUE in f.read_text(encoding="utf-8"):
+            f.unlink()
+            if f.parent.name == nom and not any(f.parent.iterdir()):
+                f.parent.rmdir()
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.path.insert(0, str(MOTEUR / "socle"))
+    import instance
+    a = argparse.ArgumentParser(prog="perso", description="La zone personnelle de l'instance et son registre.")
+    sous = a.add_subparsers(dest="action")
+    i = sous.add_parser("inscrire")
+    i.add_argument("chemin")
+    i.add_argument("--quoi", required=True)
+    i.add_argument("--pourquoi", required=True)
+    r = sous.add_parser("retirer")
+    r.add_argument("chemin")
+    g = sous.add_parser("garder")
+    g.add_argument("chemin")
+    g.add_argument("cle", nargs="?", help="commande:<nom> ou skill:<nom> ; sans elle, tout le fichier")
+    dt = sous.add_parser("detacher")
+    dt.add_argument("commande")
+    dt.add_argument("--quoi", required=True)
+    dt.add_argument("--pourquoi", required=True)
+    x = a.parse_args(argv)
+    racine = instance.racine()
+    try:
+        if x.action == "garder":
+            if garder(racine, x.chemin, x.cle):
+                face = x.cle or "tout le moteur (toutes ses ressemblances)"
+                print(f"✅ noté : {x.chemin} reste le tien face à {face} ; la mise à jour ne le redira plus")
+                return 0
+            print(f"⚠️ {x.chemin} n'est pas inscrit", file=sys.stderr)
+            return 1
+        if x.action == "detacher":
+            e = detacher(racine, x.commande, x.quoi, x.pourquoi)
+            nom = Path(e["chemin"]).stem
+            print(f"✅ {e['chemin']} détaché du moteur : un vrai fichier de l'instance, inscrit dans {REGISTRE}. Il prend la "
+                  f"place de /{nom} du moteur : ses changements ne t'arrivent plus, et la mise à jour n'y touchera pas")
+            for g in miroir_poser(racine, e):
+                print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
+            import suivi
+            print(suivi.ligne(racine, e, REGISTRE))
+            return 0
+        if x.action == "inscrire":
+            e = inscrire(racine, x.chemin, x.quoi, x.pourquoi)
+            print(f"✅ {e['chemin']} inscrit ({e['type']}) dans {REGISTRE} : la mise à jour du moteur n'y touchera pas")
+            for g in miroir_poser(racine, e):
+                print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
+            # 27/11 (contribution C-005) : les fichiers créés restaient hors git — l'assistant les commite lui-même, sans geste
+            # de l'utilisateur ; et un skill personnel déclare sa fin comme une commande du moteur.
+            import suivi
+            print(suivi.ligne(racine, e, REGISTRE))
+            nom = Path(e["chemin"]).stem
+            print(f"→ fin : `done {nom}` — vérifiée si le dossier porte un fin.py, sinon `done {nom} --resultat \"…\"`.")
+            if e["type"] == "skill" and not canevas_du_skill(racine, nom):
+                # 07/12 (GO du fondateur, « le canevas d'abord, sur un seul écran pour un skill simple ») : un skill sans son
+                # canevas se dit ici, au moment où il naît — rappel, jamais un refus (un ancien skill s'inscrit encore).
+                print(f"🧩 ce skill n'a pas encore son canevas : propose ses neuf cases en un seul écran (skill `canevas`), "
+                      f"avec `skill: {nom}`, puis `canevas poser` — tout skill a le sien")
+            if e["type"] == "skill":                  # l'auto-formation d'office, au moment où il rencontre la notion (04/12)
+                import formation_fiche
+                if (ligne := formation_fiche.invite_notion(racine, "le skill")):
+                    print(ligne)
+            return 0
+        if x.action == "retirer":
+            avant = [e for e in lire(racine) if str(e["chemin"]).rstrip("/") == x.chemin.strip().rstrip("/")]
+            if retirer(racine, x.chemin):
+                for e in avant:
+                    miroir_retirer(racine, e)
+                print(f"✅ {x.chemin} retiré de {REGISTRE} (le fichier reste)")
+                return 0
+            print(f"⚠️ {x.chemin} n'était pas inscrit", file=sys.stderr)
+            return 1
+        entrees = lire(racine)
+        if not entrees:
+            print(f"Zone personnelle : vide ({REGISTRE} absent ou sans entrée). Tout vient du moteur.")
+            return 0
+        print(f"Zone personnelle ({REGISTRE}) :")
+        for e in entrees:
+            etat = "✅" if (racine / str(e["chemin"])).exists() else "❌ absent"
+            print(f"  {etat} {e['chemin']} ({e.get('type', '?')}, depuis {e.get('depuis', '?')}) — {e.get('quoi', '')}")
+        return 0
+    except Refus as e:
+        print(f"⛔ {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

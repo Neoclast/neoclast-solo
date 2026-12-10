@@ -1,0 +1,58 @@
+# MANIFESTE du socle commun méthode ↔ un produit compagnon (13/11/2026 ; 1.1.0 le 14/11 : la commande /problem ;
+# 1.2.0 le 14/11 : clé contact: de la remontée, agent au premier plan ignoré par le reçu ⓮ de cta-gate ;
+# 1.3.0 le 14/11 : correction silencieuse en profil socle, la garde ne se raconte pas à l'utilisateur ;
+# 1.3.1 le 14/11 : une tâche arrêtée par TaskStop n'est plus comptée « en cours » par le reçu ⓮ de cta-gate ;
+# 1.3.2 le 16/11 : /problem demande « C'est débloqué ? » avant tout rapport, un choix de route ne vaut plus déblocage ;
+# 1.3.3 le 16/11 : « aucune action attendue » n'est plus lu comme une promesse de retour par le reçu ⓫ de cta-gate ;
+# 1.3.4 le 16/11 : seuil de reprise 450k par défaut (430k · plafond 445k sous Codex), décision du fondateur ;
+# 1.3.5 le 18/11 : sous Codex — l'adaptateur générique codex-pointeurs.sh, hooks-socle.codex.json, et retrait-moteur qui se
+# retire sous Codex quand l'instance branche son hook, de confiance et approuvé ;
+# 1.4.0 le 18/11 : le contrat EXPERT.md — la question pour expert, sa forme, son dépôt chez l'assistant déclaré ;
+# 1.4.2 le 19/11 : sous Codex, le refus de cta-gate tient en quelques lignes — il s'y affiche à l'utilisateur ;
+# 1.5.0 le 20/11 : 🚀 EN COURS — un déploiement Vercel en vol s'annonce par une fusée (reçu ⓮ de cta-gate) ;
+# 1.6.0 le 21/11 : /problem explique sa liste, « Autre » numéroté 6, le contexte qui bloque nommé avant le geste ;
+# 1.7.0 le 22/11 : profil-travail.sh securisation --carnet — re-sécurisation d'un épic déjà 🔒 en complète = détecteur + Sen ;
+# 1.8.0 le 23/11 : /contribute — garder un savoir, le proposer aux autres, ou passer la main à /problem ; le métier se lit
+# dans CONTRIBUTE.md du projet, la route dans .claude/neoclast-remontee comme /problem ;
+# 1.8.1 le 23/11 : /contribute cherche « déjà connu ? » avant l'aperçu — nouveau · complète · déjà dit, avec sa preuve ;
+# 1.8.2 le 23/11 : verdict « nuance » — le principe existe, la contribution le précise : elle s'envoie (le fondateur) ;
+# 1.8.3 le 23/11 : verdict « contredit » — ajoutée à côté, jamais en remplacement avant un test comparatif (le fondateur) ;
+# 1.8.4 le 24/11 : /contribute écrit son nom dans la ligne Source d'une fiche de boîte (la porte d'entrée se lit, plus de « porte inconnue ») ;
+# 1.8.5 le 24/11 : /problem (route C, reprise par /contribute) compte le numéro suivant aussi dans _INBOX/traitees/.
+# 1.9.0 le 28/11 : sessions-ouvertes.sh — des sessions d'agents inactives depuis plus de 24 h qui pèsent ≥ 10 % de la
+# mémoire du Mac sont dites une fois par session (contexte-gate, sans hook nouveau) ; l'utilisateur ferme, l'agent jamais.
+# 1.9.1 le 28/11 : SHERPA-FORMAT — chaque option dit sa place sur la roadmap : 🧱 construit · 🧹 range · 🛡️ protège (nomme ce
+# qu'elle débloque) ; le premier sigle d'une réponse est traduit une fois.
+# 1.9.2 le 28/11 : contexte-gate appelle tour-incident-recent.sh s'il est présent (annonce des boîtes noires de la tour d'un
+# produit, lot C du chantier A1) ; absent du socle jusqu'au lot E : sans lui, rien ne change (banc 78/78).
+# 1.9.3 le 28/11 : /problem, ÉTAPE 3 bis — si la tour a gardé une boîte noire et que tour-extrait.sh est là, propose de
+# joindre son extrait caviardé (texte exact montré, accord demandé) ; sans eux, l'étape n'existe pas (lot D du chantier A1).
+# 1.9.4 le 30/11 : cta-gate — le pied 💬 se reconnaît à sa ligne (💬 ouvre aussi une phrase qui explique un but) ; 🔥 FLOW.
+# 1.9.5 le 02/12 : SHERPA-FORMAT — l'étiquette « construit » devient ⚙️✨ (au lieu de 🧱), choix du propriétaire de la méthode.
+# 1.9.6 le 07/12 : REPRISE — le pas-à-pas en trois gestes, l'ouverture de reprise avec son bloc de fin complet ; cta-gate lit
+# la ligne 📖 Légende comme une explication (reçu 7️⃣) et le titre 🪧 CAIRN en gras (séance d'essai d'un produit compagnon).
+# 1.9.7 le 08/12 : cta-gate — la légende se reconnaît à sa ligne « 📖 Légende » ; une ligne de sources 📖 ne la remplace plus
+# (la garde demandait sa finalité au lieu de la légende elle-même ; prototype d'un parcours dans un produit compagnon).
+# 1.9.8 le 10/12 : /problem — vers une issue d'un dépôt public (ou de visibilité illisible), la ligne 🌍 « sera publique »
+# avant le GO ; la route B lit la visibilité par `gh repo view --json visibility` (V1 d'un produit compagnon).
+# Ce qu'un produit consommateur recopie, chemins relatifs à la racine de la méthode, à reproduire tels quels sous
+# <produit>/socle_commun/ (la garde y lit ses voisins par les mêmes chemins). Contrats : socle/SHERPA-FORMAT.md, socle/REPRISE.md.
+# Toucher un fichier listé ici impose de monter la version (garde hooks/socle-version-gate.sh, au commit) ;
+# le consommateur compare sa copie à cette version et dit qu'il est en retard — jamais un écart silencieux.
+version: 1.9.8
+_METHODOLOGY/socle/MANIFESTE
+_METHODOLOGY/socle/SHERPA-FORMAT.md
+_METHODOLOGY/socle/REPRISE.md
+_METHODOLOGY/socle/EXPERT.md
+_METHODOLOGY/socle/hooks-socle.settings.json
+_METHODOLOGY/socle/hooks-socle.codex.json
+_METHODOLOGY/socle/codex-pointeurs.sh
+_METHODOLOGY/hooks/cta-gate.sh
+_METHODOLOGY/hooks/contexte-gate.sh
+_METHODOLOGY/hooks/retrait-moteur.sh
+_METHODOLOGY/hooks/transcript-format.sh
+_METHODOLOGY/hooks/modele-actif.sh
+_METHODOLOGY/hooks/profil-travail.sh
+_METHODOLOGY/hooks/sessions-ouvertes.sh
+_METHODOLOGY/commands/problem.md
+_METHODOLOGY/commands/contribute.md

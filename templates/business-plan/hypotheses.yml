@@ -1,0 +1,78 @@
+# Hypothèses du prévisionnel — lues par `previsionnel`, qui en tire les cinq tableaux du dossier.
+#
+# La règle : ce fichier ne contient que ce que tu sais ou ce que tu assumes. Une valeur que tu ne connais pas encore
+# se laisse VIDE (jamais 0) : la ligne est alors exclue et tous les tableaux le disent (« partiel — N à compléter »).
+# Exception : un investissement daté et chiffré dont la durée d'amortissement manque reste décaissé (ce flux est
+# connu), seule sa dotation est inconnue. Un emprunt, un apport ou un investissement sans date ne produit aucun
+# flux : il est nommé « écarté ». Une clé écrite deux fois, une date qui n'existe pas, un pourcentage au-dessus de
+# 100 sont refusés.
+# Montants en euros hors taxes. Mois au format AAAA-MM. Une clé mal orthographiée est refusée.
+
+depart: {depart}            # premier mois du plan
+horizon_mois: 36            # un multiple de 12 : les exercices sont des blocs de douze mois depuis le départ
+
+tva:
+  regime: franchise         # franchise | mensuel | trimestriel
+  # taux_pct: 20
+impot_societes: false       # true : 15 % jusqu'à 42 500 € de résultat courant puis 25 %, payé l'exercice suivant
+
+# Ce que tu vends. `ventes` : un nombre par mois, ou des paliers {mois: nombre par mois à partir de ce mois}.
+#   type unitaire   : chiffre d'affaires du mois = prix × ventes du mois
+#   type abonnement : `ventes` = nouveaux abonnés du mois ; abonnés = abonnés du mois d'avant × (1 − attrition) + nouveaux ;
+#                     chiffre d'affaires du mois = prix (mensuel) × abonnés
+#   cout_variable_pct : en % du chiffre d'affaires de l'offre · cout_unitaire : en € par vente (unitaire) ou par
+#                     abonné et par mois (abonnement)
+offres: []
+#  - nom: Accompagnement
+#    type: unitaire
+#    prix: 1200
+#    ventes: {2027-01: 1, 2027-07: 2}
+#    cout_variable_pct: 5
+#  - nom: Abonnement
+#    type: abonnement
+#    prix: 49
+#    ventes: 4
+#    attrition_pct: 3
+#    cout_unitaire: 2
+
+# Charges fixes et externes. Part fixe : montant + periode (mois | an). Part variable : pct_ca (en % du chiffre
+# d'affaires total). `debut` et `fin` bornent la charge (sinon tout le plan). `tva: false` si elle n'en porte pas
+# (assurance, loyer nu).
+charges: []
+#  - nom: Hébergement
+#    montant: 600
+#    periode: an
+#  - nom: Paiement en ligne
+#    pct_ca: 1.4
+
+# Personnel : coût du mois = brut × (1 + charges patronales) × effectif, du début au dernier mois rémunéré inclus.
+embauches: []
+#  - nom: Designer
+#    brut: 2800
+#    charges_patronales_pct: 45
+#    effectif: 1
+#    debut: 2027-04
+
+# Investissements : décaissés à leur date, amortis linéairement sur `amortissement_mois` (0 = non amorti).
+investissements: []
+#  - nom: Ordinateur
+#    montant: 2400
+#    date: 2027-01
+#    amortissement_mois: 36
+
+# Emprunts : pendant le différé (entre le déblocage et la première échéance), intérêts seuls ; ensuite mensualité
+# constante. Sans `premiere_echeance` : le mois qui suit le déblocage. Un emprunt antérieur au plan garde ses vraies dates.
+emprunts: []
+#  - nom: Prêt bancaire
+#    montant: 90000
+#    taux_pct: 4
+#    duree_mois: 60
+#    deblocage: 2027-01
+#    premiere_echeance: 2027-08
+
+# Apports : type capital | compte_courant | subvention. Un prêt d'honneur apporté par le créateur est un apport.
+apports: []
+#  - nom: Capital de départ
+#    montant: 10000
+#    date: 2027-01
+#    type: capital

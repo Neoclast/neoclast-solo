@@ -1,0 +1,12 @@
+# Public : le persona d'une cible de discours (21/11/2026, /promoter). Les 8 du moteur vivent dans
+# templates/discours/publics/ ; un fichier de même nom dans 60-strategie/discours/publics/ de l'instance les remplace.
+type: public
+chemin: "60-strategie/discours/publics/<id>.md"
+statut: { valeurs: [actif, archive], ouvert: [] }
+champs:
+  nom:        { requis: true }
+  strategie:  { requis: false, note: "le fichier de 60-strategie/discours/ dont les règles s'appliquent (job-mission, medias, commerciale…)" }
+  durees:     { requis: false, note: "courte · moyenne · longue" }
+  questions:  { requis: false, note: "cle, question, change (angle | preuves ; sinon jamais posée), pour (types d'occasion), repondu_si (fait:<motif d'Id> · champ:<champ de la venture> · occasion : l'annonce ou l'ordre du jour y répond · passage:<chemin>#<ancre> : une source y répond, <dossier> = celui de l'utilisateur)" }
+regles:
+  - "un rôle, jamais une personne nommée"

@@ -1,0 +1,9 @@
+# Alertes d'infrastructure et échéances datées, lues par /routine-matin (bloc ③) et /inbox. Écrit par `solo init`.
+# Une alerte d'infra se traite dans le dépôt du produit ; une échéance a sa source, jamais devinée.
+version: 1
+niveaux:
+  critique: "sécurité, accès, paiement échoué, clé qui expire : en réception, ligne 🔐 du matin, jamais archivé"
+  incident: "build ou déploiement en échec : à traiter dans le dépôt"
+  info: "nouveauté, changement de prix ou de conditions : digest de veille"
+outils: []           # {outil, de: [expéditeurs], objet: regex, boite, niveau, regle_tri, projets, theme}
+echeances: []        # {quoi, date: AAAA-MM-JJ, des_j, projets, source}

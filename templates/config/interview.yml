@@ -1,0 +1,9 @@
+# /interview — l'interview de l'utilisateur qui nourrit son dossier. Écrit par `solo init` ; modifié avec lui.
+version: 1
+relire_jours: 60                      # un fichier sans commit depuis plus de 60 jours devient une question
+relire:
+  - <dossier>/manifeste/manifeste.md
+  - <dossier>/manifeste/snippets.md
+  - <dossier>/plume/ton-de-voix.md
+  - <dossier>/plume/expression-orale.md
+phase6: []                            # lots de questions préparés (id, titre, questions) ; un lot servi ne revient plus

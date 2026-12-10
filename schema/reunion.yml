@@ -1,0 +1,24 @@
+# Réunion : un rendez-vous, un appel, un entretien — préparation puis compte rendu dans le même fichier.
+type: reunion
+chemin: "70-organisations/<slug>/reunions/AAAAMMJJ_<objet>.md"   # AAAAMMJJ = date de la réunion (champ date), pas de la saisie
+statut: { valeurs: [prevue, tenue, annulee], ouvert: [prevue] }
+champs:
+  objet:         { requis: true }
+  date:          { requis: true,  format: "AAAA-MM-JJ HH:MM" }
+  opportunite:   { requis: false, format: "[[…]]" }
+  participants:  { requis: true,  format: "liste de [[personne]] ou noms" }
+  calendrier_id: { requis: false, note: "événement Google Calendar (décision : les rendez-vous vivent dans Calendar)" }
+  preparation:   { requis: false, note: "section Préparation : pitch 30 s, défenses, questions (ex-fiche-entretien, skill souffleur)" }
+  verbatim:      { requis: false, note: "remplacé par la section « ## Verbatim » du corps (les mots de l'utilisateur, mot pour mot, plusieurs paragraphes) ; champ gardé pour une ligne courte" }
+  convenu:       { requis: false, note: "remplacé par la section « ## Convenu » du corps" }
+  chiffres:      { requis: false, note: "tout chiffre se confronte à 00-boussole/criteres.md" }
+  mises_en_relation: { requis: false, format: "liste de [[personne]]" }
+  ecarts:        { requis: false, note: "écarts entre la préparation et le réel" }
+sections:          # titres « ## … » exigés dans le corps (contrôlés par la CLI)
+  "si prevue": ["## Préparation"]
+  "si tenue": ["## Verbatim", "## Convenu"]
+regles:
+  - "prevue ⇒ la section « ## Préparation » (ex-fiche-entretien, /entretien) ; l'action ouverte de son dossier (opportunité ou organisation) passe à « préparer et tenir l'appel du … », revue = la date : pas d'action en plus (une seule par dossier)"
+  - "tenue ⇒ /rdv apres : échange remerciement en brouillon sous 24 h, option LinkedIn posée, contacts rangés"
+  - "les fichiers de préparation ne sont jamais réécrits après la réunion : les écarts se notent"
+vues_generees: [en-attente.md]

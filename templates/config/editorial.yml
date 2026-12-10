@@ -1,0 +1,4 @@
+# /editorial — preuves vécues de la semaine, lues dans les dépôts (git log, lecture seule). Écrit par `solo init`.
+version: 1
+motif: "VÉRIFIÉ|VERIFIE|LIVRÉ|LIVRE|🔒"
+depots: []           # chemins des dépôts de l'utilisateur (~/Projects/…) ; un dépôt absent est dit à l'écran

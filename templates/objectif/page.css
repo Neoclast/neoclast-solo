@@ -1,0 +1,80 @@
+/* La page d'un OKR (C-031) : les jetons de la page du cahier des charges, recopiés ici pour que le paquet
+   `objectif` s'extraie seul. */
+:root { --fond:#f3f5f6; --carte:#fff; --texte:#16212a; --doux:#5b6b78; --trait:#d5dce1; --accent:#0b6e6e; --sur-accent:#fff;
+  --vide:#eef1f3; --flou:#8a5a00; --ok:#2f7a3a; --ko:#b4502d; --c1:#b4502d; --c2:#3f5fb0; --c3:#7a4a9c; --c4:#5d7a1f;
+  --titre:"Avenir Next","Segoe UI",system-ui,sans-serif; --corps:system-ui,-apple-system,"Segoe UI",sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fond:#10171c; --carte:#18222a; --texte:#e6edf1;
+  --doux:#9aaab6; --trait:#2c3a45; --accent:#4fc4c0; --sur-accent:#062525; --vide:#141d24; --flou:#e6b45a; --ok:#7cc98a;
+  --ko:#ee9272; --c1:#ee9272; --c2:#8fa8ee; --c3:#c39be0; --c4:#a9c96a; color-scheme:dark; } }
+:root[data-theme="dark"] { --fond:#10171c; --carte:#18222a; --texte:#e6edf1; --doux:#9aaab6; --trait:#2c3a45; --accent:#4fc4c0;
+  --sur-accent:#062525; --vide:#141d24; --flou:#e6b45a; --ok:#7cc98a; --ko:#ee9272; --c1:#ee9272; --c2:#8fa8ee; --c3:#c39be0;
+  --c4:#a9c96a; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--fond); color:var(--texte); font:15px/1.5 var(--corps); overflow-x:clip; }
+.page { max-width:1120px; margin:0 auto; padding-block:28px 56px; padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:22px; }
+h1, h2, h3 { font-family:var(--titre); font-weight:600; text-wrap:balance; margin:0; }
+h1 { font-size:clamp(1.7rem,3vw,2.4rem); line-height:1.05; }
+h2 { font-size:1.2rem; }
+h3 { font-size:1rem; }
+p { margin:0; }
+.doux { color:var(--doux); }
+
+/* En-tête */
+.tete { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:start; }
+.tete .phrase { font-size:1.05rem; max-width:62ch; margin-top:8px; }
+.origine { margin-top:8px; font-size:.86rem; color:var(--doux); }
+.origine b { color:var(--accent); font-weight:600; }
+.pret { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:12px 14px; min-width:220px; }
+.pret .etat { font-family:var(--titre); font-weight:600; font-size:1.05rem; color:var(--ko); }
+.pret .etat.ok { color:var(--ok); }
+.pret small { display:block; color:var(--doux); font-size:.8rem; margin-top:2px; }
+
+section { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:18px clamp(14px,2.5vw,24px);
+  display:flex; flex-direction:column; gap:12px; }
+.entete { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; justify-content:space-between; }
+
+/* La page d'un OKR (C-031) : la sœur de la page du cahier des charges, mêmes jetons. Les résultats clés en cartes, une
+   barre du départ à la cible ; les sprints en frise (passés · en cours · à venir) ; les jalons du plan en liste. */
+.condition { background:var(--vide); border-left:3px solid var(--flou); padding:8px 12px; border-radius:4px; }
+.rcs { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap:12px; }
+.rc { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:12px 14px; display:flex;
+  flex-direction:column; gap:8px; min-width:0; }
+.rc.ok { border-color:var(--ok); }
+.rc h3 { overflow-wrap:anywhere; }
+.barre { height:8px; background:var(--vide); border-radius:999px; overflow:hidden; }
+.barre span { display:block; height:100%; background:var(--accent); border-radius:999px; }
+.rc.ok .barre span { background:var(--ok); }
+.chiffres { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.9rem; }
+.chiffres b { font-variant-numeric:tabular-nums; }
+.chiffres small, .jalons small { color:var(--doux); }
+.frise { display:flex; gap:8px; overflow-x:auto; padding:2px 0 6px; list-style:none; margin:0; }
+.frise li { flex:0 0 min(78vw, 220px); background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:10px 12px;
+  display:flex; flex-direction:column; gap:4px; }
+.frise li.passe { opacity:.8; }
+.frise li.cours { border:2px solid var(--accent); }
+.frise li.avenir { border-style:dashed; background:var(--vide); }
+.frise .quand { font-size:.8rem; color:var(--doux); }
+.frise .verdict { font-size:.85rem; }
+.jalons { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; }
+.jalons li small { display:block; }
+.jalons li.fait b { color:var(--ok); }
+.phrase-sprint { background:var(--carte); border:1px dashed var(--trait); border-radius:6px; padding:8px 12px; font-size:.9rem; }
+.pret .etat.valide { color:var(--accent); }
+
+/* 09/12 : le fil qui relie la page de l'OKR à celle du canevas ; un sprint à venir se déplie (sans script) */
+.fil { display:flex; gap:14px; align-items:baseline; flex-wrap:wrap; font-size:.9rem; margin-bottom:14px; }
+.fil a { color:var(--accent); text-decoration:none; } .fil a:hover, .fil a:focus-visible { text-decoration:underline; }
+.fil b { color:var(--doux); font-weight:600; }
+.frise details { margin-top:6px; font-size:.86rem; } .frise summary { cursor:pointer; color:var(--accent); }
+
+/* 09/12 (C-035) : la page de la stratégie, depuis son fichier Markdown */
+.strategie section { gap:10px; max-width:78ch; }
+.strategie section h2 { margin-top:10px; } .strategie section h3 { margin-top:6px; color:var(--doux); }
+.strategie section ul { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:4px; }
+.strategie a { color:var(--accent); }
+.strategie table { border-collapse:collapse; width:100%; font-size:.92rem; }
+.strategie th, .strategie td { border:1px solid var(--trait); padding:6px 10px; text-align:left; vertical-align:top; }
+.strategie th { background:var(--vide); font-weight:600; }
+.strategie blockquote { margin:0; padding:8px 12px; border-left:3px solid var(--accent); background:var(--vide); border-radius:4px; }
+.strategie code { font-size:.9em; }

@@ -1,0 +1,118 @@
+# Tri scripté d'une boîte, sans LLM — la première règle qui correspond gagne. Écrit par `solo init` pour la boîte
+# « <compte> » ; modifié par l'utilisateur (sur proposition). Une règle `actif: false` est une proposition en attente.
+# Ce que le script ne tranche jamais (il rend `llm`, le fil reste en réception) : une personne contre un automate,
+# une action admin sans mot-clé, le rattachement d'une réponse à son offre.
+version: 1
+compte: <compte>
+classement: standard                      # config/libelles.yml : les mêmes libellés dans chaque boîte
+adresse: <adresse>
+adresses_utilisateur:                     # « dernier message de l'utilisateur » (cycle ⏳)
+<adresses>
+adresses_test: []                         # un envoi de test ne prend ni ⏳ ni suivi
+objet_test: '(?i)\btest\b'
+
+etiquettes:                               # identifiants Gmail, écrits par `solo libelles` (jeton <id:…> restant : le tri refuse)
+  cash: "<id:cash>"
+  cash_attente: "<id:cash_attente>"
+  cand: "<id:cand>"
+  cand_alertes: "<id:cand_alertes>"
+  cand_selection: "<id:cand_selection>"
+  cand_envoyees: "<id:cand_envoyees>"
+  cand_positives: "<id:cand_positives>"
+  cand_negatives: "<id:cand_negatives>"
+  cand_attente: "<id:cand_attente>"
+  cand_archives: "<id:cand_archives>"
+  admin: "<id:admin>"
+  admin_attente: "<id:admin_attente>"
+  securite: "<id:securite>"
+  alertes_produit: "<id:alertes_produit>"
+  reseau: "<id:reseau>"
+  reseau_attente: "<id:reseau_attente>"
+  medias: "<id:medias>"
+  notifications: "<id:notifications>"
+  veille: "<id:veille>"
+  pubs: "<id:pubs>"
+  a_traiter: "<id:a_traiter>"
+
+marquable_lu: [notifications, veille, pubs, cand_envoyees]   # « 0 non lu se mérite » : seulement ces catégories
+
+attente:                                  # le ⏳ que prend un fil quand l'utilisateur a répondu
+  cand: cand_attente
+  cand_positives: cand_attente
+  cand_negatives: cand_attente
+  cash: cash_attente
+  admin: admin_attente
+  reseau: reseau_attente
+  medias: reseau_attente
+etage_apres_envoi:
+  cand_selection: cand_envoyees
+
+rebonds:                                  # un envoi qui n'est pas arrivé : garde sa catégorie, ⭐, jamais archivé
+  de: ['mailer-daemon@*', 'postmaster@*']
+  objet: '(?i)(delivery status notification|undeliver|non remis|échec de (la )?(remise|distribution)|mail delivery failed)'
+
+domaines_connus:
+  fichiers_domaines: [70-organisations/*/_fiche.md]
+  fichiers_adresses: [70-organisations/*/_fiche.md, 80-personnes/*.md]
+
+regles:
+  - id: R2-accuse
+    objet: '(?i)(candidature (envoyée|reçue)|bien reçue|accusons bonne réception)'
+    categorie: cand_envoyees
+    archiver: true
+  - id: R6-medias-connu
+    domaine_media: true
+    categorie: medias
+    etoile: true
+    llm: "média connu du vivier : à juger par aim, jamais rangé sans le dire"
+  - id: R2-domaine-connu
+    domaine_connu: true
+    categorie: cand
+    etoile: true
+    llm: "réponse d'une entreprise ou d'un organisme connu : rattacher, proposer l'étage"
+  - id: R6-medias
+    texte: '(?i)(journalist|rédaction|redaction|podcast|émission|emission|reportage|interview|relations presse|partenariat média|partenariat media|\bpresse\b(?!-))'
+    categorie: medias
+    etoile: true
+    llm: "sollicitation média : à juger par aim, jamais rangée sans le dire"
+  - id: R2-mots-cles
+    objet: '(?i)(candidature|entretien|votre profil|process de recrutement|test technique)'
+    categorie: cand
+    etoile: true
+    llm: "réponse à rattacher à son offre et à son étage (3.a ou 3.b)"
+  - id: R3-code
+    objet: '(?i)(code de vérification|verification code|2fa|authentication code|code de connexion)'
+    categorie: securite
+    etoile: true
+  - id: R3-alerte-compte                  # alerte d'un compte, quel que soit le service : jamais enterrée
+    objet: '(?i)(alerte de sécurité|security alert|nouvelle connexion|new sign-in|connexion inhabituelle|unusual sign-in|third-party oauth application has been added|application tierce|partagé certaines données)'
+    categorie: securite
+    etoile: true
+  - id: R7-lien-connexion                 # lien de connexion ou confirmation d'adresse, demandés par l'utilisateur lui-même
+    objet: '(?i)(sign-in link|lien de connexion|magic link|confirm your (new )?email( address)?|confirmez votre (adresse )?e-?mail)'
+    categorie: notifications
+    archiver: true
+    lu: true
+  - id: R7-automates                      # notifications des plateformes courantes (une alerte de compte est prise avant)
+    de: ['notifications@github.com', 'noreply@github.com', 'no-reply@google.com', 'drive-shares-dm-noreply@google.com']
+    categorie: notifications
+    archiver: true
+    lu: true
+  - id: R5-action
+    de: ['*@urssaf.fr', '*@dgfip.finances.gouv.fr', '*@impots.gouv.fr', '*@ameli.fr', '*@caf.fr']
+    texte: '(?i)(renseigner|compléter|payer|paiement (a )?échou|signer|retard de paiement|suspension|suspendu|action requise|avant le)'
+    categorie: admin
+    etoile: true
+  - id: R5-sans-mot-cle
+    de: ['*@urssaf.fr', '*@dgfip.finances.gouv.fr', '*@impots.gouv.fr', '*@ameli.fr', '*@caf.fr']
+    categorie: admin
+    llm: "admin sans mot-clé d'action : archiver, ou ⭐ si une action est demandée"
+  - id: R5-factures
+    objet: '(?i)(votre facture|your invoice|your receipt|reçu de paiement)'
+    categorie: admin
+    archiver: true
+  - id: R8-conditions
+    objet: '(?i)(mise à jour de nos conditions|updates? to our terms)'
+    categorie: veille
+    archiver: true
+    lu: true

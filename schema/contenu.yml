@@ -1,0 +1,19 @@
+# Contenu : une publication (un post, un article, une newsletter…), du brouillon à la publication — /editorial (spec migration/05-editorial.md, Q2 A ; canaux ouverts le 09/12/2026, C-034).
+type: contenu
+chemin: "60-strategie/contenus/brouillons/<slug>.md"   # publié → 60-strategie/contenus/publies/<slug>.md (déplacé par la CLI)
+statut: { valeurs: [brouillon, planifie, publie, abandonne], ouvert: [] }
+champs:
+  canal:      { requis: true,  motif: "[a-z0-9][a-z0-9-]{0,40}", forme: "un nom court en minuscules et tirets (linkedin, x, newsletter, blog-<site>)", note: "le réseau ou le support, tel que sa stratégie le nomme (`canaux:` d'une stratégie active) : jamais une liste du moteur ; la voix sur un réseau va dans `compte`, pas dans le canal (C-034, 09/12/2026)" }
+  compte:     { requis: false, note: "la voix sur ce réseau quand il en porte plusieurs (le profil de l'utilisateur, la page d'une marque) : un nom court ; le canal relevé par /editorial retours devient réseau/compte (C-034, 09/12/2026)" }
+  projet:     { requis: false, note: "slug d'une venture (20-ventures/), liste fermée possible dans le schéma de l'instance ; le projet dont le post parle : le calendrier de /editorial se lit par projet (buzz, 03/11/2026) ; absent = la voix de l'utilisateur, tous projets" }
+  creneau:    { requis: "si planifie", format: "AAAA-MM-JJ" }
+  publie_le:  { requis: "si publie", format: "AAAA-MM-JJ" }
+  lien:       { requis: false, note: "URL du post publié, donnée par l'utilisateur" }
+  raison:     { requis: "si abandonne" }
+  preuve:     { requis: false, note: "la preuve vécue du post (commit, épic, mission), jamais inventée" }
+  debloque:   { requis: false, note: "ids d'actions d'etat.json que ce contenu débloque" }
+regles:
+  - "le statut s'écrit par `solo editorial --issues`, jamais à la main"
+  - "l'utilisateur publie, comme il envoie : la CLI ne fait que constater (lien et date donnés par lui)"
+  - "idees.md reste la liste des angles ; une idée devient un fichier quand elle passe en brouillon"
+vues_generees: []

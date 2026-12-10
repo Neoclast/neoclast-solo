@@ -1,0 +1,23 @@
+# Organisation : entreprise, école, incubateur, réseau, collectivité, CSE, organisme de formation.
+type: organisation
+chemin: "70-organisations/<slug>/_fiche.md"   # le dossier porte aussi les opportunités, echanges/, reunions/, annexes/
+statut: { valeurs: [actif, archive], ouvert: [] }   # une organisation n'exige pas d'action ; ses opportunités, oui
+champs:
+  nom:               { requis: true }
+  categorie:         { requis: true,  valeurs: [entreprise, ecole, incubateur, reseau, coworking, collectivite, entreprise_cse, organisme_formation, plateforme, media, a_qualifier], note: "media (03/11/2026) = journal, rubrique, podcast, émission, newsletter, régie : le vivier de aim" }
+  cp:                { requis: false, format: "code postal, 5 chiffres", note: "exigé par le prompt ; null à la migration, complété au fil des échanges" }
+  pipeline:          { requis: false, note: "jobs · intervention · media · ou le slug d'une venture (liste fermée possible dans le schéma de l'instance) : quel catalogue / quelle venture cette organisation concerne ; media (03/11/2026) = discours médias, 60-strategie/discours/medias.md" }
+  domaines_email:    { requis: false, format: "liste", note: "sert au tri (config/tri.yml) et à /menage (exclus d'office)" }
+  zone:              { requis: false }
+  point_entree:      { requis: false, note: "formulaire, adresse générique, page LinkedIn — jamais une donnée privée" }
+  phrase_vraie:      { requis: false, note: "règle du vivier : sans phrase vraie, etape_prospection reste a_qualifier" }
+  etape_prospection: { requis: false, valeurs: [a_qualifier, a_contacter, contacte, en_discussion, recommande, pas_de_suite, exclu] }
+  dernier_contact:   { requis: false, format: "AAAA-MM-JJ" }
+  prochaine_action:  { requis: "si etape_prospection in [a_contacter, contacte, en_discussion]" }
+  source:            { requis: false, note: "source publique datée" }
+  fit_adn:           { requis: false, note: "section « Pourquoi c'est un fit ADN » : reste dans le corps" }
+regles:
+  - "une organisation = un slug = un dossier ; les doublons (une école, son service entreprises, son incubateur) se fusionnent avec un champ `alias:`"
+  - "exclu ⇒ jamais proposée en prospection (la liste d'exclusion vit dans l'instance, avec ses dates)"
+  - "les contacts nommés ne vivent pas ici mais dans 80-personnes/ avec organisation: [[slug]]"
+vues_generees: [contacts.md (par organisation), leads-chauds.md]

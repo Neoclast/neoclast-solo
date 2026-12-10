@@ -1,0 +1,25 @@
+# La classification standard des boîtes : clé (lue par le code) → nom du libellé dans Gmail. Écrit par `solo init`.
+# Les mêmes libellés dans chaque boîte. `solo libelles` relève leurs identifiants ; les noms se changent ici, pas les clés.
+version: 1
+libelles:
+  cash: "01 💰 Cash"
+  cash_attente: "01 💰 Cash/⏳ j'attends d'une réponse"
+  cand: "02 📨 Candidatures"
+  cand_alertes: "02 📨 Candidatures/0 - Alertes"
+  cand_selection: "02 📨 Candidatures/1 - Offres sélectionnées"
+  cand_envoyees: "02 📨 Candidatures/2 - Réponses envoyées"
+  cand_positives: "02 📨 Candidatures/3.a - Réponses positives"
+  cand_negatives: "02 📨 Candidatures/3.b - Réponses négatives"
+  cand_attente: "02 📨 Candidatures/⏳ j'attends d'une réponse"
+  cand_archives: "02 📨 Candidatures/🗃️ Archives"
+  admin: "03 🧾 Admin"
+  admin_attente: "03 🧾 Admin/⏳ j'attends d'une réponse"
+  securite: "04 🔐 Sécurité"
+  alertes_produit: "05 ⚙️ Alertes produit"
+  reseau: "06 🤝 Réseau"
+  reseau_attente: "06 🤝 Réseau/⏳ j'attends d'une réponse"
+  medias: "06 🤝 Réseau/📣 Médias"
+  notifications: "07 🤖 Notifications"
+  veille: "08 📰 Veille"
+  pubs: "09 🗑️ Pubs"
+  a_traiter: "⭐ À traiter"

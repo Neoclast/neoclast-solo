@@ -1,0 +1,35 @@
+# Veille — thèmes et expéditeurs des newsletters, lue par `solo veille` et l'agent kiosque. Écrit par `solo init`.
+# Un expéditeur « a_relever » ne devient « mesure » qu'avec l'accord de l'utilisateur ; ni libellé ni archivage ici.
+version: 1
+collecte:
+  premiere_fenetre_jours: 7
+  plafond: 40
+  texte_max: 2500
+alertes:
+  exclure_projets: []
+  recurrence_jours: 35
+  seuil: 2
+themes:
+  - id: infra
+    titre: "🏗️ Infra"
+    couvre: []
+    veut: "d'abord les alertes (sécurité, dépréciation, prix ou quota, incident, fin de version)"
+  - id: outils_supports
+    titre: "🧰 Outils des supports"
+    couvre: []
+    veut: "un outil nouveau pour faire un CV, une plaquette, un deck, un book ou un site avec un assistant : la session propose une ligne pour config/outils-supports.yml, l'utilisateur tranche"
+  - id: a_classer
+    titre: "➕ À classer"
+    couvre: []
+    veut: "tout le reste, remonté avec une proposition de thème"
+boites:
+  pro:
+    adresse: <adresse:pro>
+    libelles: {veille: "<id:veille:pro>", securite: "<id:securite:pro>", reseau: "<id:reseau:pro>"}
+  perso:
+    adresse: <adresse:perso>
+    libelles:
+      - {libelle: "<id:veille:perso>", nom: "08 📰 Veille", themes: [selon_expediteur], ordre: 1}
+expediteurs: []
+alias_veille: null
+alertes_bruit: []

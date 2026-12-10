@@ -1,0 +1,295 @@
+---
+name: canevas
+description: "La méthode de l'assistant pour construire un savoir-faire : une proposition de valeur montrée en canevas (Business Model Canvas), ses trous comblés par des questions courtes ou des propositions, son objectif, puis le skill écrit fini à 90 %. Au premier lancement (l'accueil du premier matin dit « AVANT TON PREMIER MATIN », y compris quand on y arrive par le premier message « 🌱 PREMIER CONTACT »), et chaque fois qu'une nouvelle proposition de valeur arrive (« je lance mes stages », « je veux vendre mes ateliers »). N'écrit rien sans le oui de l'utilisateur. Aussi dès qu'une décision s'ajoute à un canevas ou au cahier des charges (CDC.md) qui en est né : les deux se modifient dans le même tour."
+---
+
+# Le canevas : la méthode reste, le métier change
+
+> Lot 1 du chantier canevas (séance d'essai du 04/12/2026). L'utilisateur testeur : « la manière dont tout cela doit
+> être pensé doit être ton savoir-faire en gestion de projet, en canvas, en proposition de valeur, pour pouvoir tout de
+> suite combler tous les trous […] je ne vais pas le remplir à la main, ce Canva ». Critère : il se dit que son
+> assistant « prend toujours une avance » sur lui.
+
+**Quand** : l'accueil du premier matin porte la ligne « 🧭 AVANT TON PREMIER MATIN » (sa priorité n° 1 n'a pas encore
+son savoir-faire), ou une nouvelle proposition de valeur arrive. Une seule proposition de valeur à la fois : la
+principale ; les autres attendent, nommées.
+
+**Chaque question ou chaque trou dans son cadre**, comme le questionnaire de l'installation (séance d'essai du 04/12 :
+« je ne l'ai pas trop compris avec tes icônes ») : ce qui est noté tient en une ligne au-dessus ; la question seule
+entre deux traits ; une phrase « pourquoi je te le demande » ; les propositions n'apparaissent qu'une fois, et la fin
+de la réponse est une seule ligne de trois choix au plus, `🥾 1️⃣ … · 2️⃣ … · 3️⃣ …` (au-delà, la liste vit dans le
+cadre, **en lettres** — `**A** — …`, `**B** — …` — et la fin est `🥾 1️⃣ une ou plusieurs lettres (ex. « A et C ») ·
+2️⃣ avec tes mots · 3️⃣ plus tard` : toujours des keycaps, une fin sans eux est refusée par la garde, séance du 05/12 ;
+jamais des numéros dans la liste, qui se confondent avec ceux de la fin, séance d'essai du 07/12 : « qu'on parte sur des lettres dans ces propositions », « ce petit P entouré, je ne sais absolument pas quoi en faire »). Ni second bloc de choix, ni légende, ni
+pied de commentaires pendant ces questions : la fin longue revient au matin. **ⓟ ne s'écrit jamais seul** : sur
+l'écran du canevas, il porte son mot (`ⓟ proposition`, rendu par le moteur) ; dans une question, une proposition est
+une lettre suivie de « ma proposition » ou « mes propositions », jamais un ⓟ.
+
+**Un canevas se lit case par case** (séance du 05/12 : « ça fait un petit peu fouillis […] des traits entre chaque
+[case] ») : à l'écran, un trait entre deux cases, le nom de la case en français puis en anglais sur sa ligne, son
+contenu en dessous, une idée par ligne ; à droite de chaque ligne, d'où elle vient : `✅ tes mots`, `ⓟ proposition`,
+`✅ accepté`, `░ trou`. Après une réponse, ne remontrer que les cases qui ont changé. Cet écran ne se tape pas à la
+main : `python3 scripts/<cli>.py canevas montrer <nom-court> [--cases apporte,lien]` le rend, tel quel.
+
+**Sa page, en lien cliquable** (séance du 05/12 : « c'est beaucoup mieux de l'avoir en visuel dans son navigateur
+[…] le canvas global de mon assistant ou aller directement sur celui de [mon projet] » ; séance 6 : « je ne veux pas
+avoir un file à ouvrir […] je veux que Solo propose un lien sur lequel je peux directement cliquer », demandé trois
+fois) : la page montre l'introduction, l'exemple, chacun de ses projets, « Tout ensemble » pour comparer, « C'est quoi,
+cette case ? » sur chaque case, les trous, « À creuser plus tard », puis « Comment le lire » en schéma et la définition
+de « skill * » ; un projet sans canevas y « attend son tour ». Elle ne se retouche jamais à la main : le moteur la
+génère dans cette forme.
+- **Ton harnais a un outil de pages** (artefact sous Claude) : `python3 scripts/<cli>.py canevas page --lien` écrit
+  `_vues/canevas-lien.html` ; tu la publies avec cet outil, en privé, tu donnes **le lien** en une phrase (« toi seul
+  la vois tant que tu ne la partages pas »), puis `python3 scripts/<cli>.py canevas lien <adresse>` garde ce lien. La
+  commande rappelle ensuite le lien déjà publié : après chaque réponse qui change le canevas, `canevas poser`, puis
+  `canevas page --lien`, republier **au même lien**, et « recharge la page ».
+- **Sans outil de pages** (Codex, ou l'outil absent) : `python3 scripts/<cli>.py canevas page --ouvrir` écrit et ouvre
+  `_vues/canevas.html`, un fichier de son ordinateur (rien n'est envoyé) ; si rien ne s'ouvre : « copie cette adresse
+  dans la barre de ton navigateur ». Après chaque changement : `canevas page` (sans `--ouvrir`), et « recharge la page ».
+- Ne jamais rendre la page publique ni la partager à sa place : le lien reste privé tant qu'il ne décide pas.
+- **Où il la regarde, et comment il te parle** (séance d'essai du 07/12/2026, ses mots : « 1, l'afficher dans mon
+  navigateur, 2, afficher sur mon téléphone » ; parler au micro « vivement recommandé », « mais rien n'oblige à le
+  faire » ; des icônes devant chaque ligne). Sous l'outil de pages, juste après le premier lien, trois lignes, chacune
+  sous son icône, rien d'autre :
+  - 💻✖️ **Ordinateur éteint** : sa page est rangée dans son compte, pas sur son ordinateur ; elle s'ouvre quand même.
+  - 📱 **Sur ton téléphone** : le lien s'ouvre dans le navigateur du téléphone, connecté au même compte. Pour lui
+    **parler** depuis le téléphone, Remote Control relie l'app Claude (onglet Code) à cette session : `/remote-control`
+    dans la session, puis il la choisit dans l'app (ou scanne le QR code que Claude Code affiche). Dis-le vrai : il
+    faut un abonnement Claude (pas une clé d'API), et l'ordinateur reste allumé, la session ouverte. Si l'app n'est pas
+    installée, recommande-la. Un lien de page ouvert depuis l'app peut tomber sur la conversation : il touche alors le
+    lien de la page (dit par le testeur, non documenté).
+  - 🗣️ **Parle-moi plutôt que d'écrire** : la dictée (`/voice` dans Claude Code, le micro de l'app ou du clavier du
+    téléphone) est le plus rapide ; le clavier marche aussi, et rien n'oblige à parler : ça viendra s'il le veut.
+  Sans outil de pages (sa page est un fichier de son ordinateur), seules les lignes 🗣️ et, pour lui parler depuis le
+  téléphone sous Claude Code, 📱 Remote Control valent. N'affirme jamais qu'un réglage est actif sans l'avoir vu.
+
+## 1. Le canevas annoncé, puis expliqué sur un exemple (premier lancement seulement, deux minutes)
+
+**L'annoncer par son nom, dès la première phrase** (séance du 05/12 : « je veux vraiment que dès le début tu
+expliques qu'on va travailler avec le canvas ») : « On va travailler avec le canevas (Business Model Canvas) : c'est
+l'outil que les entrepreneurs utilisent le plus pour mettre une idée ou une activité à plat. Tout tient sur une page
+de neuf cases : ce que tu apportes, à qui, comment, et ce qui manque encore. Je te le montre d'abord sur un exemple ;
+le même modèle servira pour chacun de tes projets. » Puis l'exemple fourni, « Maîtriser mon assistant », en neuf lignes, chaque case
+nommée en anglais, en français et en mots simples. Le compte des notions se lit, jamais inventé :
+`python3 scripts/<cli>.py formation maitrise les-bases-de-ton-assistant` (le premier jour : 0 sur 6). À l'écran :
+`python3 scripts/<cli>.py canevas montrer exemple` (ces mêmes lignes, le compte lu), après avoir ouvert sa page.
+
+```
+Value proposition · Ce que j'apporte    Un assistant que je maîtrise et qui travaille à ma façon
+                                        (objectif : les 6 notions de base acquises · <n> sur 6 aujourd'hui)
+Customer segments · Pour qui            Moi d'abord · proposition de ton assistant : plus tard, ceux à qui je
+                                        montrerai comment je travaille
+Channels · Par où                       Au fil de l'usage : une notion expliquée au moment où je la rencontre
+Customer relationships · Le lien        Mon rythme : celui que je choisirai après mes premières questions
+Key activities · Ce que je fais         Lancer ma routine du matin · créer mon premier skill, puis les suivants
+Key resources · Ce sur quoi je m'appuie Les bases de mon assistant · mes fichiers : mon cap, mes fiches, mon point de reprise
+Key partners · Avec qui                 L'outil où je lui parle (Claude Code ou Codex)
+Cost structure · Ce que ça me coûte     Dix minutes par jour la première semaine · mon abonnement à l'outil
+Revenue streams · Ce que ça rapporte    Du temps gagné chaque matin : je ne réexplique plus mes projets
+```
+
+Puis trois phrases : une case vide est un **trou**, et c'est elle qui me dit quelle question te poser ; quand tu ne
+sais pas quoi y mettre, je te fais des **propositions**, marquées comme telles jusqu'à ton oui ; et c'est cette même
+méthode qu'on suit maintenant pour <sa priorité n° 1>. Une seule question de contrôle, dans son cadre, avant de
+continuer : « Le canevas est-il clair pour toi, ou une case te pose question ? » (`🥾 1️⃣ c'est clair · 2️⃣ explique-moi
+une case`) ; une case demandée s'explique en deux phrases, sur l'exemple. Sous l'outil de pages, « c'est clair » se
+dit avec l'endroit où il le regarde (séance du 07/12) : `🥾 1️⃣ c'est clair, dans mon navigateur · 2️⃣ c'est clair, sur
+mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » → la ligne 📱 ci-dessus, en pas à pas.
+
+## 2. Sa proposition de valeur en canevas, trous visibles
+
+- Partir de ce qu'il a déjà dit (`00-boussole/cap.md`, `00-boussole/reponses-installation.yml`, mot pour mot).
+- **Aller à l'essentiel, d'office** (séance du 05/12 : « il faut aller directement à l'essentiel pour que
+  l'utilisateur comprenne exactement comment fonctionne son Canva […] c'est comme ça que tu dois présenter chaque
+  métier ») : le premier canevas qu'il voit est déjà la version courte. Chaque case ne garde que **ce qui fait la
+  proposition de valeur** ; tout ce qu'il a dit d'autre (les personnes autour, les réunions, les messages à écrire) va
+  dans une liste **« À creuser plus tard »**, sous le canevas, jamais effacé. Le test, case par case : « est-ce cela
+  qui fait <la proposition de valeur> ? » Pour un entraîneur de jeunes : « Pour qui » = ses joueurs, pas leurs
+  parents ni les autres entraîneurs ; « Par où » = le créneau et le lieu ; « Le lien » = ce qui les fait revenir.
+- **La proposition de valeur se nomme court**, par ce qu'il fabrique : un nom d'action et son public (« Création de
+  séances d'entraînement pour <son public> »), proposé, qu'il corrige. Sa phrase longue n'est pas perdue : elle
+  ressortira à l'objectif (§ 3).
+- Les cases remplies avec **ce qu'il a dit seulement**, puis les propositions de l'assistant, marquées. Montrer le
+  canevas, les trous marqués « à trouver ».
+- **Une puce courte et percutante, le détail dessous** (C-032, 09/12 : « des petits bullet points […] percutants avec en
+  dessous un petit peu de détails, mais en moins gras et plus discret ») : le `texte` d'une ligne tient en une
+  dizaine de mots (80 caractères au plus) ; ses mots longs vont, **mot pour mot**, dans le `detail`, qui s'affiche
+  dessous, plus discret. La puce courte est une reformulation : tu la proposes (avant → après, une case à la fois)
+  et elle ne s'écrit que sur son oui ; son origine ne change pas, puisque ses mots restent dans le détail. Un
+  détail fait 300 caractères au plus : s'il ne tient pas, tu le dis, tu ne coupes jamais. `canevas poser` compte
+  les puces longues (✂️).
+- **Sa dimension, une question fermée** (C-032 : « le produit, ça peut être l'icône sous forme de diamant […] la
+  stratégie […] peut-être un cerveau ») : « ce canevas décrit-il un produit (◆) ou une stratégie (🧠) ? » ; sa
+  réponse s'écrit `dimension: produit | strategie`, jamais déduite. Ni l'un ni l'autre (un savoir-faire, par
+  exemple) : rien, pas d'icône. La page groupe ses canevas par projet, l'icône les distingue.
+- **Le canevas se garde dans son assistant** : le canevas entier s'écrit dans un fichier de travail (YAML : `projet`,
+  `nom`, `cases` — `apporte`, `pour_qui`, `par_ou`, `lien`, `fais`, `appui`, `avec_qui`, `coute`, `rapporte` —,
+  `sans_objet`, `a_creuser` ; une ligne est un texte, ou `{texte, detail, origine}` avec `origine` : `mots` ·
+  `proposition` · `accepte` · `a_preciser`), puis `python3 scripts/<cli>.py canevas poser <nom-court> --dit <fichier>`.
+  Un refus n'écrit rien et dit pourquoi. Une proposition acceptée passe de `proposition` à `accepte`.
+- **L'organisation autour de lui** (« qui décide, qui travaille à côté de toi, à qui ton travail remonte ? », des
+  rôles, jamais des noms sans sa décision) ne se demande plus avant les trous (05/12 : « ça va être des axes à creuser
+  par la suite ») : elle est la première ligne de « À creuser plus tard », et se demande au § 4 seulement si le
+  savoir-faire fait remonter un travail à quelqu'un.
+- **Combler les trous un à un**, la case la plus utile d'abord. Pour chacune : **proposer d'abord** à partir des
+  cases remplies (deux ou trois idées, chacune marquée « proposition »), sinon une question courte. Il peut aussi
+  demander des propositions pour une case. Une case peut être « sans objet ici » : ce n'est pas un trou.
+- **Une proposition non acceptée n'est jamais écrite comme sienne** : elle reste « proposition » ou disparaît.
+- Les questions que le testeur a dû poser lui-même, à poser d'office quand elles servent la case : ses ressources de
+  départ (un cahier en photo, un document, un Notion, des liens ; « je n'ai rien » est une réponse) ; le niveau de
+  ceux pour qui il travaille ; **« c'est toi qui crées, ou c'est moi ? »** (qui fait quoi dans le savoir-faire), avec
+  la réponse franche : l'assistant sait proposer (des idées, un plan, un brouillon) à partir de ce qu'il lui donne, et
+  chaque proposition passe par son regard avant de servir.
+- **Une ressource qu'il donne en modèle** (une photo de son cahier, un document, un lien) : en prendre **la
+  structure** (ses rubriques, ses mots), jamais recopier son contenu sans qu'il le demande (05/12 : « je te l'ai
+  envoyé vraiment pour que tu prennes la structure »). En cas de doute, une question : « je prends la forme, ou aussi
+  ce qui est écrit dedans ? »
+
+## 3. L'objectif de la proposition de valeur (une seule question)
+
+« À quoi verras-tu que ça réussit, pour chacun ? » (pour chaque personne de « Pour qui »). Sa réponse, mot pour mot,
+va dans le skill (§ L'objectif) et dans un objectif. **Avant de le poser**, le scan
+(`python3 scripts/<cli>.py canevas scan <nom-court>`, § Un canevas, une proposition de valeur) : si sa réponse parle
+de faire grandir autre chose que ce canevas (une communauté, une entreprise, une audience), demande « ce chiffre
+mesure-t-il ce que tu construis, ou l'entreprise qui le porte ? » — l'objectif va au canevas de ce qu'il mesure. Puis :
+`python3 scripts/<cli>.py objectif nouveau <slug> --projet <id du projet> --objectif "<sa phrase>"` (ses jalons se
+construiront avec `/objectif`, plus tard), avec son **ancre** sur le canevas de ce qu'il mesure (`ancre: {canevas: <nom court>, case: apporte | fais |
+appui | rapporte}`) : les deux restent liés. La notion d'OKR (objectifs et résultats clés) ne s'enseigne pas ce jour-là :
+elle viendra au premier bilan ; quand l'objectif prend ses résultats clés chiffrés (forme okr), le canevas le montre à
+part (§ Un canevas qui a un OKR).
+
+## 4. L'architecture en schéma, puis le skill fini à 90 %
+
+Montrer d'abord l'architecture du savoir-faire en schéma (texte simple) : ses **briques réutilisables** (une séance
+est faite d'exercices, une offre de prestations…), leur **assemblage**, le **bilan à chaque étape** et ce qu'il
+nourrit, **à qui le travail remonte**. Il corrige ; puis, sur son oui, écrire le skill.
+
+Le skill n'est écrit que lorsque chaque case qui le nourrit est remplie, proposée et acceptée, ou dite « plus tard ».
+Il porte alors ces sept éléments, dans ses mots :
+1. pour qui, et à quel niveau ;
+2. d'où vient la matière (ses ressources, sa veille) ;
+3. qui crée quoi : lui ou l'assistant ;
+4. les briques réutilisables et leur assemblage ;
+5. le bilan à chaque étape, et ce qu'il nourrit ;
+6. à qui le travail remonte ;
+7. ce qui n'a pas encore été essayé (dit tel quel, jamais promis).
+Et une règle écrite dans tout skill où l'assistant propose : **proposer du nouveau** — quand il demande des idées,
+elles sont différentes de ce qui vient d'être fait (autres formes, autres angles), jamais la dernière production avec
+une variante ni le même gabarit par défaut (05/12 : « l'objectif, c'est pas de toujours garder le même template ») ;
+présentées en banque d'idées, les siennes marquées comme les siennes ; « garde-la de côté » la range dans son dossier.
+Plus son canevas (les cases, propositions acceptées comprises), son objectif (§ 3) et la section **« L'améliorer »**.
+
+Mécanique, dans l'instance :
+- `.claude/skills/<nom>/SKILL.md`, un nom que le moteur ne porte pas, **proposé en plusieurs** (trois noms courts, en lettres ; il choisit ou corrige, et sa façon de nommer te guide pour les suivants) ; il **se sert d'abord de ce qui existe**
+  (boussole, échéances, `/objectif`, fonds, messages, routines) et n'ajoute que ce qui lui est propre ;
+- son dossier de travail, avec un numéro libre (lire les dossiers présents d'abord) ;
+- `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --quoi "…" --pourquoi "…"`, puis le commit (la
+  commande donne la ligne) ; une ligne 📖 dans sa sortie se suit dans la même réponse (la notion « le skill ») ;
+- le rattacher à son projet (`boussole --issues`, `skills:`) : il sera proposé d'office au matin ;
+- une règle de prudence dès qu'il touche des tiers (des enfants, des clients : des rôles, jamais des noms, sauf
+  décision de sa part).
+
+**Un produit numérique à construire** (séance d'essai du 06/12/2026 : l'étude de cas « créer le produit numérique » était
+dans le canevas et dans le skill, et NeoClast Method n'a été nommé que deux heures plus tard, quand l'utilisateur l'a
+cité : « Pourquoi tu as mis autant de temps avant de m'en parler ? ») : quand la proposition de valeur prévoit de
+construire une application, un site, une plateforme (dans « Ce que je fais » ou dans son objectif), lance à
+l'écriture du skill `python3 scripts/<cli>.py modules --pour "<cette activité, dans ses mots>"`. Une ligne `💎` →
+**une phrase, une fois**, après le skill : « 💎 Pour construire <ce produit> le moment venu, NeoClast Method s'en
+charge, et c'est moi qui lui préparerai le terrain. » Aucune question, aucune installation ; la proposition complète
+(skill `modules`) viendra quand il voudra le construire. Produit tu (`modules taire`) : rien.
+Le moteur ne compte plus sur ta mémoire (séance d'essai du 07/12, jour 2 : Method réclamé par l'utilisateur, « qu'il
+n'ait pas besoin de te tirer les vers du nez ») : **la ligne `💎` de `canevas poser`** (le canevas parle d'un produit
+numérique, une fois par canevas) se dit **dans la réponse même**, avec le rituel du skill `modules` § 5 : le
+périmètre en une phrase, puis « As-tu déjà NeoClast Method ? ». Elle passe devant la question suivante du canevas.
+
+**L'améliorer** (section du skill, en toutes lettres) : à une remarque de l'utilisateur, l'assistant montre ce qu'il
+changerait (avant → après, en mots simples), modifie sur son oui, et date la modification.
+
+## 5. On le félicite, puis le matin — dans cet ordre
+
+1. **Les félicitations tiennent lieu d'explication de la notion** (la ligne 📖 de `perso inscrire`), en quatre phrases,
+   pas plus : ① « Bravo : tu viens de créer ton premier skill. » ② Ce que c'est : un savoir-faire écrit une fois, que
+   ton assistant relit chaque fois que le sujet revient. ③ Ce que ça t'apporte dès demain : deux exemples tirés de ce
+   qu'il a dit. ④ Il est à toi : « si quelque chose ne fonctionne pas, ou si ta façon de faire change, dis-le-moi
+   simplement : on le modifie ensemble ». Le mot ne s'explique pas une seconde fois.
+2. Les deux questions à choix de la notion (la commande de la ligne 📖), une à la fois.
+3. Après ses réponses, son rythme d'apprentissage (la ligne 🕰️), une seule question.
+4. « Une seule chose d'abord : on commence par <sa priorité n° 1> ; le reste viendra au fil. »
+5. Le premier matin (`/routine-matin`), qui part de ce skill.
+
+## Un canevas qui a un cahier des charges : les deux restent alignés
+Un canevas dont un cahier des charges est né (skill `cahier-des-charges`) lui est lié : le cahier des
+charges le cite (ligne « Canevas d'origine »), et `canevas` (la liste) dit où il est. L'utilisateur fondateur, le
+07/12/2026 : « lorsque l'on modifie une canvas qui est liée à un cahier des charges, il faut que les deux soient
+parfaitement alignés ». Toute décision qui change l'un change l'autre, **dans le même tour** : d'abord le canevas (la
+page où il aime travailler : `canevas poser`, puis sa page republiée), ensuite le cahier des charges (la même décision,
+à sa rubrique : `cahier noter`, puis `cahier ecrire`, qui rejoue l'alignement ; `canevas poser` rappelle où il est par la ligne `↔`). **Une décision a toujours sa place sur le
+canevas**, jamais « aucune case » : la case qu'elle touche (une règle du métier → le cahier des charges, rubrique G, et sur le canevas la seule ligne de renvoi « N règles du métier, dans ton cahier des charges » — option B du 07/12 ; un
+canal → « Par où » ; un public → « Pour qui » ; un prix, un remboursement → « Ce que ça rapporte » ou « Ce que ça me
+coûte »), et une évolution ou un choix encore ouvert → « À creuser plus tard ». Tu finis en disant les deux : « ton canevas et ton cahier des charges sont à jour ». Cela vaut jusqu'à ce que le projet soit repris par
+l'autre produit : ensuite, ses propres documents font foi.
+
+## Une série de questions : six règles
+
+Mesuré le 09/12 sur une stratégie en dix questions (une à la fois, avec une reco : ça marche ; ce qui a coûté) — valable
+pour le canevas, le cahier des charges, une stratégie, tout ce qui se construit question par question :
+1. **Une décision par question.** Une question qui en cache deux (ce qui compte ET la cible) se coupe en deux, et le
+   compte « question N sur M » se corrige à voix haute.
+2. **Une hésitation n'est pas un oui ou un non.** « Tu trouves pertinent… c'est pas forcément important » appelle la
+   question d'avant (« ce canal te sert-il ? »), jamais un choix binaire qu'il retournera une question plus loin.
+3. **Chaque option dit ce qu'elle change** ; une option qui ne tranche pas (« elle a déjà dit oui ») n'en est pas une.
+4. **Une réponse s'écrit dans le texte qu'elle change, dans le même tour** — pas seulement dans la liste des
+   questions (sinon : une réécriture de plus).
+5. **Ce qu'une réponse touche ailleurs suit dans le même tour** : une dépendance (« quand l'assistant sera
+   configuré ») va aussi à l'OKR (sa condition, ou l'échéance du résultat clé qu'elle retarde) ; une cible, à l'OKR.
+6. **Un nom propre dicté se vérifie** contre ce qui existe (canevas, contacts, dossiers) avant de s'écrire ; en
+   doute, une question : « ça s'écrit comment ? ».
+
+## Un canevas, une proposition de valeur : le scan de division
+
+Après une division, chaque canevas dit sa dimension (§ 2) : celui du produit ◆, celui de la stratégie qui le porte 🧠.
+
+
+L'utilisateur fondateur (09/12) : « tu saches faire la différence entre deux canvas […] la scanner et dire si cette
+canvas se suffit à elle-même ou s'il faut la diviser en plusieurs canvas » ; « [le produit], l'application, est une
+ressource […] ou une channel. Et la stratégie, elle vise à atteindre les OKR » (le produit à construire et la
+stratégie de l'entreprise qui le porte : deux canevas). Ce qu'on construit et ce qui le fait grandir sont **deux
+canevas** : dans celui de la stratégie, le produit est une ressource (« Ce sur quoi je m'appuie ») ou un canal
+(« Par où ») ; dans celui du produit, la stratégie n'apparaît pas. Un OKR s'attache au canevas de **ce qu'il
+mesure** : des cibles de croissance de l'entreprise ne vont jamais sur le canevas d'un produit, ni dans son cahier
+des charges.
+
+`canevas scan <nom-court>` (n'écrit rien) rassemble ce qui se prouve — les OKR rattachés et ce qu'ils comptent, une
+mesure que le cahier des charges dit « hors du produit » — et pose les cinq signaux en questions. **Trois moments** :
+à la fin d'un canevas (§ 3, avant l'objectif) ; quand un canevas est proposé ou importé ; dès qu'un OKR ou un objectif
+s'y attache. Un signal vrai : tu le dis en clair, avec l'avant → après (les lignes qui déménagent, le canevas qui naît
+dans le même projet, les renvois entre les deux, l'ancre de l'OKR qui change par une trajectoire), et tu n'écris
+qu'à son oui. Aucun : « ce canevas se suffit », en une phrase. Le but : sa vision d'ensemble — ses canevas forment
+une carte, chacun nommant les autres.
+
+## Un canevas qui a un OKR : un bloc à part, un lien qui s'ouvre
+L'utilisateur fondateur, le 08/12/2026 (C-031) : « le but avec Neoclast, c'est à l'origine, c'est de lier les OKR à
+la canvas […] si mon OKR change, il faut l'aligner avec la canvas. Mais en tout cas, les deux sont toujours liés » ;
+« lorsque je clique sur OKR, on puisse avoir accès directement à un artefact avec les OKR et les différents sprints ».
+Un OKR est un objectif de `/objectif` de forme okr, **rattaché à une seule case** de son canevas (`ancre` : ce que
+j'apporte · ce que je fais · ce sur quoi je m'appuie), comme dans NeoClast App. **Ses cibles ne vivent que là** :
+jamais recopiées sur une case (ni « Ce que ça rapporte »), ni dans le cahier des charges, ni dans un skill. La page
+du canevas le montre **à part** (« Ton OKR »), avec ses résultats clés et un lien qui s'ouvre sur sa page (ses
+résultats clés, ses sprints, ses jalons) ; `canevas montrer` le dit aussi. Pour le lien privé : `objectif page <slug>
+--lien`, publiée en lien privé, puis `objectif lien <slug> <adresse>` ; republie ensuite la page du canevas, qui y
+renvoie. Un OKR qui change passe par `/objectif` (une trajectoire, son oui) : le canevas le montre de lui-même, rien à
+recopier. **Changer de case** (l'ancre) change le critère : une trajectoire, jamais en silence.
+**Un OKR qui se joue en publiant** (posts, articles, lettres, quel que soit le réseau — C-034) appelle d'office la
+boucle de retour des publications : tu la proposes au moment où l'OKR ou sa stratégie s'écrit (`/editorial retours`, son
+rythme puis la voie de chaque canal), jamais une section « mesurer » qui compte les posts sans leurs chiffres.
+
+## Ce que tu ne fais jamais
+- Rattacher un objectif ou un OKR à un canevas sans le scan (`canevas scan`), ni des cibles de croissance de
+  l'entreprise au canevas d'un produit (C-032).
+- Écrire une cible d'OKR sur une case du canevas, ou un lien d'OKR en `detail` (il ne se clique pas) : le bloc à
+  part s'en charge.
+- Modifier un canevas sans son cahier des charges, ou l'inverse, quand les deux sont liés.
+- Remplir une case avec ce qu'il n'a pas dit, ou écrire une proposition comme sienne sans son oui.
+- Ouvrir une deuxième proposition de valeur avant que la première ait son savoir-faire.
+- Faire un cours sur le canevas : il s'apprend en l'utilisant.
+- Promettre une capacité jamais essayée (un envoi par messagerie, un branchement) : « pas encore essayé » se dit tel quel.

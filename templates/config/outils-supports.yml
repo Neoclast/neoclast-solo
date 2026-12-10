@@ -1,0 +1,49 @@
+# Les outils des supports : connaissance du MOTEUR, par nature de support (ce qu'on montre ou envoie pour un objectif).
+# Lu par `solo aligner` : pour un élément `type: support`, s'il existe un outil conseillé autre que le sien, la carte
+# l'écrit en une ligne « 💡 », sans jamais changer l'état de l'élément (un conseil ne bloque pas `done aligner`).
+# L'instance peut le remplacer par son propre config/outils-supports.yml (l'instance prime, fichier entier).
+# Un outil nouveau entre par la veille (thème `outils_supports`) : la session PROPOSE une ligne ici, l'utilisateur
+# tranche. Jamais de mise à jour automatique.
+#
+# Un outil :
+#   - id: drive-slides            # cité par le champ `outil` d'un élément support
+#     nom: Google Slides
+#     conseille: true             # l'outil à proposer par défaut pour cette nature (un seul par nature)
+#     llm: "ce qu'un assistant sait y faire, honnêtement"
+#     acces: connecteur           # connecteur · chrome · export (fichier produit puis importé par l'utilisateur)
+version: 1
+natures:
+  cv:
+    - id: drive-docs
+      nom: Google Docs (export PDF)
+      conseille: true
+      llm: "lire et remplacer du texte (connecteur ou Chrome) ; la mise en page se vérifie sur le PDF exporté"
+      acces: connecteur
+  plaquette:
+    - id: drive-docs
+      nom: Google Docs (export PDF)
+      conseille: true
+      llm: "rédiger et remplacer le texte ; mise en page simple"
+      acces: connecteur
+    - id: html-pdf
+      nom: page HTML imprimée en PDF
+      llm: "tout écrire, mise en page comprise ; rendu vérifié par capture"
+      acces: export
+  deck:
+    - id: drive-slides
+      nom: Google Slides
+      conseille: true
+      llm: "lire les diapositives, remplacer du texte ; la disposition se vérifie à l'écran"
+      acces: connecteur
+  book:
+    - id: html-pdf
+      nom: page HTML imprimée en PDF
+      conseille: true
+      llm: "assembler textes et captures, rendu vérifié par capture"
+      acces: export
+  site:
+    - id: depot-site
+      nom: dépôt du site (projet qui fait foi)
+      conseille: true
+      llm: "proposer les textes ; le dépôt du site décide et publie"
+      acces: export

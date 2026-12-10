@@ -1,0 +1,14 @@
+# Modèle de presse : l'analyse d'un communiqué ou d'un article inspirant (méthode de l'utilisateur, 03/11/2026, étapes ① et ②).
+type: modele_presse
+chemin: "60-strategie/presse/modeles/<emetteur>-<objet>-<annee>.md"
+statut: { valeurs: [lu], ouvert: [] }
+champs:
+  emetteur:   { requis: true,  note: "marque, agence ou média ; dire si c'est un communiqué repris tel quel ou un article" }
+  genre:      { requis: true,  valeurs: [communique, article, dossier] }
+  date_texte: { requis: true,  note: "date de publication du texte (pas celle de la consultation)" }
+  source:     { requis: true,  note: "lien public ; jamais le texte complet recopié" }
+  lu_le:      { requis: true,  format: "AAAA-MM-JJ" }
+regles:
+  - "on garde l'analyse, 2-3 phrases citées et « ce qu'on en retient pour <venture> » ; jamais le texte complet"
+  - "vibe relit 60-strategie/presse/modeles/README.md avant chaque texte"
+vues_generees: []

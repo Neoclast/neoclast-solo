@@ -1,0 +1,9 @@
+{
+  "_comment": "Socle commun, sous Codex (18/11/2026, solo sous Codex) : le pendant de hooks-socle.settings.json, que le produit consommateur pose dans le .codex/hooks.json de son instance (codex-pointeurs.sh hook-ajoute, en FIN de groupe : l'approbation de Codex est positionnelle). Codex ne fournit pas $CLAUDE_PROJECT_DIR : la racine vient de git (l'instance est un dépôt). Codex ne joue ces hooks que si le projet est de confiance et les hooks approuvés dans /hooks (terminal) ; tant que ce n'est pas le cas, une installation machine de la méthode continue de garder (retrait-moteur.sh).",
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"$(git rev-parse --show-toplevel)\"/socle_commun/_METHODOLOGY/hooks/cta-gate.sh", "timeout": 20, "statusMessage": "NeoClast · cta-gate" } ] },
+      { "hooks": [ { "type": "command", "command": "\"$(git rev-parse --show-toplevel)\"/socle_commun/_METHODOLOGY/hooks/contexte-gate.sh --harness=codex", "timeout": 20, "statusMessage": "NeoClast · contexte-gate" } ] }
+    ]
+  }
+}

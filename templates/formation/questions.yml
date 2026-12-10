@@ -1,0 +1,20 @@
+# La banque de questions de « {sujet} » — écrite par la session AVEC toi, validée par `formation questions <slug>`.
+# Une question porte UNE notion (le mot que le tableau de bord affichera). `source` : le fichier à toi dont elle part.
+#
+#   - id: q01                      # unique, ne change plus une fois posée (les réponses s'y réfèrent)
+#     type: qcm
+#     notion: "le découpage"
+#     enonce: "…"
+#     choix: ["…", "…", "…"]
+#     bonne: 2                     # le rang de la bonne réponse, à partir de 1
+#     explication: "pourquoi c'est la bonne, et pourquoi les autres trompent"
+#     source: "scripts/mon-script.py"
+#
+#   - id: q02
+#     type: ouverte
+#     notion: "le découpage"
+#     enonce: "Explique, sans notes, …"
+#     attendu:                     # les points qu'une bonne réponse contient : la grille de la note
+#       - "…"
+#       - "…"
+questions: []

@@ -1,0 +1,18 @@
+# Stratégie : un choix de positionnement, un calendrier éditorial, un retour du marché distillé.
+type: strategie
+chemin: "60-strategie/<slug>.md"   # + contenus/ (posts, articles : idees → brouillons → publies, statut dans le frontmatter)
+# <slug> = le nom du fichier sans .md, date comprise (2026-12-08_lancement) : c'est lui que nomment `remplace: [[slug]]`,
+# `objectif strategie <slug>` et l'annexe <slug>-planning.md ; aucun champ ne le redit (retour de pose du 10/12).
+statut: { valeurs: [brouillon, active, obsolete], ouvert: [] }
+champs:
+  nom:        { requis: true }
+  decision:   { requis: "si active", note: "les mots de l'utilisateur, datés" }
+  remplace:   { requis: false, format: "[[slug]] de la stratégie rendue obsolète" }
+  portee:     { requis: false, valeurs: [positionnement, contenu, prix, canal, cible] }
+  preuves:    { requis: false, note: "retours de refus, réponses obtenues, chiffres datés" }
+  canaux:     { requis: false, motif: "[a-z0-9][a-z0-9-]{0,40}", forme: "une liste de noms courts en minuscules et tirets ([linkedin, newsletter])", note: "les canaux où cette stratégie publie, en noms courts ([linkedin, newsletter, blog-<site>]) ; dès qu'une stratégie active en nomme, /editorial et check refusent un brouillon ou un contenu planifié sur un autre canal (le publié garde le sien) (C-034, 09/12/2026)" }
+regles:
+  - "une stratégie active sur une portée rend obsolètes les précédentes de même portée (check le signale)"
+  - "le planning d'une stratégie (son calendrier) vit dans une annexe, 60-strategie/annexes/<slug>-planning.md, sans frontmatter (le dossier se crée au besoin) ; la stratégie y renvoie en une ligne qui nomme « annexes/<slug>-planning.md » ; check dit une annexe sans stratégie et un renvoi vers une annexe absente (10/12/2026)"
+  - "le manifeste (<dossier du protagoniste>/manifeste/) prime : une stratégie se réaligne sur lui, jamais l'inverse"
+vues_generees: []

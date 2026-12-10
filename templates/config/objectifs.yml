@@ -1,0 +1,39 @@
+# Les objectifs de /aligner : pour chacun, sa stratégie de discours, les sources de l'ADN qu'il suit et les éléments
+# qui le servent (CV, plateformes, supports). Écrit par l'utilisateur, ou par la session sur son accord ; l'état des
+# revues vit dans suivi/alignement.json, écrit par `solo aligner --issues` seulement.
+# « <dossier> » = le dossier du protagoniste (config/instance.yml § protagoniste.dossier).
+#
+# Un élément :
+#   - id: cv-formation               # unique dans l'objectif, cité dans les issues
+#     type: cv                       # cv · plateforme · support
+#     libelle: CV Formation
+#     source: <dossier>/assets/cv-formation.md   # le texte qui fait foi (introuvable = ⛔)
+#     pdf: <dossier>/assets/cv-formation.pdf     # cv : PDF plus ancien que sa source = ⚠️
+#     doc: https://…                 # lien du document modifiable (facultatif)
+#     angle: formation et conduite du changement # ce que cet élément met devant
+#     discours: 60-strategie/discours/…          # facultatif : remplace le discours de l'objectif
+#     registre: …                    # plateforme : la posture qu'on y tient
+#     champs: [titre, intro, cv]     # plateforme : ce qui s'y aligne
+#     cv: [cv-formation]             # plateforme : les CV déposés (date de dépôt écrite par les issues)
+#     acces: chrome                  # chrome · geste (l'utilisateur seul peut le faire)
+#     nature: deck                   # support : cv · plaquette · deck · book · site (catalogue outils-supports.yml)
+#     outil: drive-slides            # support : l'outil où il vit (id du catalogue) ; autre que le conseillé = 💡
+#     sert: 40-catalogue/…           # support : l'offre qu'il sert
+#     gele: {jusqu_au: AAAA-MM-JJ, raison: "test en cours"}   # ⏸ : ni revu ni modifié avant la date
+version: 1
+objectifs:
+  job:
+    libelle: recherche de job ou de mission
+    discours: 60-strategie/discours/job-mission.md
+    adn: ["<dossier>/manifeste/manifeste.md", "<dossier>/manifeste/snippets.md", "<dossier>/faits.md", "<dossier>/plume/ton-de-voix.md"]
+    elements: []
+  clients:
+    libelle: trouver des clients
+    discours: 60-strategie/discours/commerciale.md
+    adn: ["<dossier>/manifeste/manifeste.md", "<dossier>/manifeste/snippets.md", "<dossier>/faits.md", "<dossier>/plume/ton-de-voix.md"]
+    elements: []
+  offre:
+    libelle: l'offre et ses supports
+    discours: 60-strategie/discours/commerciale.md
+    adn: ["<dossier>/manifeste/manifeste.md", "<dossier>/faits.md", "40-catalogue"]
+    elements: []

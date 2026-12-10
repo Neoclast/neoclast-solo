@@ -1,0 +1,7 @@
+# Le travail de groupe : qui en fait partie (un rôle ou un prénom, avec leur accord) et qui fait quoi pour quand.
+# Une tâche de « moi » arrive au matin le jour dit.
+#   membres: ["moi", "…"]
+#   taches:
+#     - {qui: moi, quoi: "…", pour: AAAA-MM-JJ}
+membres: [moi]
+taches: []

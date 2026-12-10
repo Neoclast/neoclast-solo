@@ -1,0 +1,15 @@
+# Pitch : ce qu'on dit d'un sujet (une venture, ou « moi ») à un public, en trois formats (21/11/2026, /promoter).
+type: pitch
+chemin: "60-strategie/discours/pitchs/<sujet>--<public>.md"   # écrit par `solo promoter --issues`, jamais à la main
+statut: { valeurs: [actif, archive], ouvert: [] }              # aucune action exigée : un pitch se relit, il ne se « traite » pas
+champs:
+  sujet:    { requis: true, note: "slug d'une venture de 20-ventures/, ou « moi »" }
+  public:   { requis: true, note: "un persona : templates/discours/publics/ du moteur, ou 60-strategie/discours/publics/" }
+  formats:  { requis: false, note: "par format (courte · moyenne · longue) : valide_le, empreinte du texte, empreinte de chaque preuve citée" }
+sections:
+  "si actif": ["## COURTE", "## MOYENNE", "## LONGUE"]
+regles:
+  - "chaque affirmation chiffrée porte [p:<id>] (ligne de faits.md avec Id) ou [p:<chemin>#<ancre>] (un passage)"
+  - "une preuve vaut pour son périmètre : le sujet du pitch, ou « moi » ; un chiffre d'un autre projet est refusé"
+  - "seule une preuve citée qui change fait passer le format à relire ; un format à relire ne se sert jamais tel quel"
+  - "rien ne s'écrit sans l'issue « appliquer » de l'utilisateur"

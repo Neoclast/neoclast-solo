@@ -1,0 +1,21 @@
+# Personne : un contact, un fichier (prompt-v2 §7 et §9).
+type: personne
+chemin: "80-personnes/<prenom-nom>.md"
+statut: { valeurs: [actif, exclu, archive], ouvert: [] }
+champs:
+  nom:            { requis: true }
+  role:           { requis: false, note: "si non écrit par la personne : « rôle à confirmer »" }
+  organisation:   { requis: false, format: "[[slug]]" }
+  email:          { requis: false }
+  source_adresse: { requis: "si email", note: "où l'adresse a été lue (fil, signature, site) — jamais déduite d'un format prenom.nom@" }
+  linkedin:       { requis: false, format: "URL linkedin.com/in/… vérifiée (nom + organisation visibles)" }
+  telephone:      { requis: false }
+  relation:       { requis: false, valeurs: [recruteur, interlocuteur, mise_en_relation, prospect, client, partenaire, reseau, presse, famille, exclu], note: "presse (03/11/2026) = journaliste, rédaction, animateur de podcast : contact de aim et de vibe" }
+  dernier_echange: { requis: false, format: "AAAA-MM-JJ" }
+  prochaine_action: { requis: false }
+regles:
+  - "exclu ⇒ jamais proposée (sortant, relance, DM) ; remplace la mémoire feedback_contacts_exclus"
+  - "les données personnelles restent dans le dossier de données, jamais dans un dépôt produit ni dans le moteur"
+  - "un nom d'enfant ou de proche ne figure dans aucun fichier versionné : famille/ est hors git"
+  - "/menage : tout expéditeur présent ici est exclu d'office des lots"
+vues_generees: [contacts.md]

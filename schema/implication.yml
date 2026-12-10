@@ -1,0 +1,17 @@
+# Implication : un engagement associatif, bénévole ou de réseau (club sportif, association, réseau d'entrepreneurs…).
+type: implication
+chemin: "30-implications/<slug>.md"
+statut: { valeurs: [actif, archive], ouvert: [actif] }
+champs:
+  nom:              { requis: true }
+  organisation:     { requis: false, format: "[[slug]]" }
+  role:             { requis: true }
+  rythme:           { requis: false, note: "entraînements, réunions, saisons" }
+  contacts:         { requis: false, format: "liste de [[personne]]" }
+  dossiers_suivis:  { requis: false, note: "ex. Brevet Fédéral Jeunes : très important, jamais archivé en simple info" }
+  prochaine_action: { requis: "si actif" }
+  echeance:         { requis: "si actif", format: "AAAA-MM-JJ" }
+regles:
+  - "actif ⇒ action ouverte dans etat.json"
+  - "les mails de l'implication sont triés par expéditeur (config/tri.yml) et exclus de /menage"
+vues_generees: [en-attente.md]

@@ -1,0 +1,15 @@
+[project]
+name = "neoclast-solo"
+version = "0.1.0"
+description = "Le moteur d'un assistant de solopreneur sous Claude Code : commandes, agents, CLI et schémas ; les données vivent dans une instance à part."
+readme = "README.md"
+authors = [{name = "Brieg Monsant"}]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"  # le moteur tourne par `uv run --python 3.12` (F2, 02/12) ; init, check et doctor restent lisibles par le Python de macOS
+# Le cœur du moteur et les tests. Les scripts qui parlent à Gmail (done, tri, menage…) déclarent leurs propres
+# dépendances dans leur en-tête (PEP 723) et se lancent par `uv run scripts/<script>.py`.
+dependencies = ["pyyaml>=6"]
+
+[tool.uv]
+package = false

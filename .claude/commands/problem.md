@@ -1,0 +1,1 @@
+../../socle_commun/_METHODOLOGY/commands/problem.md

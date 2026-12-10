@@ -1,0 +1,11 @@
+{
+  "name": "solo-local-link",
+  "version": "0.2.0",
+  "protocol_version": 1,
+  "instance_schema_version": 1,
+  "transport": "local_files",
+  "capabilities": ["submit_note", "read_filtered_receipt"],
+  "notifications": false,
+  "session_wakeup": false,
+  "external_actions": false
+}

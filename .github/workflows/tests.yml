@@ -1,0 +1,19 @@
+# Les tests de solo, joués par GitHub à chaque changement de main et sur chaque pull request (V1, 10/12/2026).
+# macOS : la plateforme que solo vise d'abord (un Mac avec Claude Code) ; gratuit sur un dépôt public.
+# La commande est celle de la recette de l'atelier (bancs:), jouée telle quelle.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Les tests du moteur
+        run: uv run --python 3.12 --quiet python -m unittest discover -s tests

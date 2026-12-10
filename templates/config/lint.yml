@@ -1,0 +1,87 @@
+# Listes fermées du lint des brouillons.
+# Lu par : socle/lint.py (`solo lint`). Écrit par `solo init` ; modifié par l'utilisateur, sur proposition et accord explicite.
+# Les robots et les signatures viennent de config/comptes.yml ; les faits chiffrés de <dossier>/faits.md et 40-catalogue/.
+
+version: 1
+
+# Profils : plafond de lignes de texte (hors salutation, formule de fin, signature, citation).
+profils:
+  prospection:  {lignes: 8}
+  candidature:  {lignes: 8}
+  relance:      {lignes: 8}
+  reponse:      {lignes: 8}
+  proposition:  {lignes: 8}
+  remerciement: {lignes: 16, severite: avertissement}   # « bien mettre en forme » (merci-rdv)
+  refus:        {lignes: 4}
+  linkedin:     {caracteres: 200}
+
+# type_echange (schéma echange.yml) → profil, quand --profil auto.
+# candidature : prospection (candidature ouverte) sans opportunité liée, candidature avec.
+type_echange:
+  relance-1: relance
+  relance-2: relance
+  reponse: reponse
+  maj-offre: reponse
+  proposition: proposition
+  remerciement: remerciement
+  linkedin: linkedin
+
+# Mots exigés dans une proposition (une méthode à faire entendre), par profil ; vide = aucun.
+build_learn_lead:
+  profils: []
+  sauf_categories: [entreprise, plateforme]
+
+# Mail à froid : expéditeur imposé (comptes.yml § expediteur.a_froid), objet ≤ 70 caractères.
+objet:
+  max: 70
+  interdits: []
+
+# Vocabulaire interdit. `profils_tolere` : profils où le terme passe ; `tolere_si` : motif qui le rend acceptable
+# dans la même phrase ; `phrases_tolerees` : phrases exactes acceptées (dans `profils_phrase`) ; `si_expediteur` :
+# ne s'applique qu'à ces domaines d'envoi.
+interdits: []       # {terme, motif, raison, profils_tolere, tolere_si, phrases_tolerees, profils_phrase, si_expediteur}
+
+# Noms de clients jamais écrits (règle de publication : ses chiffres oui, noms de clients non).
+# Liste à remplir par l'utilisateur ; jamais un nom reconstitué par la session.
+clients: []
+
+# Effectifs reconnus par CHIFFRE_NON_VALIDE (« 15 salariés »). « personnes » et « salariés » se valent.
+effectifs:
+  salariés: salariés
+  salarié: salariés
+  personnes: salariés
+  employés: salariés
+  collaborateurs: salariés
+  entrepreneurs: entrepreneurs
+
+# Dates : expressions qui annoncent une date passée légitime (DATE_PERIMEE), cherchées juste avant la date.
+references_passe:
+  - "échange du"
+  - "échange de"
+  - "mail du"
+  - "message du"
+  - "rendez-vous du"
+  - "appel du"
+  - "entretien du"
+  - "postulé le"
+  - "candidaté le"
+  - "envoyé le"
+  - "envoyée le"
+  - "depuis le"
+
+# ETAPE_DATEE : une question qui propose un appel vaut étape, même sans date.
+etape_appel: ["minutes", "appel", "échanger", "échange", "en parler", "rendez-vous", "visio", "rencontrer", "un call"]
+
+# Demandes explicites (OBJECTIF_UNIQUE, avertissement au-delà de 2).
+demandes: ["pouvez-vous", "pourriez-vous", "seriez-vous", "auriez-vous", "je vous propose", "accepteriez-vous"]
+
+# Données sensibles (DONNEES_SENSIBLES, bloquant).
+motifs_sensibles:
+  iban: "\\bFR\\d{2}(?:\\s?[0-9A-Z]{4}){5}"
+  mot_de_passe: "mot de passe\\s*:"
+  identifiant: "identifiant\\s*:"
+  paiement: "(?:stripe\\.com/pay|buy\\.stripe\\.com|paypal\\.me|paypal\\.com/paypalme|lydia-app\\.com)"
+telephone: "(?:\\+33\\s?|0)[1-9](?:[\\s.]?\\d{2}){4}"
+
+# Robots en plus de config/comptes.yml § robots.
+robots: []

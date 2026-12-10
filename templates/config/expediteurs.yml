@@ -1,0 +1,22 @@
+# Ménage de la boîte par expéditeur (`/menage`, dans /hebdo). Écrit par `solo init` ; la section `decisions` se remplit
+# quand l'utilisateur valide un lot, jamais avant. Exclus d'office, jamais présentés dans un lot : les relations connues,
+# les banques, les administrations, les plateformes d'emploi, ce que le tri range en candidature, argent, admin,
+# sécurité ou réseau, et toute adresse à qui l'utilisateur a déjà écrit.
+version: 1
+compte: <compte>
+exclus:
+  domaines_connus_tri: true
+  fichiers_adresses: [70-organisations/*/_fiche.md, 80-personnes/*.md]
+  destinataires_envoyes: true
+  categories_tri:
+    [cand, cand_alertes, cand_selection, cand_envoyees, cand_positives, cand_negatives, cand_attente,
+     cand_archives, cash, cash_attente, admin, admin_attente, securite, reseau, reseau_attente, a_traiter]
+  domaines:
+    mes_domaines: [<mes_domaines>]
+    plateformes_emploi: [collective.work, malt.com, malt.fr, indeed.com, indeedemail.com, linkedin.com,
+                         welcometothejungle.com, wttj.co, free-work.com, francetravail.fr, apec.fr]
+    banques: [qonto.com, shine.fr, boursorama.fr, bnpparibas.com, societegenerale.fr, credit-agricole.fr,
+              lcl.fr, caisse-epargne.fr, banquepopulaire.fr, stripe.com]
+    administrations: [gouv.fr, urssaf.fr, impots.gouv.fr, dgfip.finances.gouv.fr, ameli.fr, caf.fr,
+                      infogreffe.fr, inpi.fr]
+decisions: {}

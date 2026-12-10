@@ -1,0 +1,22 @@
+# La formation : la loi du module `formation` (20/11/2026), lue par `solo formation`.
+# Une formation = un dossier `formations/<slug>/` : le programme (README), les fiches, l'exercice, le journal des
+# séances, la banque de questions (`questions.yml`) et le journal des réponses (`reponses.jsonl`, ajout seul sauf
+# un effacement demandé : `formation oublier`).
+version: 1
+
+# Une séance de questions.
+questions_par_seance: 10
+reussite: 60             # score (sur 100) à partir duquel une réponse compte comme réussie
+
+# La maîtrise d'une notion : la moyenne de ses dernières réponses notées.
+fenetre: 5               # combien de réponses récentes comptent
+maitrise: 80             # moyenne à partir de laquelle la notion est acquise…
+reponses_min: 3          # …après au moins ce nombre de réponses
+
+# La révision espacée (spaced repetition) : après 1, 2, 3, 4 réussites d'affilée, la notion revient dans N jours.
+# Une réponse ratée la fait revenir dès la séance suivante.
+revision_jours: [1, 3, 7, 21]
+
+# La page locale (navigateur) : le serveur n'écoute que cette machine et s'arrête seul.
+page_delai_min: 45       # minutes sans réponse avant l'arrêt
+chrono_entretien: 120    # secondes par question ouverte quand l'objectif est un entretien (0 = pas de chrono)

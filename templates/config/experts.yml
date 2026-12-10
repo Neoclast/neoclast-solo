@@ -1,0 +1,8 @@
+# Les experts de l'utilisateur — lus par `solo experts`. Tant qu'un expert n'a pas de `nom`, les questions que les
+# projets lui destinent sont CONSERVÉES (jamais closes, jamais perdues) ; dès qu'il en a un, `experts dossier <expert>`
+# prépare un seul dossier à relire. L'assistant n'envoie rien. Écrit par `solo init` ; rempli par l'utilisateur.
+version: 1
+experts:
+  avocat:           { nom: "", contact: "", depuis: "" }
+  dpo:              { nom: "", contact: "", depuis: "" }
+  expert-comptable: { nom: "", contact: "", depuis: "" }
