@@ -13,11 +13,40 @@ Un problème, une phrase de l'assistant qui t'a perdu, une idée : ouvre une **i
 Ne colle jamais un mot de passe, une clé, ni le contenu de ton courrier ou de tes fiches. Sans compte GitHub :
 contact@neoclast.com. Dans solo, `/problem` prépare ce rapport avec toi.
 
-## Les pull requests : pas encore
+## Les pull requests : le chemin
 
-Elles s'ouvriront après la bêta. Aujourd'hui, ce dépôt est **publié depuis un atelier** : chaque publication
-remplace son contenu, et une modification fusionnée ici serait effacée à la suivante. Une idée de code passe donc,
-pour l'instant, par une issue.
+Ce dépôt est **publié depuis un atelier** : chaque publication remplace son contenu. Une modification fusionnée ici
+y revient donc par un seul chemin, le même pour chaque personne qui a le droit d'écrire sur ce dépôt (où travailler
+sur ton ordinateur et comment rester à jour de chaque version : `ATELIER.md`, dans neoclast-method) :
+
+1. **Une branche, un sujet.** Pars de la dernière version de `main`.
+2. **Essaie ta branche comme une utilisatrice.** Depuis ton clone, installe un assistant d'essai à côté de lui :
+   `python3 scripts/solo.py init ../essai-<sujet> --reponses -` (ou `/installer` sous Claude). L'assistant d'essai lit
+   ses commandes dans ton clone : il suit la branche sur laquelle le clone se trouve. Joue la même tâche sur `main`,
+   puis sur ta branche.
+3. **Une pull request** avec le modèle commun rempli (`.github/pull_request_template.md`) : la version de départ, ce
+   qui change, l'essai avant et après.
+4. **Les vérifications communes** tournent sur GitHub, identiques pour tous (job `verifications`) : les noms privés
+   (aucun ne doit apparaître), les étiquettes `design` et `socle commun`, la branche à jour de `main` (un
+   avertissement), et la suite des tests du moteur.
+5. **Vertes, tu fusionnes toi-même**, par **« Create a merge commit »**. Avant : ramène la dernière version dans ta
+   branche et rejoue ton essai. Aucune approbation n'est obligatoire ; sur le design, l'avis de la référente design se
+   demande.
+6. **La fusion est reprise dans la source** avant la version suivante. Un passage changé des deux côtés, une
+   vérification rouge, ou une branche qui n'avait pas la dernière version de `main` : la reprise s'arrête, le
+   mainteneur tranche.
+7. **À la publication, un compte rendu** est posté sur ta pull request : pris à l'identique, ou le compromis et
+   pourquoi, et le délai entre ta fusion et la publication.
+
+**Le socle commun** (`socle_commun/`) vient de neoclast-method et serait remplacé au prochain assemblage : une
+modification de ces fichiers se propose sur neoclast-method, jamais ici (la reprise la refuse).
+
+Rien ne s'écrit à la main sur `main`, ni en ligne sur GitHub : une retouche directe bloque la publication suivante
+tant qu'elle n'est pas reprise dans la source.
+
+**Sans droit d'écriture** (depuis un fork) : ouvre une issue d'abord. Une pull request depuis un fork ne reçoit pas la
+liste des noms privés : ses vérifications restent rouges. Retenue, elle est reprise dans une branche de ce dépôt par
+un mainteneur, qui suit le chemin ci-dessus.
 
 ## Licence
 
