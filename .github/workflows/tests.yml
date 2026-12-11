@@ -1,11 +1,12 @@
-# Les tests de solo, joués par GitHub à chaque changement de main et sur chaque pull request (V1, 10/12/2026).
+# Les tests de solo, joués par GitHub à chaque changement de main (V1, 10/12/2026).
 # macOS : la plateforme que solo vise d'abord (un Mac avec Claude Code) ; gratuit sur un dépôt public.
 # La commande est celle de la recette de l'atelier (bancs:), jouée telle quelle.
 name: tests
 on:
   push:
     branches: [main]
-  pull_request:
+# Sur une pull request, les mêmes tests sont joués par le job « verifications » (verifications.yml), le seul que la
+# reprise dans la source lit (11/12).
 permissions:
   contents: read
 jobs:

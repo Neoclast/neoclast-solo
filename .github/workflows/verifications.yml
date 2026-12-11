@@ -1,0 +1,80 @@
+# Les VÉRIFICATIONS COMMUNES d'une pull request (demande de fusion) vers main — les mêmes pour chaque contributeur.
+# Vertes, l'auteur fusionne lui-même (aucune approbation obligatoire). La reprise dans la source ne lit que la
+# vérification nommée « verifications » : ce nom (job et name) est STABLE, sans matrix, et il porte AUSSI les tests du
+# moteur — jamais un « verifications » vert à côté de tests rouges. Le détail : .github/verifications.sh.
+# Secret attendu : NOMS_PRIVES (un nom par ligne). Absent ⇒ l'étape « noms privés » échoue, jamais un vert muet.
+# `pull_request`, JAMAIS `pull_request_target` : ce dépôt est public, une pull request venue d'un fork ne reçoit pas
+# le secret (ses vérifications restent rouges ; reprise par un mainteneur, voir CONTRIBUTING.md).
+name: verifications
+
+on:
+  pull_request:
+    branches: [main]
+
+# Le minimum : lire le code, poser des étiquettes (pull-requests), créer une étiquette absente (issues).
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: verifications-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verifications:
+    name: verifications
+    # macOS : la plateforme que solo vise d'abord (les tests du moteur y sont joués, comme dans tests.yml).
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      VERIF_BASE: ${{ github.event.pull_request.base.sha }}
+      VERIF_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Récupérer le dépôt (historique complet, pour le diff de la pull request)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Les étiquettes SIGNALENT, elles ne bloquent rien.
+      - name: Étiquettes design et socle commun
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          bash .github/verifications.sh etiquettes --base "$VERIF_BASE" --head "$VERIF_HEAD" > "$RUNNER_TEMP/etiquettes"
+          existantes="$(gh label list --limit 500 --json name --jq '.[].name')"
+          while IFS= read -r e; do
+            [ -n "$e" ] || continue
+            if ! printf '%s\n' "$existantes" | grep -qxF "$e"; then
+              case "$e" in
+                design) gh label create "$e" --color c5def5 --description "Touche le design : l'avis de la référente design se demande (jamais obligatoire)" ;;
+                *) gh label create "$e" --color fbca04 --description "Touche le socle commun : il vient de la méthode, à refaire sur neoclast-method" ;;
+              esac
+            fi
+            gh api -X POST "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$e" >/dev/null
+          done < "$RUNNER_TEMP/etiquettes"
+
+      # Un AVERTISSEMENT, jamais un rouge : il vieillit quand main avance ; l'arrêt se fait à la reprise dans la source.
+      - name: Branche à jour de main ?
+        if: ${{ !cancelled() }}
+        run: bash .github/verifications.sh retard --base "$VERIF_BASE" --head "$VERIF_HEAD"
+
+      - name: Noms privés
+        if: ${{ !cancelled() }}
+        env:
+          NOMS_PRIVES: ${{ secrets.NOMS_PRIVES }}
+        run: bash .github/verifications.sh noms --base "$VERIF_BASE" --head "$VERIF_HEAD"
+
+      - name: Le banc des vérifications
+        if: ${{ !cancelled() }}
+        run: bash .github/verifications.test.sh
+
+      - uses: astral-sh/setup-uv@v6
+        if: ${{ !cancelled() }}
+
+      - name: Les tests du moteur
+        if: ${{ !cancelled() }}
+        run: uv run --python 3.12 --quiet python -m unittest discover -s tests
