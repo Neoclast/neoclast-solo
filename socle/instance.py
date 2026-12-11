@@ -11,7 +11,7 @@ from pathlib import Path
 
 MOTEUR = Path(__file__).resolve().parents[1]
 REQUIS = ("assistant", "protagoniste.prenom", "cli")
-# Le dossier des projets numériques (`passage` y crée `<nom>/CDC.md`, Method s'installe dedans). Un dossier dédié, à la
+# Le dossier des projets numériques (`passage` y crée `<nom>/CDC.md`, le Product Builder IA s'installe dedans). Un dossier dédié, à la
 # racine du dossier personnel : jamais synchronisé (iCloud prend le Bureau et les Documents sur Mac, OneDrive les mêmes
 # sur PC), écrit par les deux bacs à sable, hors des dossiers rangés (ni sondé par `scan`, ni sous le verrou des
 # fichiers). Décision du 06/12/2026 (B) : « je veux qu'il n'y ait jamais de friction pour les utilisateurs de mac ou de

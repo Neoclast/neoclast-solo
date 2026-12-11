@@ -235,10 +235,10 @@ class LeScan(Base):
 
     def test_un_infra_d_avant_le_gabarit_se_lit_a_la_main(self):
         out = self.cli("scan", str(self.p / "atelier"))[1]
-        self.assertIn("INFRA.md : d'avant le gabarit de Method (pas de table « Comptes ») — à lire toi-même", out)
+        self.assertIn("INFRA.md : d'avant le gabarit du Product Builder IA (pas de table « Comptes ») — à lire toi-même", out)
 
     def test_la_table_comptes_du_gabarit_se_lit_telle_quelle(self):
-        # 10/12 : Method rend INFRA.md obligatoire dès P1, deux tables aux en-têtes fixes (C-036, lot E)
+        # 10/12 : le Product Builder IA rend INFRA.md obligatoire dès P1, deux tables aux en-têtes fixes (C-036, lot E)
         (self.p / "atelier/INFRA.md").write_text(
             "# INFRA.md — Atelier\n\n> **Palier : P1**\n\n## Comptes\n\n"
             "| Service | Rôle | Identifiant | Titulaire | Offre | DPA | Région |\n|---|---|---|---|---|---|---|\n"

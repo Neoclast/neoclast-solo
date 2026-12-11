@@ -10,7 +10,7 @@ vertes, l'auteur fusionne lui-même, par « Create a merge commit ». Aucune app
 <!-- Une phrase, du point de vue de la personne qui utilise son assistant. -->
 
 - **Version de départ** : <!-- la dernière version publiée quand la branche a été créée (ex. v0.1.1-bêta) ; ramenée à la dernière avant de fusionner -->
-- **Touche le socle commun ?** <!-- non · oui : alors cette pull request se refait sur neoclast-method (le socle en vient) -->
+- **Touche le socle commun ?** <!-- non · oui : alors cette pull request se refait sur neoclast-product-builder-ia (le socle en vient) -->
 
 ## La grille commune
 

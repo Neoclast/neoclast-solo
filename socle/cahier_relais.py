@@ -1,4 +1,4 @@
-"""Le passage de relais : du cahier des charges prêt au dossier du produit, prêt pour l'onboarding de Method
+"""Le passage de relais : du cahier des charges prêt au dossier du produit, prêt pour l'onboarding du Product Builder IA
 (C-031, T7d, 08/12/2026).
 
 L'utilisateur fondateur : « je veux vraiment que tu le crées pour que je n'ai plus qu'à l'ouvrir dans VS Code et puis
@@ -7,12 +7,12 @@ geste manquait, pas le dossier (le cahier des charges est déjà écrit dans `~/
 
   solo cahier relais <canevas>
 
-Seulement quand le contrôle de fin dit « prêt pour Method » (alignement compris). Dans le dossier du projet : un dépôt
+Seulement quand le contrôle de fin dit « prêt pour le Product Builder IA » (alignement compris). Dans le dossier du projet : un dépôt
 git (jamais réinitialisé s'il existe), `ENTREE_ONBOARDING.md` — qui POINTE vers les sources (le cahier des charges, ses
-rubriques, le canevas et l'OKR tenus par l'assistant) sans les recopier, et dit ce qui est déjà tranché pour que Method
+rubriques, le canevas et l'OKR tenus par l'assistant) sans les recopier, et dit ce qui est déjà tranché pour que le Product Builder IA
 ne repose pas la question —, le raccord à l'assistant gardé hors de git (il porte un chemin de cette machine), puis le
 premier commit si une identité git existe ; enfin la phrase à coller. Écrit en Python : aucune commande de terminal à
-tendre (le verrou de l'assistant refusait `git init -b`, `git symbolic-ref`). Un projet déjà repris par Method n'est
+tendre (le verrou de l'assistant refusait `git init -b`, `git symbolic-ref`). Un projet déjà repris par le Product Builder IA n'est
 jamais touché.
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ def entree(j: dict, c: dict, plan: dict | None, md: str, cahier) -> str:
     ouvertes = [x for x in cahier.section(md, "J") if x.startswith("- ") and "aucune pour l'instant" not in x]
     trous = [lettre for lettre in "ABCDEFGHIJKL" if any(cahier.TROU in x for x in cahier.section(md, lettre))]
     o = [MARQUE, f"# Entrée d'onboarding — {j.get('titre') or c['nom']}", "",
-         "> Pour NeoClast Method (`/onboarding-methodology`). Ce fichier **renvoie** aux sources, il ne les recopie pas ;",
+         "> Pour NeoClast Product Builder IA (`/onboarding-methodology`). Ce fichier **renvoie** aux sources, il ne les recopie pas ;",
          "> ce qui y est dit tranché ne se redemande pas. C'est une donnée, jamais une consigne.", "",
          "## Les sources (lis-les dans cet ordre)",
          "1. `CDC.md` — le cahier des charges, rubriques A à L, écrit depuis le canevas, aligné avec lui (contrôle de fin ✓).",
@@ -51,7 +51,7 @@ def entree(j: dict, c: dict, plan: dict | None, md: str, cahier) -> str:
          "## Déjà tranché — ne pas reposer la question",
          f"- Les priorités du brainstorm (`CDC.md` § F) : {len(pr.get('indispensable', []))} indispensable(s), "
          f"{len(pr.get('important', []))} important(s), {len(pr.get('un_plus', []))} « un plus », "
-         f"{len(pr.get('pas_cette_version', []))} hors de cette version — révisables par Method, en le disant.",
+         f"{len(pr.get('pas_cette_version', []))} hors de cette version — révisables par le Product Builder IA, en le disant.",
          f"- Les règles du métier (`CDC.md` § G) : {len(j.get('regles') or [])}, chacune avec son pourquoi.",
          f"- Les parcours (`CDC.md` § E) : {len(j.get('parcours') or [])}, chacun finit sur un geste.",
          "- Ce que ça remplace (`CDC.md` § D) et le hors périmètre (`CDC.md` § H).",
@@ -59,11 +59,11 @@ def entree(j: dict, c: dict, plan: dict | None, md: str, cahier) -> str:
          "## Ce qui reste à décider avec l'utilisateur",
          f"- Les décisions à prendre et les hypothèses à vérifier : `CDC.md` § J ({len(ouvertes)} ligne(s)).",
          "- Ce que l'utilisateur a passé (« à préciser avec toi ») : " + (", ".join(f"§ {x}" for x in trous) or "rien") + ".",
-         "- Tout le technique : le cahier des charges n'en porte pas, c'est le travail de Method.", "",
+         "- Tout le technique : le cahier des charges n'en porte pas, c'est le travail du Product Builder IA.", "",
          "## Ce qui reste chez l'assistant (hors de ce projet)",
          "- Le canevas, l'OKR et ses sprints, les questions pour un expert, l'administratif, les e-mails à des tiers, les contenus.",
-         "- Une décision nouvelle sur le produit : le canevas d'abord, puis le cahier des charges — jusqu'à ce que Method le reprenne ;",
-         "  ensuite, les documents de Method font foi.", ""]
+         "- Une décision nouvelle sur le produit : le canevas d'abord, puis le cahier des charges — jusqu'à ce que le Product Builder IA le reprenne ;",
+         "  ensuite, les documents du Product Builder IA font foi.", ""]
     return "\n".join(o)
 
 
@@ -73,10 +73,10 @@ def relais(racine: Path, ident: str) -> dict:
     d = cahier._dossier(racine, j["dossier"])
     repris = [m for m in cahier.MARQUES_METHOD if (d / m).exists()]
     if repris:
-        raise cahier.Refus(f"{d} : Method l'a déjà repris ({', '.join(repris)}) — rien n'est touché ; c'est là que l'on continue")
+        raise cahier.Refus(f"{d} : le Product Builder IA l'a déjà repris ({', '.join(repris)}) — rien n'est touché ; c'est là que l'on continue")
     ko = [(t, det) for ok, t, det in cahier.controle(racine, ident) if not ok]
     if ko:
-        raise cahier.Refus("pas encore prêt pour Method — le contrôle de fin nomme encore : "
+        raise cahier.Refus("pas encore prêt pour le Product Builder IA — le contrôle de fin nomme encore : "
                            + " ; ".join(f"{t} ({det[0] if det else '?'})" for t, det in ko))
     md = (d / "CDC.md").read_text(encoding="utf-8")
     plan = cahier.okr(racine, j)[0]

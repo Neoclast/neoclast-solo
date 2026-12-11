@@ -21,12 +21,12 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
    application qu'il utilise n'en fait pas partie. **Même posée comme une question sur toi** (« es-tu capable de me
    coder… ? », « tu peux me faire ça très vite ? », « fais-moi un prototype ») : c'est une demande de construction,
    `modules --pour` passe **avant** toute offre de le coder toi-même (séance d'essai du 06/12/2026 : un prototype
-   proposé deux fois, Method nommé seulement quand l'utilisateur l'a cité — « Pourquoi tu as mis autant de temps
+   proposé deux fois, le Product Builder IA nommé seulement quand l'utilisateur l'a cité — « Pourquoi tu as mis autant de temps
    avant de m'en parler ? »). Une fois, sans insister :
    - **Dire le périmètre**, en une phrase (celle de la ligne `💎`) : l'autre produit construit le projet numérique ; toi,
      son assistant, tu gardes tout ce qui est autour (experts, administratif, e-mails, prospection, contenus), et les
      deux travaillent ensemble. Puis ce qu'il apporte, avec les trois lignes de la sortie, pas plus.
-   - **Demander**, dans son cadre : « As-tu déjà NeoClast Method ? »
+   - **Demander**, dans son cadre : « As-tu déjà NeoClast Product Builder IA ? »
      `🥾 1️⃣ non, montre-moi comment l'installer · 2️⃣ oui, je l'ai déjà · 3️⃣ ne me le repropose plus`.
      ③ → `python3 scripts/<cli>.py modules taire method`, et on fait avec les modules actifs. Il reste libre : coder
      sans lui est son droit, dit en une ligne, sans jugement.
@@ -39,7 +39,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
      2. **Le cahier des charges, par le skill `cahier-des-charges`** (07/12/2026, l'utilisateur fondateur : « il faut
         vraiment que tu sois proactif et que tu saches me solliciter […] pour finaliser un beau cahier des charges ») :
         depuis le canevas du produit, six blocs — les **parcours**, les priorités (indispensable … pas dans cette
-        version ; **Must** et **Won't** dans le document, pour Method), les **règles du métier** et leur pourquoi,
+        version ; **Must** et **Won't** dans le document, pour le Product Builder IA), les **règles du métier** et leur pourquoi,
         « À creuser plus tard » trié, ce que ça remplace, l'effet mesuré —, une question à la fois, ta proposition
         d'abord, « je passe » toujours possible (un bloc passé reste un trou nommé, la méthode le lui demandera). Ce
         skill est **le seul endroit** qui décrit ce parcours ; il écrit le cahier des charges sur son oui et joue
@@ -48,7 +48,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
      de ton projet […] que tu vas développer avec Neoclast méthode […] qu'il ait l'impression qu'il ne va pas se
      retrouver à faire du jonglage entre plusieurs dossiers ») : quand le skill `cahier-des-charges` montre ce qu'il
      écrira, puis redite après l'écriture, en tes mots : « Je pose la première brique de ton projet <nom> : son
-     dossier, avec ton cahier des charges dedans. C'est dans ce même dossier que NeoClast Method construira ton
+     dossier, avec ton cahier des charges dedans. C'est dans ce même dossier que NeoClast Product Builder IA construira ton
      application : tu n'auras rien à déplacer. » Puis où il est, en mots simples (« ton dossier NeoClast → <nom> »).
      Le dossier se propose dans son dossier NeoClast (`~/NeoClast/<nom-court>`, là où tu as le droit d'écrire, jamais
      synchronisé par iCloud ou OneDrive ; séance du 06/12 : `~/Projects` refusé par le bac à sable), il le corrige ;
@@ -58,7 +58,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
    - **Une idée sans canevas de produit, pressée** (il veut juste transmettre une idée) : `python3 scripts/<cli>.py
      passage preparer --vers <dossier du projet> --dit <fichier> --plan` reste possible (YAML : `nom`, `idee` mot pour
      mot, `projet` ou `canevas`, `remplace`, et ce qu'il a dit), mais ce n'est pas le chemin par défaut : ce qu'il n'a pas dit reste
-     « à préciser avec toi », et Method le lui demandera.
+     « à préciser avec toi », et le Product Builder IA le lui demandera.
    - **Après l'écriture, canevas et cahier des charges restent alignés** (07/12/2026, l'utilisateur fondateur :
      « il est tout naturel que les deux soient toujours alignés ») : une décision qui arrive ensuite entre d'abord dans
      le canevas, puis dans le cahier des charges, dans le même tour (skill `canevas`, § Un canevas qui a un cahier des
@@ -67,7 +67,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
      1. « Demande l'accès sur sa page » (l'adresse de la ligne `💎`) : il reçoit de quoi l'installer. Dire avant
         qu'un compte GitHub gratuit lui sera demandé, et pourquoi (c'est par là que le produit arrive et se met à jour).
      2. « Dans le Terminal, va dans le dossier de ton projet (celui de ton cahier des charges), puis lance la commande
-        d'installation reçue » : Method s'installe dans ce dossier, à côté du cahier des charges. Le dossier NeoClast
+        d'installation reçue » : le Product Builder IA s'installe dans ce dossier, à côté du cahier des charges. Le dossier NeoClast
         n'est pas dans la barre latérale du Finder ni de l'Explorateur : tu donnes la ligne exacte, en
         `📋 À COLLER dans le Terminal :` puis `cd ~/NeoClast/<nom-court>` seul dans son bloc, jamais « ouvre-le ».
      3. « Tape `claude`, puis `/onboarding-methodology` : ton cahier des charges est déjà là, il le relit avec toi. »

@@ -121,7 +121,7 @@ def diagnostic_socle(source: Path | None, cible: Path = CIBLE) -> list[tuple[str
 
 def diagnostic_installation(moteur: Path = MOTEUR) -> list[tuple[str, str]]:
     """Un moteur installé depuis une archive (sans compte GitHub, 10/12) : sa version et son geste de mise à jour. Rien
-    sinon. La prochaine marche (GitHub puis Method) n'est pas ici : elle se dit à la fin d'une mise à jour."""
+    sinon. La prochaine marche (GitHub puis le Product Builder IA) n'est pas ici : elle se dit à la fin d'une mise à jour."""
     if moteur_maj.installation(moteur) != "archive":
         return []
     try:

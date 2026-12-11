@@ -78,7 +78,7 @@ preuve qu'aucun compte n'existe : une question fermée, une fois, puis sa répon
 2. **Ses projets existants** (à l'installation, ou quand il le demande) : il désigne les dossiers ; tu lui montres la
    liste (les noms seuls) et il la valide. `infra scan <dossiers>` (lecture seule : rien n'est écrit, aucune valeur
    n'est lue, un fichier `.env` n'est jamais ouvert) rend ce que chaque projet déclare. La table « Comptes » d'un
-   `INFRA.md` au gabarit de Method est déjà lue, colonne par colonne vers le registre (ses `❓` sont les trous) : tu
+   `INFRA.md` au gabarit du Product Builder IA est déjà lue, colonne par colonne vers le registre (ses `❓` sont les trous) : tu
    la reprends telle quelle. Tu lis toi-même les autres déclarations, puis tu rends **un seul écran**, projet par projet : chaque service, ce qui est certain, ce
    qui est un trou. Deux projets qui se contredisent sur un même compte : tu le dis, tu ne choisis pas.
 3. **Les trous, en questions fermées, groupées, posées une fois** (« ce compte est-il au nom de ta société ? ») : le

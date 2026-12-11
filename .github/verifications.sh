@@ -7,7 +7,7 @@
 #
 #   etiquettes  imprime les étiquettes de la pull request, une par ligne (le détail part sur la sortie d'erreur) :
 #               « design » (les pages et gabarits que l'assistant produit) et « socle commun » (un fichier sous
-#               socle_commun/ — il vient de la méthode : une telle pull request se refait sur neoclast-method).
+#               socle_commun/ — il vient de la méthode : une telle pull request se refait sur neoclast-product-builder-ia).
 #               Elles signalent, elles ne bloquent rien.
 #   noms        la garde des NOMS PRIVÉS : aucune ligne ajoutée, aucun chemin, aucun message de commit de la pull
 #               request ne porte un nom de la liste (casse ignorée). La liste vient de la variable NOMS_PRIVES (le
@@ -78,7 +78,7 @@ etiquettes() {
   fi
   if [ -n "$s" ]; then
     echo "socle commun"
-    echo "🏷️  socle commun — $(printf '%s\n' "$s" | grep -c .) fichier(s) : le socle vient de la méthode, cette modification ne sera pas reprise ici — refais-la sur neoclast-method" >&2
+    echo "🏷️  socle commun — $(printf '%s\n' "$s" | grep -c .) fichier(s) : le socle vient de la méthode, cette modification ne sera pas reprise ici — refais-la sur neoclast-product-builder-ia" >&2
     printf '%s\n' "$s" | sed 's/^/     /' >&2
   fi
   [ -n "$d$s" ] || echo "🏷️  aucune étiquette : ni design, ni socle commun" >&2

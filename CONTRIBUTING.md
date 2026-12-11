@@ -17,13 +17,13 @@ contact@neoclast.com. Dans solo, `/problem` prépare ce rapport avec toi.
 
 Ce dépôt est **publié depuis un atelier** : chaque publication remplace son contenu. Une modification fusionnée ici
 y revient donc par un seul chemin, le même pour chaque personne qui a le droit d'écrire sur ce dépôt (où travailler
-sur ton ordinateur et comment rester à jour de chaque version : `ATELIER.md`, dans neoclast-method) :
+sur ton ordinateur et comment rester à jour de chaque version : `ATELIER.md`, dans neoclast-product-builder-ia) :
 
 1. **Une branche, un sujet.** Pars de la dernière version de `main`.
-2. **Essaie ta branche comme une utilisatrice.** Depuis ton clone, installe un assistant d'essai à côté de lui :
-   `python3 scripts/solo.py init ../essai-<sujet> --reponses -` (ou `/installer` sous Claude). L'assistant d'essai lit
-   ses commandes dans ton clone : il suit la branche sur laquelle le clone se trouve. Joue la même tâche sur `main`,
-   puis sur ta branche.
+2. **Essaie ta branche comme une utilisatrice.** Demande à ton assistant « installe un assistant d'essai à côté de mon
+   clone de solo » : il le crée dans `atelier-neoclast/essai-<sujet>/`, sans module, jamais dans ton assistant de tous
+   les jours. L'assistant d'essai lit ses commandes dans ton clone : il suit la branche sur laquelle le clone se trouve.
+   Joue la même tâche sur `main`, puis sur ta branche.
 3. **Une pull request** avec le modèle commun rempli (`.github/pull_request_template.md`) : la version de départ, ce
    qui change, l'essai avant et après.
 4. **Les vérifications communes** tournent sur GitHub, identiques pour tous (job `verifications`) : les noms privés
@@ -38,8 +38,8 @@ sur ton ordinateur et comment rester à jour de chaque version : `ATELIER.md`, d
 7. **À la publication, un compte rendu** est posté sur ta pull request : pris à l'identique, ou le compromis et
    pourquoi, et le délai entre ta fusion et la publication.
 
-**Le socle commun** (`socle_commun/`) vient de neoclast-method et serait remplacé au prochain assemblage : une
-modification de ces fichiers se propose sur neoclast-method, jamais ici (la reprise la refuse).
+**Le socle commun** (`socle_commun/`) vient de neoclast-product-builder-ia et serait remplacé au prochain assemblage : une
+modification de ces fichiers se propose sur neoclast-product-builder-ia, jamais ici (la reprise la refuse).
 
 Rien ne s'écrit à la main sur `main`, ni en ligne sur GitHub : une retouche directe bloque la publication suivante
 tant qu'elle n'est pas reprise dans la source.

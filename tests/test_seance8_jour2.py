@@ -55,8 +55,8 @@ class MethodDOffice(unittest.TestCase):
 
     def test_un_canevas_de_produit_numerique_fait_proposer_method_par_le_moteur(self):
         sortie = self.poser("ateliers", OFFRE)
-        self.assertIn("💎 ce canevas parle d'un produit numérique : NeoClast Method", sortie)
-        self.assertIn("As-tu déjà NeoClast Method ?", sortie)
+        self.assertIn("💎 ce canevas parle d'un produit numérique : NeoClast Product Builder IA", sortie)
+        self.assertIn("As-tu déjà NeoClast Product Builder IA ?", sortie)
         self.assertIn("modules taire method", sortie)
 
     def test_temoin_une_fois_par_canevas(self):

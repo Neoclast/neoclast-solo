@@ -47,7 +47,7 @@ POINTEUR = DERNIERE.rsplit("/", 1)[0] + "/latest.json"
 # tout ce nouvel environnement technique »).
 PROCHAINE_MARCHE = (
     "🌱 PROCHAINE MARCHE — un compte GitHub (gratuit, quelques minutes sur github.com/signup) te sert deux fois : "
-    "sauvegarder ton assistant dans un dépôt privé à toi, et ouvrir l'accès à Method, la méthode pour créer tes apps "
+    "sauvegarder ton assistant dans un dépôt privé à toi, et ouvrir l'accès au Product Builder IA, l'outil pour créer tes apps "
     "avec ton assistant (envoie ton identifiant GitHub à contact@neoclast.com). Quand tu veux, dis « guide-moi pour "
     "GitHub » : je t'accompagne pas à pas.")
 

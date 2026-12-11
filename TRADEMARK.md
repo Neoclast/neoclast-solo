@@ -6,7 +6,7 @@
 
 Le code, les commandes, les agents, les schémas et les gabarits de ce dépôt sont sous licence **MIT**
 (fichier `LICENSE`) : lis-les, copie-les, modifie-les, vends ce que tu construis avec. Les **noms**
-`NeoClast`, `NeoClast Method`, `NeoClast-Method` et `neoclast-solo` sont des **marques** de Brieg Monsant,
+`NeoClast`, `NeoClast Product Builder IA` (anciennement `NeoClast Method`, `NeoClast-Method`) et `neoclast-solo` sont des **marques** de Brieg Monsant,
 dans toutes leurs graphies, espacements et variantes.
 
 ## Pourquoi cette séparation
@@ -42,5 +42,5 @@ Cette politique porte **uniquement** sur les marques. Elle ne restreint, ne cond
 droit accordé par la licence MIT. En cas de tension apparente entre les deux textes, **la licence MIT prime
 sur le contenu**, et cette politique ne s'applique qu'aux noms.
 
-Le dossier `socle_commun/` est une copie de fichiers de neoclast-method, du même auteur, sous la même
+Le dossier `socle_commun/` est une copie de fichiers de neoclast-product-builder-ia, du même auteur, sous la même
 licence MIT.

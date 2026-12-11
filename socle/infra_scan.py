@@ -5,7 +5,7 @@ tout de suite créer son infra en allant analyser les projets déjà existants, 
 que j'ai vu […] avec le moins de friction possible ». Premier essai dans un assistant créé à partir de solo : la
 plupart des projets portaient déjà une déclaration (`INFRA.md`) ; le titulaire d'un compte n'y était presque jamais.
 
-Seulement les dossiers qu'il a désignés. Rien n'est écrit, nulle part. Un `INFRA.md` au gabarit de Method (obligatoire
+Seulement les dossiers qu'il a désignés. Rien n'est écrit, nulle part. Un `INFRA.md` au gabarit du Product Builder IA (obligatoire
 dès P1 depuis le 10/12/2026) a sa table « Comptes » lue telle quelle — aucun secret n'y est admis, et une case qui en
 a l'air est masquée ; sa table « Clés » n'est pas rendue. Aucune autre valeur n'est lue : d'un fichier d'exemple
 de variables (`.env.example`), seuls les NOMS sont pris ; tout autre fichier `.env` est nommé, jamais ouvert. Aucune
@@ -33,7 +33,7 @@ BRUIT = {"node_modules", ".git", ".next", ".turbo", "dist", "build", "out", ".ve
          "coverage", ".cache", ".idea", ".vscode"}
 PROSE = {".md", ".txt", ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".lock", ".log"}   # ni config ni service
 DOSSIERS_MAX, NOMS_MAX, TAILLE_MAX = 40, 30, 256_000
-# La table « Comptes » du gabarit d'`INFRA.md` de Method (obligatoire dès P1, en-têtes fixes, 10/12/2026), colonne par
+# La table « Comptes » du gabarit d'`INFRA.md` du Product Builder IA (obligatoire dès P1, en-têtes fixes, 10/12/2026), colonne par
 # colonne vers le champ du registre : elle se lit sans interpréter. `❓` est un trou, `—` une case sans objet.
 COMPTES = (("service", "Service"), ("sert_a", "Rôle"), ("compte", "Identifiant"), ("titulaire", "Titulaire"),
            ("offre", "Offre"), ("contrat_donnees", "DPA"), ("region", "Région"))
@@ -97,7 +97,7 @@ def _cellules(ligne: str) -> list[str]:
 
 
 def comptes_normes(f: Path) -> dict:
-    """La table « ## Comptes » d'un `INFRA.md` au gabarit de Method, lue telle quelle : une ligne par compte, ses trous
+    """La table « ## Comptes » d'un `INFRA.md` au gabarit du Product Builder IA, lue telle quelle : une ligne par compte, ses trous
     (`❓`) nommés. Une case qui ressemble à une clé n'est jamais rendue. Sans cette table à ses en-têtes exacts :
     `forme: libre` — l'assistant la lit lui-même, comme avant."""
     if f.stat().st_size > TAILLE_MAX:
@@ -151,7 +151,7 @@ def ecran(vus: list[dict], relire: list[dict]) -> str:
                                         or "aucune — ses services se demandent, ou se lisent dans ce qui suit"))
         for x in v["declarations"]:
             if x.get("forme") == "libre":
-                o.append(f"  {x['fichier']} : d'avant le gabarit de Method (pas de table « Comptes ») — à lire toi-même")
+                o.append(f"  {x['fichier']} : d'avant le gabarit du Product Builder IA (pas de table « Comptes ») — à lire toi-même")
             elif x.get("forme") == "normee":
                 o.append(f"  {x['fichier']}, table « Comptes » lue telle quelle — {len(x['comptes'])} compte(s)"
                          + (f", {x['masques']} case(s) masquée(s) : elles ressemblent à une clé" if x.get("masques") else "") + " :")

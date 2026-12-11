@@ -33,9 +33,9 @@ résultat clé), jamais recopiés ni demandés deux fois.
   solo cahier ecrire <canevas> [--plan]
         écrit `CDC.md` (12 rubriques, A à L) dans le dossier du projet et le raccorde à l'assistant, puis joue
         l'alignement ; --plan montre sans rien écrire. Un CDC écrit par l'assistant est archivé puis remplacé ; un CDC
-        écrit par quelqu'un d'autre, ou déjà repris par Method, n'est jamais touché.
+        écrit par quelqu'un d'autre, ou déjà repris par le Product Builder IA, n'est jamais touché.
   solo cahier page <canevas> [--lien]   la page du cahier des charges (`_vues/cahier-<canevas>.html`)
-  solo cahier relais <canevas>   prêt pour Method : le dossier du produit en dépôt git, son entrée d'onboarding, la phrase
+  solo cahier relais <canevas>   prêt pour le Product Builder IA : le dossier du produit en dépôt git, son entrée d'onboarding, la phrase
         à coller (C-031, `cahier_relais.py`)
 
 Ce module ne pose aucune question : c'est le skill `cahier-des-charges` qui mène, une question à la fois.
@@ -72,7 +72,7 @@ HORS_PRODUIT = "hors du produit"   # une mesure qui ne dépend d'aucune fonction
 SEUIL = 0.6                        # part des mots d'une ligne du canevas retrouvés dans le cahier des charges
 TEXTE_MAX, JOURNAL_MAX = 600, 256_000
 MARQUES_ASSISTANT = (f"- {canevas.CITE}", "par l'assistant personnel de")
-# Repris par Method : ce que son `/onboarding-methodology` pose dans le dossier (installation par projet, ou machine)
+# Repris par le Product Builder IA : ce que son `/onboarding-methodology` pose dans le dossier (installation par projet, ou machine)
 MARQUES_METHOD = (".neoclast", "PRD.md", "ROADMAP.md", "CLAUDE.md", "AGENTS.md")
 ADRESSE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")   # comme `passage` : une adresse e-mail ne sort jamais dans le projet
 
@@ -312,14 +312,14 @@ def controle(racine: Path, ident: str) -> list[tuple[bool, str, list[str]]]:
     out.append((not attente, "Aucune proposition n'attend ton oui", attente))
 
     def bloc(nom: str, titre: str, manque: list[str]) -> None:
-        out.append((True, titre, [f"passé : {dict(BLOCS)[nom]} — un trou nommé, Method te le demandera"]) if nom in passes
+        out.append((True, titre, [f"passé : {dict(BLOCS)[nom]} — un trou nommé, le Product Builder IA te le demandera"]) if nom in passes
                    else (not manque, titre, manque))
 
     p = j.get("parcours", [])
     bloc("parcours", "Chaque parcours finit sur un geste", ["aucun parcours écrit"] if not p else
          [f"« {x['qui']} » ne finit nulle part (il finit où, vraiment ?)" for x in p if not x.get("fin")])
     pr = j.get("priorites") or {}
-    bloc("priorites", "Les priorités sont écrites (révisables par Method)", [] if pr.get("indispensable") else ["rien d'indispensable écrit"])
+    bloc("priorites", "Les priorités sont écrites (révisables par le Product Builder IA)", [] if pr.get("indispensable") else ["rien d'indispensable écrit"])
     r = j.get("regles", [])
     bloc("regles", "Chaque règle du métier a son pourquoi", ["aucune règle écrite"] if not r else
          [f"sans pourquoi : {x['regle'][:80]}" for x in r if not x.get("pourquoi")])
@@ -416,7 +416,7 @@ def texte(racine: Path, ident: str, aujourd: date) -> str:
                      + (f", pour {x['quoi']}" if x.get("quoi") else "") + f" : {chemin_}.")
     else:
         o.append(f"- {TROU} (qui ouvre le produit, par où il arrive, pour faire quoi, où il finit)")
-    o += ["", "## F. Les fonctionnalités priorisées (MoSCoW) — priorités du brainstorm, révisables par Method"]
+    o += ["", "## F. Les fonctionnalités priorisées (MoSCoW) — priorités du brainstorm, révisables par le Product Builder IA"]
     for cle, fr, en in COLONNES:
         o += [f"**{fr} ({en})**", *_puces(pr.get(cle, []) if "priorites" not in passes else []), ""]
     o += ["## G. Les règles du métier"]
@@ -429,7 +429,7 @@ def texte(racine: Path, ident: str, aujourd: date) -> str:
     o += ["## J. Hypothèses à vérifier, décisions à prendre", "**Hypothèses à vérifier**", *_puces(tri("hypothese"), "aucune pour l'instant"),
           "", "**Décisions à prendre**", *_puces(tri("decision"), "aucune pour l'instant"), ""]
     o += ["## K. Faits déjà mesurés (gardés tels quels, jamais demandés)",
-          *(j.get("faits") or ["- aucun : le parcours ne demande rien de technique, Method le mesurera"]), ""]
+          *(j.get("faits") or ["- aucun : le parcours ne demande rien de technique, le Product Builder IA le mesurera"]), ""]
     o += ["## L. Ce que ça coûte", *_puces(case("coute")), ""]
     o += ["## Son modèle, case par case (son canevas)"]
     o += [f"- {fr} ({en}) : " + " · ".join(case(k)) for k, fr, en, *_ in canevas.CASES if case(k)]
@@ -465,8 +465,8 @@ def ecrire(racine: Path, ident: str, aujourd: date, plan: bool) -> tuple[Path, s
         ancien = cible.read_text(encoding="utf-8")
         repris = [m for m in MARQUES_METHOD if (d / m).exists()]
         if repris:
-            raise Refus(f"{cible} : Method l'a déjà repris ({', '.join(repris)}) — une décision nouvelle passe désormais par "
-                        "Method, le canevas d'abord")
+            raise Refus(f"{cible} : le Product Builder IA l'a déjà repris ({', '.join(repris)}) — une décision nouvelle passe désormais par "
+                        "le Product Builder IA, le canevas d'abord")
         if not any(m in ancien for m in MARQUES_ASSISTANT):
             raise Refus(f"{cible} n'a pas été écrit par l'assistant : il n'est jamais remplacé (choisir un autre dossier)")
         archive = f"_archive/CDC-{aujourd.isoformat()}.md"
@@ -539,15 +539,15 @@ def page(racine: Path, ident: str, aujourd: date, lien: bool = False) -> Path:
                                             f'<span>{h(t)}' + "".join(f"<small>{h(d)}</small>" for d in det) + "</span></li>" for ok, t, det in res) + "</ul>"
     corps = "".join([
         sec("parcours", "Les parcours", parc or vide(), "Qui ouvre le produit, par où il arrive, pour faire quoi — et où il finit : un geste, jamais une page vue."),
-        sec("priorites", "Les priorités — révisables par Method", mosc if pr else vide(), "Ce que Method construit d'abord. Un processus (ta relecture, ton envoi) va dans les règles, pas ici."),
+        sec("priorites", "Les priorités — révisables par le Product Builder IA", mosc if pr else vide(), "Ce que le Product Builder IA construit d'abord. Un processus (ta relecture, ton envoi) va dans les règles, pas ici."),
         sec("regles", "Les règles du métier", reg if j.get("regles") else vide(), "Ce qui est évident pour toi et qu'un débutant ferait de travers — chacune avec son pourquoi."),
         sec("plus_tard", "À creuser plus tard, trié", tard, "Trié ligne par ligne sur ton canevas : ce qui attend une autre version, ce qu'il faut vérifier, ce qu'il te reste à décider."),
         sec("remplace", "Ce que ça remplace", rem, "Comment tu (ou eux) faites aujourd'hui, et ce que le produit change."),
         sec("effet", "L'effet mesuré", eff, "Ce que le produit doit permettre de compter, et d'où tu pars. Rien de technique."),
-        sec("controle", "Le contrôle de fin", ctl, "Ce qui manque, nommé. « Prêt pour Method » seulement quand tout est ✓, alignement compris."),
+        sec("controle", "Le contrôle de fin", ctl, "Ce qui manque, nommé. « Prêt pour le Product Builder IA » seulement quand tout est ✓, alignement compris."),
     ])
     css = (ROOT / "templates/cahier/page.css").read_text(encoding="utf-8")
-    pret = ('<div class="etat ok">Prêt pour Method</div><small>canevas et cahier des charges alignés</small>' if not ko else
+    pret = ('<div class="etat ok">Prêt pour le Product Builder IA</div><small>canevas et cahier des charges alignés</small>' if not ko else
             f'<div class="etat">Pas encore : {len(ko)} point(s)</div><small>le contrôle de fin les nomme, en bas</small>')
     doc = (f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
            + ("" if lien else "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">")
@@ -573,7 +573,7 @@ def page(racine: Path, ident: str, aujourd: date, lien: bool = False) -> Path:
 # ── la ligne de commande ───────────────────────────────────────────────────────────────────────────────────────────
 def rapport(res: list) -> str:
     ko = [x for x in res if not x[0]]
-    out = ["CONTRÔLE DE FIN : " + ("✅ prêt pour Method" if not ko else f"❌ pas encore, {len(ko)} point(s)")]
+    out = ["CONTRÔLE DE FIN : " + ("✅ prêt pour le Product Builder IA" if not ko else f"❌ pas encore, {len(ko)} point(s)")]
     for ok, t, det in res:
         out.append(f"  {'✓' if ok else '✗'} {t}")
         out += [f"      · {d}" for d in det]
@@ -630,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
                   + "\n↔ L'ALIGNEMENT, joué d'office (sans qu'on te le demande) :\n" + rapport(res)
                   + ("" if all(x[0] for x in res) else
                      "\n→ montre l'écart avant → après, applique sur son oui (le canevas d'abord, puis `cahier ecrire` de nouveau) ; "
-                     "jamais « prêt pour Method » avant"))
+                     "jamais « prêt pour le Product Builder IA » avant"))
         elif a.action == "relais":
             import cahier_relais
             r = cahier_relais.relais(racine, a.ident)

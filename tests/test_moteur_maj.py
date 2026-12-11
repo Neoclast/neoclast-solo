@@ -328,7 +328,7 @@ class ProchaineMarche(Base):
 
     def test_le_texte_guide_vers_github_puis_method(self):
         t = moteur_maj.PROCHAINE_MARCHE
-        for mot in ("GitHub", "Method", "contact@neoclast.com"):
+        for mot in ("GitHub", "Product Builder IA", "contact@neoclast.com"):
             self.assertIn(mot, t)
         self.assertNotIn("lien", t, "solo est public : plus aucun lien à recevoir de NeoClast pour se mettre à jour")
 

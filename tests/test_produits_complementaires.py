@@ -72,7 +72,7 @@ class Reconnaitre(Instance):
         self.assertEqual([x["produit"] for x in e["produits"]], ["method"])
         code, sortie = self.cli(modules, "--pour", "je veux me mettre à coder")
         self.assertEqual(code, 0)
-        for repere in ("💎 un autre produit NeoClast y répond : NeoClast Method", "ton assistant garde tout ce qui est autour",
+        for repere in ("💎 un autre produit NeoClast y répond : NeoClast Product Builder IA", "ton assistant garde tout ce qui est autour",
                        "BUILD", "LEARN", "LEAD", "https://neoclast.com/produits/"):
             self.assertIn(repere, sortie, repere)
         self.assertNotIn("la faire avec les modules actifs", sortie)
@@ -298,7 +298,7 @@ class Alignes(Passage):
 
 class Methode(unittest.TestCase):
     def test_le_skill_porte_le_rituel(self):
-        for repere in ("Un autre produit NeoClast y répond", "As-tu déjà NeoClast Method ?", "ne me le repropose plus",
+        for repere in ("Un autre produit NeoClast y répond", "As-tu déjà NeoClast Product Builder IA ?", "ne me le repropose plus",
                        "modules taire method", "passage preparer --vers", "Le pas-à-pas, trois étapes",
                        "`/onboarding-methodology`", "Il reste libre", "Seulement s'il veut vraiment le **construire**",
                        "Cadrer avant de passer", "« je passe »", "parcours", "Must", "Won't", "règles du métier",

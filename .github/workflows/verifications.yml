@@ -51,7 +51,7 @@ jobs:
             if ! printf '%s\n' "$existantes" | grep -qxF "$e"; then
               case "$e" in
                 design) gh label create "$e" --color c5def5 --description "Touche le design : l'avis de la référente design se demande (jamais obligatoire)" ;;
-                *) gh label create "$e" --color fbca04 --description "Touche le socle commun : il vient de la méthode, à refaire sur neoclast-method" ;;
+                *) gh label create "$e" --color fbca04 --description "Touche le socle commun : il vient de la méthode, à refaire sur neoclast-product-builder-ia" ;;
               esac
             fi
             gh api -X POST "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$e" >/dev/null

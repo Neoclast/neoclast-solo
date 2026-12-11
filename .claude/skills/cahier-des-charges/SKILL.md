@@ -1,6 +1,6 @@
 ---
 name: cahier-des-charges
-description: "Mener l'utilisateur, depuis le canevas de son produit numérique, jusqu'à un beau cahier des charges prêt pour NeoClast Method : six blocs (les parcours, les priorités, les règles du métier et leur pourquoi, « À creuser plus tard » trié, ce que ça remplace, l'effet mesuré), une question à la fois, ta proposition d'abord, « je passe » toujours possible ; un contrôle de fin qui nomme ce qui manque ; le cahier des charges écrit une seule fois, sur son oui ; puis l'alignement du canevas joué d'office. Dès qu'il veut construire un site, une application ou une plateforme et qu'il a dit oui à Method (skill `modules`, § Cadrer avant de passer), ou qu'il dit « fais-moi le cahier des charges ». N'écrit rien sans son oui."
+description: "Mener l'utilisateur, depuis le canevas de son produit numérique, jusqu'à un beau cahier des charges prêt pour NeoClast Product Builder IA : six blocs (les parcours, les priorités, les règles du métier et leur pourquoi, « À creuser plus tard » trié, ce que ça remplace, l'effet mesuré), une question à la fois, ta proposition d'abord, « je passe » toujours possible ; un contrôle de fin qui nomme ce qui manque ; le cahier des charges écrit une seule fois, sur son oui ; puis l'alignement du canevas joué d'office. Dès qu'il veut construire un site, une application ou une plateforme et qu'il a dit oui au Product Builder IA (skill `modules`, § Cadrer avant de passer), ou qu'il dit « fais-moi le cahier des charges ». N'écrit rien sans son oui."
 ---
 
 # Le cahier des charges, depuis le canevas
@@ -18,7 +18,7 @@ question ; c'est toi qui demandes, une à la fois, dans le cadre du skill `canev
 au-dessus, la question seule entre deux traits, « Pourquoi je te le demande » en une phrase, **ce que tu attends de
 lui** dit en clair, ta proposition d'abord, des lettres pour une liste, `🥾 1️⃣ … · 2️⃣ avec tes mots · 3️⃣ je passe`).
 Jamais de jargon de méthode à l'écran : « indispensable », pas « Must » (le cahier des charges écrit, lui, porte les
-deux, pour Method).
+deux, pour le Product Builder IA).
 
 ## 0. Le canevas d'abord, toujours, et le bon
 - **Pas de canevas → le skill `canevas` d'abord.** Jamais de cahier des charges sans lui.
@@ -65,7 +65,7 @@ puis republiée au même lien après chaque réponse, même après un `/clear` :
    qui · par où il arrive · pour faire quoi · les étapes · **où il finit, sur un geste** (un clic, un envoi, un
    paiement). Un parcours qui finit sur une page vue : « il finit où, vraiment ? ». « Lequel est faux, lequel manque ? »
 2. **Les priorités** (`priorites` : indispensable · important · un plus · pas dans cette version), tirées des parcours
-   et de l'échéance, écrites « priorités du brainstorm, révisables par Method ». **Ce que le produit fait** seulement :
+   et de l'échéance, écrites « priorités du brainstorm, révisables par le Product Builder IA ». **Ce que le produit fait** seulement :
    ce que lui fait (sa relecture, ses envois, sa validation) est un **processus**, il va aux règles du métier, pas
    ici. Une ligne indispensable qui ne sert aucun parcours se signale.
 3. **Les règles du métier** (`regles`), pour lui ouvrir l'esprit : d'abord celles qu'il a déjà dites, chacune avec
@@ -110,7 +110,7 @@ puis republiée au même lien après chaque réponse, même après un `/clear` :
    résultats clés : c'est là, et seulement là, que vivent tes chiffres visés ») ; le mot, ensuite, se dit librement —
    l'utilisateur fondateur le dit à chaque phrase (09/12). Jamais un second endroit où recopier une cible.
 
-Un bloc qu'il passe (« je passe ») : `noter --dit` avec `passes: [<bloc>]`. Il reste un trou nommé, Method le lui
+Un bloc qu'il passe (« je passe ») : `noter --dit` avec `passes: [<bloc>]`. Il reste un trou nommé, le Product Builder IA le lui
 demandera ; ce n'est jamais un verrou.
 
 ## 4. Le contrôle de fin, avant tout « fini »
@@ -128,7 +128,7 @@ de l'actuel cahier des charges qui ne se retrouve pas dans le nouveau — report
 montre-la comme RETIRE ; rien ne se perd en silence. Un nom qu'il garde dans son assistant ne sort jamais dans le
 dossier du projet : déclare-le (`ecarts_voulus`) ; une adresse e-mail est retirée d'office. **Sur son oui** : `cahier ecrire <canevas>`.
 Un cahier des charges que tu avais écrit est archivé (`_archive/`) puis remplacé ; un cahier écrit par quelqu'un
-d'autre, ou déjà repris par Method, n'est jamais touché : la commande refuse, et tu le dis.
+d'autre, ou déjà repris par le Product Builder IA, n'est jamais touché : la commande refuse, et tu le dis.
 
 ## 6. L'alignement, d'office, sans qu'il le demande
 La même commande joue l'alignement dans la foulée (« ↔ L'ALIGNEMENT, joué d'office ») : chaque ligne du canevas face
@@ -139,29 +139,29 @@ l'écriture, dans le même tour :
   nouveau ; un écart voulu (un nom qui ne sort pas de son assistant) se déclare (`ecarts_voulus`), il ne se cache pas ;
 - **relis aussi toi-même** chaque ligne du canevas : le rapprochement du moteur se fait par les mots, il voit un
   manque net mais pas une reprise partielle (mesuré le 08/12) ; dis-le : « j'ai relu ligne à ligne » ;
-- **jamais « prêt pour Method » avant** que le contrôle dise « ✅ prêt pour Method », alignement compris. Tu finis
+- **jamais « prêt pour le Product Builder IA » avant** que le contrôle dise « ✅ prêt pour le Product Builder IA », alignement compris. Tu finis
   en disant les deux : « ton canevas et ton cahier des charges sont alignés ».
 
 ## 7. Le passage de relais : le dossier prêt à ouvrir
 « Je veux vraiment que tu le crées pour que je n'ai plus qu'à l'ouvrir dans VS Code et puis démarrer le onboarding »
 (08/12, C-031 : « on a encore beaucoup de travail ou le dossier est prêt à être créé ? »). Dès que le contrôle dit
-« ✅ prêt pour Method », **tu le proposes toi-même**, en une phrase (« ton dossier est prêt à devenir un projet :
+« ✅ prêt pour le Product Builder IA », **tu le proposes toi-même**, en une phrase (« ton dossier est prêt à devenir un projet :
 je le crée ? »), et sur son oui : `cahier relais <canevas>`. Il fait le dépôt git du dossier (jamais réinitialisé),
 y pose `ENTREE_ONBOARDING.md` — qui renvoie au cahier des charges, au canevas et à l'OKR **sans rien recopier** et
 dit ce qui est déjà tranché —, garde hors de git le raccord à l'assistant, fait le premier commit si git connaît son
 nom, et donne la phrase à coller dans VS Code. Il refuse tant que le contrôle rend ✗, et ne touche jamais un projet
-déjà repris par Method. Si git ne connaît pas son nom sur cette machine, tu le dis simplement : les fichiers sont
+déjà repris par le Product Builder IA. Si git ne connaît pas son nom sur cette machine, tu le dis simplement : les fichiers sont
 prêts, le premier commit attendra.
 
-Ensuite, le passage vers Method reprend au skill `modules` (§ Cadrer avant de passer : la première brique dite, puis
+Ensuite, le passage vers le Product Builder IA reprend au skill `modules` (§ Cadrer avant de passer : la première brique dite, puis
 le pas-à-pas). Après l'écriture, toute décision nouvelle suit le skill `canevas` (§ Un canevas qui a un cahier des
 charges) : le canevas d'abord, puis `cahier noter` et `cahier ecrire`, dans le même tour.
 
 ## Ce que tu ne fais jamais
 - Un cahier des charges sans canevas, ou depuis le canevas de l'offre quand il s'agit du produit.
 - Écrire une proposition comme ses mots ; poser deux questions à la fois ; repartir de zéro quand un cahier existe.
-- Dire « fini » ou « prêt pour Method » quand le contrôle rend ✗, ou avant l'alignement.
+- Dire « fini » ou « prêt pour le Product Builder IA » quand le contrôle rend ✗, ou avant l'alignement.
 - Écrire dans son cahier des charges pendant le parcours, ou sans son oui.
 - Déposer une note à part sans le dire ; écrire une cible ailleurs que dans son OKR (cahier des charges, canevas,
   skill, note) ; reposer un OKR qui existe déjà.
-- Mettre de la technique dans le cahier des charges (le comment, c'est Method) ; deviner un chiffre de départ.
+- Mettre de la technique dans le cahier des charges (le comment, c'est le Product Builder IA) ; deviner un chiffre de départ.

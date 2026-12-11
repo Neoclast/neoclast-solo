@@ -214,11 +214,11 @@ class LeParcours(Base):
         res = {t: (ok, det) for ok, t, det in cahier.controle(self.d, "boutique")}
         ok, det = res["Ce que ça remplace est écrit"]
         self.assertTrue(ok)
-        self.assertIn("Method te le demandera", det[0])
+        self.assertIn("le Product Builder IA te le demandera", det[0])
 
 
 class LEcritureEtLAlignementDOffice(Base):
-    """R19 (impératif) : l'alignement joué d'office ; constat 2 : « prêt pour Method » dit trop tôt, trois fois."""
+    """R19 (impératif) : l'alignement joué d'office ; constat 2 : « prêt pour le Product Builder IA » dit trop tôt, trois fois."""
 
     def test_ecrire_raccorde_et_le_moteur_voit_le_cahier(self):
         self.complet()
@@ -235,14 +235,14 @@ class LEcritureEtLAlignementDOffice(Base):
     def test_pas_pret_pour_method_tant_que_le_canevas_ne_porte_pas_les_decisions(self):
         self.complet()
         out = self.cli("ecrire", "boutique")[1]
-        self.assertNotIn("✅ prêt pour Method", out)
+        self.assertNotIn("✅ prêt pour le Product Builder IA", out)
         self.assertIn("aucun renvoi sur le canevas", out)                       # option B : les règles, un renvoi
         self.assertNotIn("Ce que ça rapporte", out)                             # C-031 : la cible ne se recopie plus
         c = {**CANEVAS, "cases": {**CANEVAS["cases"],
              "fais": CANEVAS["cases"]["fais"] + ["1 règle du métier, dans le cahier des charges (rubrique G)"]}}
         self.assertIn("↔ ce canevas a un cahier des charges", self.poser(c)[1])  # le rappel du moteur joue
         out = self.cli("ecrire", "boutique")[1]
-        self.assertIn("✅ prêt pour Method", out)
+        self.assertIn("✅ prêt pour le Product Builder IA", out)
         self.assertIn("une aide", out)                                          # jamais présenté comme une preuve
 
     def test_une_ligne_du_canevas_absente_du_cahier_est_nommee(self):
@@ -286,7 +286,7 @@ class LEcritureEtLAlignementDOffice(Base):
         (self.projets / "boutique/.neoclast").mkdir()
         code, out = self.cli("ecrire", "boutique")
         self.assertEqual(code, 2)
-        self.assertIn("Method l'a déjà repris", out)
+        self.assertIn("le Product Builder IA l'a déjà repris", out)
 
     def test_les_faits_d_un_cahier_existant_sont_gardes_tels_quels(self):
         self.poser()
@@ -388,7 +388,7 @@ class LesCiblesViventDansLOkr(Base):
 
 class LePassageDeRelais(Base):
     """R27 (C-031) : « je veux vraiment que tu le crées pour que je n'ai plus qu'à l'ouvrir dans VS Code et puis
-    démarrer le onboarding » — le geste, en Python, quand le contrôle dit « prêt pour Method »."""
+    démarrer le onboarding » — le geste, en Python, quand le contrôle dit « prêt pour le Product Builder IA »."""
 
     def setUp(self):
         super().setUp()
@@ -403,7 +403,7 @@ class LePassageDeRelais(Base):
         self.poser({**CANEVAS, "cases": {**CANEVAS["cases"],
                     "fais": CANEVAS["cases"]["fais"] + ["1 règle du métier, dans le cahier des charges (rubrique G)"]}})
         out = self.cli("ecrire", "boutique")[1]
-        self.assertIn("✅ prêt pour Method", out)
+        self.assertIn("✅ prêt pour le Product Builder IA", out)
         return self.projets / "boutique"
 
     def git(self, d, *a):
@@ -415,7 +415,7 @@ class LePassageDeRelais(Base):
         self.cli("ecrire", "boutique")                                         # le renvoi des règles manque encore
         code, out = self.cli("relais", "boutique")
         self.assertEqual(code, 2)
-        self.assertIn("pas encore prêt pour Method", out)
+        self.assertIn("pas encore prêt pour le Product Builder IA", out)
         d = self.projets / "boutique"
         self.assertFalse((d / ".git").exists())
         self.assertFalse((d / "ENTREE_ONBOARDING.md").exists())
@@ -457,7 +457,7 @@ class LePassageDeRelais(Base):
         self.assertEqual((d / "ENTREE_ONBOARDING.md").read_text(encoding="utf-8"), "la mienne\n")
         (d / "ENTREE_ONBOARDING.md").unlink()
         (d / "PRD.md").write_text("# PRD\n", encoding="utf-8")
-        self.assertIn("Method l'a déjà repris", self.cli("relais", "boutique")[1])
+        self.assertIn("le Product Builder IA l'a déjà repris", self.cli("relais", "boutique")[1])
         self.assertFalse((d / ".git").exists())
 
     def test_un_nom_garde_et_une_adresse_ne_sortent_pas(self):
@@ -507,7 +507,7 @@ class LeSkillEtSaPlace(unittest.TestCase):
         for repere in ("📍 bloc N sur 6", "refusée (⛔) arrête tout", "**même s'il est fini**", "Plusieurs réponses à la fois",
                        "dis comment tu la lis", "Une note à part", "Relever l'existant avant de proposer",
                        "fois, dans son OKR**", "mesure par résultat clé**", "jamais la cible ni l'échéance", "est un **processus**", "la priorité qui la rend possible",
-                       "L'alignement, d'office, sans qu'il le demande", "**relis aussi toi-même**", "jamais « prêt pour Method » avant",
+                       "L'alignement, d'office, sans qu'il le demande", "**relis aussi toi-même**", "jamais « prêt pour le Product Builder IA » avant",
                        "Le canevas du produit, pas celui de l'offre", "Un canevas de skill n'est pas un nouveau projet",
                        "Je ne dois pas avoir à te dire maintenant tu alignes les deux"):
             self.assertIn(repere, s, repere)
@@ -580,7 +580,7 @@ class RienNeSortNiNeSePerdEnSilence(Base):
         (self.projets / "boutique/PRD.md").write_text("# PRD\n", encoding="utf-8")
         code, out = self.cli("ecrire", "boutique")
         self.assertEqual(code, 2)
-        self.assertIn("Method l'a déjà repris (PRD.md)", out)
+        self.assertIn("le Product Builder IA l'a déjà repris (PRD.md)", out)
 
     def test_le_lien_de_la_page_se_garde(self):
         self.complet()

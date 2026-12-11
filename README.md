@@ -63,7 +63,7 @@ Ce que fait ce texte :
 marche plus ensuite. Le texte ci-dessus fait le bon téléchargement.
 
 **Et GitHub ?** Pas besoin pour commencer. Plus tard, ton assistant te guidera pour créer un compte (gratuit) :
-il sert à sauvegarder ton assistant et à demander l'accès à NeoClast Method, la méthode pour créer tes applications.
+il sert à sauvegarder ton assistant et à demander l'accès au NeoClast Product Builder IA, l'outil pour créer tes applications.
 
 ## Un problème, une idée
 
@@ -124,8 +124,8 @@ Un moteur cloné se met à jour par `git pull`.
 Un module s'ajoute plus tard par `solo init <instance> --ajouter m1,m2`. Le dossier doit être neuf (ou vide) et hors
 du moteur ; rien n'est envoyé, aucun compte n'est créé.
 
-### Socle commun avec la méthode (neoclast-method)
-La forme d'une fin de réponse (bloc 🥾 Sherpa) et du point de reprise vient de la méthode publiée (neoclast-method). Sa copie
+### Socle commun avec la méthode (neoclast-product-builder-ia)
+La forme d'une fin de réponse (bloc 🥾 Sherpa) et du point de reprise vient de la méthode publiée (neoclast-product-builder-ia). Sa copie
 est **livrée avec le moteur** dans `socle_commun/` : un moteur cloné seul depuis GitHub suffit, sans la méthode.
 - **Pour l'utilisateur** : `solo init` lie l'instance à `socle_commun/`, pose `.claude/neoclast-profil` = `socle` et le
   bloc Stop de la garde Sherpa (`cta-gate.sh`, `contexte-gate.sh`) dans `.claude/settings.json`. Les jetons 🔧 sont

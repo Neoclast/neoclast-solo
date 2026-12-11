@@ -50,7 +50,7 @@ att "un gabarit → « design », seule"                                    "des
 branche socle; echo '# format v2' > "$R/socle_commun/FORMAT.md"; valide
 joue bash "$V" etiquettes --base "$BASE"
 att "un fichier sous socle_commun/ → « socle commun », et il renvoie vers la méthode" "socle commun 1" \
-    "$(cd "$R" && bash "$V" etiquettes --base "$BASE" 2>/dev/null | paste -sd, -) $(grep -c 'refais-la sur neoclast-method' <<<"$SORTIE")"
+    "$(cd "$R" && bash "$V" etiquettes --base "$BASE" 2>/dev/null | paste -sd, -) $(grep -c 'refais-la sur neoclast-product-builder-ia' <<<"$SORTIE")"
 a checkout -q propre
 att "README seul → aucune étiquette (témoin)"                          "" "$(cd "$R" && bash "$V" etiquettes --base "$BASE" 2>/dev/null | paste -sd, -)"
 

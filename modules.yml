@@ -168,12 +168,12 @@ modules:
 # Un module de l'assistant qui répond passe toujours devant.
 produits:
   method:
-    nom: "NeoClast Method"
+    nom: "NeoClast Product Builder IA"
     declencheurs: ["coder", "programmer", "developper une", "developper un", "developper mon", "developper ma",
                    "creer une application", "creer une appli", "creer une app", "une application", "mon application",
                    "application mobile", "application web", "creer un site", "site web", "site internet",
                    "creer une plateforme", "ma plateforme", "produit numerique", "saas", "creer un logiciel", "mon logiciel"]
-    perimetre: "NeoClast Method construit ton projet numérique ; ton assistant garde tout ce qui est autour (experts, administratif, e-mails, prospection, contenus), et les deux travaillent ensemble."
+    perimetre: "NeoClast Product Builder IA construit ton projet numérique ; ton assistant garde tout ce qui est autour (experts, administratif, e-mails, prospection, contenus), et les deux travaillent ensemble."
     apporte:
       - "BUILD : un agent de développement installé dans ton projet, qui le construit étape par étape, de l'idée à la mise en ligne."
       - "LEARN : tu apprends en avançant, chaque étape t'est expliquée avant d'être faite."
