@@ -87,7 +87,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
    - toujours en vrai fichier dans `.claude/skills/<nom>/SKILL.md`, même sous Codex (l'inscription pose son pointeur
      `.agents/skills/<nom>`), jamais dans un dossier lié au moteur ;
    - puis l'inscrire au registre, toi-même :
-     `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --quoi "…" --pourquoi "…"` (un nom pris par le
+     `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --canevas <nom-court> --quoi "…" --pourquoi "…"` (un nom pris par le
      moteur est refusé : en choisir un autre), puis le commiter toi-même (la commande donne la ligne) ; il finit
      par `done <nom>` comme une commande du moteur (un `fin.py` dans son dossier rend la fin vérifiée) ;
    - il est **personnel** : rien ne part. Au plus une ligne, sans insister : « tu veux le proposer aux autres ? » —

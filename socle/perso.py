@@ -18,8 +18,11 @@ Ce que le registre permet ensuite : `doctor` distingue le perso déclaré d'une 
 aux nouveautés du moteur ; le perso a son pointeur sous Codex. Un nom déjà pris par le moteur est refusé : il
 masquerait la commande, le skill ou l'agent du moteur (sous Codex, une commande devient un skill du même nom).
 
-    solo perso                                  la liste, avec l'état de chaque entrée (✅ présent · ❌ absent)
-    solo perso inscrire <chemin> --quoi "…" --pourquoi "…"
+    solo perso                                  la liste, avec l'état de chaque entrée (✅ présent · ❌ absent) ; une
+                                                entrée sans canevas y est signalée une fois (C-039)
+    solo perso inscrire <chemin> [--canevas <nom-court>] --quoi "…" --pourquoi "…"
+                                                sans canevas rattaché : inscrit, et averti (jamais un refus)
+    solo perso canevas <chemin> <nom-court|non> rattache son canevas après coup (« non » : pas de canevas, tu)
     solo perso retirer <chemin>                 retire l'entrée (le fichier, lui, reste)
     solo perso garder <chemin> [<commande:nom>] « je garde le mien » face à ce que la mise à jour a signalé
                                                 (sans clé : face à tout le moteur, pour ce fichier)
@@ -115,26 +118,115 @@ def chemins(racine: Path) -> set[str]:
     return {str(e["chemin"]).rstrip("/") for e in lire(racine)}
 
 
-def canevas_du_skill(racine: Path, nom: str) -> bool:
-    """Un canevas posé qui porte `skill: <nom>` (le canevas du skill lui-même)."""
+def canevas_du_skill(racine: Path, nom: str) -> str | None:
+    """Le nom court d'un canevas posé qui porte `skill: <nom>` (le canevas du skill lui-même), sinon None."""
     import yaml
-    for f in (racine / "00-boussole/canevas").glob("*.yml") if (racine / "00-boussole/canevas").is_dir() else []:
+    for f in sorted((racine / "00-boussole/canevas").glob("*.yml")) if (racine / "00-boussole/canevas").is_dir() else []:
         try:
             if (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("skill") == nom:
-                return True
+                return f.stem
         except Exception:
             continue
-    return False
+    return None
+
+
+# --- Le canevas d'abord (C-039, GO du 11/12/2026) ------------------------------------------------------------------
+# « que la méthode de solo puisse toujours prendre en compte de créer un canvas lorsqu'on crée une commande ou un
+# skills » : tout outil de la zone personnelle a son canevas, rattaché dans son entrée (`canevas: <nom-court>`).
+# Sans lui, l'inscription se fait et le dit (jamais un refus : plus réversible) ; un ancien sans canevas est signalé
+# UNE fois (`canevas_propose: <date>`), et `canevas: non` dit « pas de canevas pour celui-ci » pour toujours.
+SANS = "non"
+PROPOSE = "canevas_propose"
+NOM_COURT = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+
+
+def verifier_canevas(racine: Path, nom_court: str) -> str:
+    """Le nom court d'un canevas POSÉ dans l'instance ; Refus sinon (rien n'est écrit)."""
+    sys.path.insert(0, str(MOTEUR / "socle"))
+    import canevas
+    n = (nom_court or "").strip()
+    if n == SANS:
+        raise Refus(f"« {SANS} » n'est pas un canevas : pour dire « pas de canevas pour celui-ci », "
+                    f"`perso canevas <chemin> {SANS}` après l'inscription")
+    if not NOM_COURT.fullmatch(n) or n == "exemple":
+        raise Refus(f"--canevas {nom_court!r} : le nom court d'un canevas posé (minuscules, chiffres, tirets)")
+    dossier = racine / canevas.DOSSIER
+    if not (dossier / f"{n}.yml").is_file():
+        poses = ", ".join(sorted(f.stem for f in dossier.glob("*.yml"))) if dossier.is_dir() else ""
+        raise Refus(f"aucun canevas « {n} » dans {canevas.DOSSIER}/ (posés : {poses or 'aucun'}) : construis-le d'abord "
+                    "(skill `canevas`, puis `canevas poser`), rien n'est inscrit")
+    return n
+
+
+def canevas_de(racine: Path, e: dict) -> str | None:
+    """Le canevas d'une entrée : son champ `canevas` (ou `non`), sinon un canevas posé qui la nomme (`skill: <nom>`)."""
+    if str(e.get("canevas") or "").strip():
+        return str(e["canevas"]).strip()
+    try:
+        return canevas_du_skill(racine, forme(str(e["chemin"]))[1])
+    except Refus:
+        return None
+
+
+def sans_canevas(racine: Path, e: dict, cli: str = "", detache: bool = False) -> str:
+    """La ligne dite à l'inscription d'une entrée qui n'a pas de canevas ; vide si elle en a un (ou `non`)."""
+    if canevas_de(racine, e):
+        return ""
+    c = str(e["chemin"]).rstrip("/")
+    geste = f"`{cli + ' ' if cli else ''}perso canevas {c} <nom-court>`"
+    if detache:                                     # une copie du moteur, pas une création : une information
+        return (f"ℹ️ aucun canevas rattaché à {c} : c'est une copie du moteur, pas une création ; si tu la fais "
+                f"évoluer, son canevas d'abord (skill `canevas`), puis {geste}")
+    return (f"⚠️ aucun canevas rattaché à {c} : on le fait ? (skill `canevas` : ses cases en un seul écran, "
+            f"avec `skill: {forme(c)[1]}`), puis {geste}")
+
+
+def rattacher(racine: Path, chemin: str, nom_court: str) -> dict:
+    """`perso canevas <chemin> <nom-court | non>` : rattache après coup (ou dit « pas de canevas »). Refus sans écrire."""
+    c = chemin.strip().rstrip("/")
+    n = SANS if (nom_court or "").strip() == SANS else verifier_canevas(racine, nom_court)
+    entrees = lire(racine)
+    for e in entrees:
+        if str(e["chemin"]).rstrip("/") == c:
+            e["canevas"] = n
+            e.pop(PROPOSE, None)
+            ecrire(racine, entrees)
+            return e
+    raise Refus(f"{c} n'est pas inscrit : `perso inscrire {c} --canevas <nom-court> --quoi \"…\" --pourquoi \"…\"`")
+
+
+def rattrapage(racine: Path, jour: date | None = None, marquer: bool = True, cli: str = "") -> str:
+    """Les entrées sans canevas, une ligne chacune, dites UNE fois : la marque `canevas_propose` est posée quand la
+    ligne a été montrée (`marquer`), et une entrée marquée, rattachée ou dite `non` ne revient plus. Vide sinon.
+    Sans bloquer l'usage : rien n'est retiré. Un fichier absent n'est pas signalé (ni marqué)."""
+    entrees = lire(racine)
+    a_dire = [e for e in entrees if not e.get(PROPOSE) and not canevas_de(racine, e)
+              and (racine / str(e["chemin"]).rstrip("/")).exists()]
+    if not a_dire:
+        return ""
+    p = f"{cli} " if cli else ""
+    lignes = [f"🧩 {str(e['chemin']).rstrip('/')} n'a pas de canevas : on le fait ? (skill `canevas`, puis "
+              f"`{p}perso canevas {str(e['chemin']).rstrip('/')} <nom-court>` ; pas besoin : "
+              f"`{p}perso canevas {str(e['chemin']).rstrip('/')} {SANS}`)" for e in a_dire]
+    if marquer:
+        for e in a_dire:
+            e[PROPOSE] = (jour or date.today()).isoformat()
+        ecrire(racine, entrees)
+    return "\n".join(lignes) + "\n"
 
 
 def inscrire(racine: Path, chemin: str, quoi: str, pourquoi: str, jour: date | None = None,
-             moteur: Path = MOTEUR) -> dict:
+             moteur: Path = MOTEUR, canevas: str | None = None) -> dict:
     """Inscrit (ou met à jour) une entrée. Refus sans rien écrire si le chemin n'est pas de la zone personnelle, s'il
-    n'existe pas en vrai fichier dans l'instance, si le moteur porte déjà ce nom, ou si quoi/pourquoi manquent."""
+    n'existe pas en vrai fichier dans l'instance, si le moteur porte déjà ce nom, si quoi/pourquoi manquent, ou si
+    `canevas` ne nomme pas un canevas posé. Sans `canevas`, l'inscription se fait (la CLI le dit) ; réinscrire une
+    entrée garde son `canevas`."""
     c = chemin.strip().rstrip("/")
     t, nom = forme(c)
     if not quoi.strip() or not pourquoi.strip():
         raise Refus("dis en une phrase ce que ça fait (--quoi) et pourquoi solo ne le porte pas (--pourquoi)")
+    if canevas is not None:
+        canevas = verifier_canevas(racine, canevas)
     cible = racine / c
     for parent in (racine / ".claude", cible.parent):
         if parent.is_symlink():
@@ -153,10 +245,13 @@ def inscrire(racine: Path, chemin: str, quoi: str, pourquoi: str, jour: date | N
     for e in entrees:
         if str(e["chemin"]).rstrip("/") == c:
             e.update(quoi=quoi.strip(), pourquoi=pourquoi.strip())
+            if canevas:
+                e["canevas"] = canevas
+                e.pop(PROPOSE, None)
             ecrire(racine, entrees)
             return e
     e = {"chemin": c, "type": t, "quoi": quoi.strip(), "pourquoi": pourquoi.strip(),
-         "depuis": (jour or date.today()).isoformat()}
+         "depuis": (jour or date.today()).isoformat()} | ({"canevas": canevas} if canevas else {})
     entrees.append(e)
     ecrire(racine, entrees)
     return e
@@ -477,6 +572,10 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("chemin")
     i.add_argument("--quoi", required=True)
     i.add_argument("--pourquoi", required=True)
+    i.add_argument("--canevas", help="le nom court de son canevas posé (00-boussole/canevas/<nom-court>.yml)")
+    cv = sous.add_parser("canevas")
+    cv.add_argument("chemin")
+    cv.add_argument("nom_court", help=f"le nom court d'un canevas posé, ou « {SANS} » : pas de canevas pour celui-ci")
     r = sous.add_parser("retirer")
     r.add_argument("chemin")
     g = sous.add_parser("garder")
@@ -505,9 +604,18 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
             import suivi
             print(suivi.ligne(racine, e, REGISTRE))
+            if (info := sans_canevas(racine, e, detache=True)):
+                print(info)
+            return 0
+        if x.action == "canevas":
+            e = rattacher(racine, x.chemin, x.nom_court)
+            print(f"✅ {e['chemin']} : pas de canevas pour celui-ci, c'est noté ; plus rien ne le redira" if e["canevas"] == SANS
+                  else f"✅ {e['chemin']} rattaché au canevas « {e['canevas']} » dans {REGISTRE}")
+            import suivi
+            print(suivi.ligne(racine, e, REGISTRE))
             return 0
         if x.action == "inscrire":
-            e = inscrire(racine, x.chemin, x.quoi, x.pourquoi)
+            e = inscrire(racine, x.chemin, x.quoi, x.pourquoi, canevas=x.canevas)
             print(f"✅ {e['chemin']} inscrit ({e['type']}) dans {REGISTRE} : la mise à jour du moteur n'y touchera pas")
             for g in miroir_poser(racine, e):
                 print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
@@ -517,11 +625,11 @@ def main(argv: list[str] | None = None) -> int:
             print(suivi.ligne(racine, e, REGISTRE))
             nom = Path(e["chemin"]).stem
             print(f"→ fin : `done {nom}` — vérifiée si le dossier porte un fin.py, sinon `done {nom} --resultat \"…\"`.")
-            if e["type"] == "skill" and not canevas_du_skill(racine, nom):
-                # 07/12 (GO du fondateur, « le canevas d'abord, sur un seul écran pour un skill simple ») : un skill sans son
-                # canevas se dit ici, au moment où il naît — rappel, jamais un refus (un ancien skill s'inscrit encore).
-                print(f"🧩 ce skill n'a pas encore son canevas : propose ses neuf cases en un seul écran (skill `canevas`), "
-                      f"avec `skill: {nom}`, puis `canevas poser` — tout skill a le sien")
+            if (avert := sans_canevas(racine, e)):
+                # 07/12 (GO du fondateur, « le canevas d'abord, sur un seul écran pour un skill simple »), élargi le 11/12 à
+                # tout outil (C-039) : un outil sans son canevas se dit ici, au moment où il naît — un avertissement,
+                # jamais un refus (un ancien outil s'inscrit encore) ; `--canevas` ou `perso canevas` le rattache.
+                print(avert)
             if e["type"] == "skill":                  # l'auto-formation d'office, au moment où il rencontre la notion (04/12)
                 import formation_fiche
                 if (ligne := formation_fiche.invite_notion(racine, "le skill")):
@@ -543,7 +651,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Zone personnelle ({REGISTRE}) :")
         for e in entrees:
             etat = "✅" if (racine / str(e["chemin"])).exists() else "❌ absent"
-            print(f"  {etat} {e['chemin']} ({e.get('type', '?')}, depuis {e.get('depuis', '?')}) — {e.get('quoi', '')}")
+            cv = canevas_de(racine, e)
+            lie = "" if not cv else (" · pas de canevas" if cv == SANS else f" · canevas « {cv} »")
+            print(f"  {etat} {e['chemin']} ({e.get('type', '?')}, depuis {e.get('depuis', '?')}) — {e.get('quoi', '')}{lie}")
+        if (r := rattrapage(racine)):                 # C-039 : les entrées sans canevas, dites une fois (la marque s'écrit)
+            import suivi
+            print(r + suivi.ligne(racine, {"chemin": REGISTRE}, REGISTRE))
         return 0
     except Refus as e:
         print(f"⛔ {e}", file=sys.stderr)

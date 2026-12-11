@@ -21,6 +21,13 @@ CLAUDE.md:
       `python3 scripts/{cli}.py perso inscrire <chemin> --quoi "…" --pourquoi "…"`. Jamais dans un fichier lié au moteur ;
       un nom déjà pris par le moteur est refusé. C'est **personnel** : rien ne part. Au plus une ligne, sans insister
       (« tu veux le proposer aux autres ? ») ; `/contribute` seulement sur son oui, texte montré avant tout envoi.
+  - |-
+    - **Ce qui est à {prenom}** (zone personnelle) : solo arrive par la mise à jour, sans geste. Quand {prenom} demande
+      quelque chose que solo ne porte pas encore et qui lui est propre, tu l'écris en vrai fichier à l'endroit natif
+      (`.claude/skills/<nom>/SKILL.md`, `.claude/commands/<nom>.md`, `.claude/agents/<nom>.md`), puis tu l'inscris :
+      `python3 scripts/{cli}.py perso inscrire <chemin> --quoi "…" --pourquoi "…"`, puis tu le commites (la commande donne la ligne) ; sa fin : `done <nom>`. Jamais dans un fichier lié au moteur ;
+      un nom déjà pris par le moteur est refusé. C'est **personnel** : rien ne part. Au plus une ligne, sans insister
+      (« tu veux le proposer aux autres ? ») ; `/contribute` seulement sur son oui, texte montré avant tout envoi.
   L'ordinateur de {prenom}:
   - |-
     - **L'ordinateur de {prenom}** (rangement) : tu veilles à son bureau, ses dossiers, sa place libre. Avant de proposer
@@ -179,6 +186,13 @@ AGENTS.md:
       quelque chose que solo ne porte pas encore et qui lui est propre, tu l'écris en vrai fichier à l'endroit natif
       (`.claude/skills/<nom>/SKILL.md`, `.claude/commands/<nom>.md`, `.claude/agents/<nom>.md`), puis tu l'inscris :
       `python3 scripts/{cli}.py perso inscrire <chemin> --quoi "…" --pourquoi "…"`. Jamais dans un fichier lié au moteur ;
+      un nom déjà pris par le moteur est refusé. C'est **personnel** : rien ne part. Au plus une ligne, sans insister
+      (« tu veux le proposer aux autres ? ») ; `$contribute` seulement sur son oui, texte montré avant tout envoi.
+  - |-
+    - **Ce qui est à {prenom}** (zone personnelle) : solo arrive par la mise à jour, sans geste. Quand {prenom} demande
+      quelque chose que solo ne porte pas encore et qui lui est propre, tu l'écris en vrai fichier à l'endroit natif
+      (`.claude/skills/<nom>/SKILL.md`, `.claude/commands/<nom>.md`, `.claude/agents/<nom>.md`), puis tu l'inscris :
+      `python3 scripts/{cli}.py perso inscrire <chemin> --quoi "…" --pourquoi "…"`, puis tu le commites (la commande donne la ligne) ; sa fin : `done <nom>`. Jamais dans un fichier lié au moteur ;
       un nom déjà pris par le moteur est refusé. C'est **personnel** : rien ne part. Au plus une ligne, sans insister
       (« tu veux le proposer aux autres ? ») ; `$contribute` seulement sur son oui, texte montré avant tout envoi.
   L'ordinateur de {prenom}:

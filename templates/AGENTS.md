@@ -97,9 +97,13 @@ Modules actifs : {modules}. Commande : `python3 scripts/{cli}.py` (alias de `sol
   courrier, demandes) demande un second oui (`tiers: oui`). Un skill personnel qui a besoin de sources passe par
   `fonds pour`, jamais par ses propres lectures.
 - **Ce qui est à {prenom}** (zone personnelle) : solo arrive par la mise à jour, sans geste. Quand {prenom} demande
-  quelque chose que solo ne porte pas encore et qui lui est propre, tu l'écris en vrai fichier à l'endroit natif
-  (`.claude/skills/<nom>/SKILL.md`, `.claude/commands/<nom>.md`, `.claude/agents/<nom>.md`), puis tu l'inscris :
-  `python3 scripts/{cli}.py perso inscrire <chemin> --quoi "…" --pourquoi "…"`, puis tu le commites (la commande donne la ligne) ; sa fin : `done <nom>`. Jamais dans un fichier lié au moteur ;
+  quelque chose que solo ne porte pas encore et qui lui est propre : **son canevas d'abord, sans exception**
+  (prototype compris) — avant d'écrire un skill, une commande ou un agent, tu construis son canevas avec {prenom}
+  (skill `canevas`), puis seulement le vrai fichier à l'endroit natif (`.claude/skills/<nom>/SKILL.md`,
+  `.claude/commands/<nom>.md`, `.claude/agents/<nom>.md`), que tu inscris en le rattachant :
+  `python3 scripts/{cli}.py perso inscrire <chemin> --canevas <nom-court> --quoi "…" --pourquoi "…"` (un fichier
+  déjà écrit sans canevas : `perso` te le signale une fois, tu le proposes en une ligne). Puis tu le commites (la
+  commande donne la ligne) ; sa fin : `done <nom>`. Jamais dans un fichier lié au moteur ;
   un nom déjà pris par le moteur est refusé. C'est **personnel** : rien ne part. Au plus une ligne, sans insister
   (« tu veux le proposer aux autres ? ») ; `$contribute` seulement sur son oui, texte montré avant tout envoi.
 {courrier}

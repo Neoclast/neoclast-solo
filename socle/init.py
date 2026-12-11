@@ -703,16 +703,16 @@ def appliquer(ops: list[tuple], cible: Path) -> None:
             os.environ["SOLO_DONNEES"] = avant
 
 
-def rapport_perso(cible: Path) -> str:
+def rapport_perso(cible: Path, marquer: bool | None = None) -> str:
     """Le scan de la mise à jour (T6, 25/11/2026) : le perso de l'instance comparé aux commandes, skills et déclencheurs
-    du moteur — lecture seule, muet s'il n'y a rien. Un registre illisible le dit sans bloquer la mise à jour."""
+    du moteur ; avec `marquer` (la mise à jour), ses entrées sans canevas, dites une fois (C-039). Muet s'il n'y a rien."""
     import perso  # PyYAML est déjà là (init en dépend)
     cible = cible.expanduser().resolve()
     inst = yaml.safe_load((cible / "config/instance.yml").read_text(encoding="utf-8")) or {}
     actifs = [m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip()]
     cli = f"python3 scripts/{inst['cli']}.py" if inst.get("cli") else "solo"
     try:
-        return perso.rapport(cible, actifs, cli)
+        return perso.rapport(cible, actifs, cli) + ("" if marquer is None else perso.rattrapage(cible, None, marquer, cli))
     except perso.Refus as e:
         return f"⚠️ perso : {e} — le scan du perso n'a pas joué\n"
 
@@ -752,7 +752,7 @@ def main(argv: list[str] | None = None) -> int:
             appliquer_ajout(ops, x.cible)
             print(f"✅ réglages du socle posés ({len(ops)} opération(s)) ; ensuite : `doctor`, puis une nouvelle session "
                   "(la garde Stop est lue au démarrage)")
-        print(rapport_perso(x.cible), end="")
+        print(rapport_perso(x.cible, not x.plan), end="")
         return 0
     if x.ajouter:
         if not x.cible:

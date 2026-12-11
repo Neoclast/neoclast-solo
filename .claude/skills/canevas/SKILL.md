@@ -1,6 +1,6 @@
 ---
 name: canevas
-description: "La méthode de l'assistant pour construire un savoir-faire : une proposition de valeur montrée en canevas (Business Model Canvas), ses trous comblés par des questions courtes ou des propositions, son objectif, puis le skill écrit fini à 90 %. Au premier lancement (l'accueil du premier matin dit « AVANT TON PREMIER MATIN », y compris quand on y arrive par le premier message « 🌱 PREMIER CONTACT »), et chaque fois qu'une nouvelle proposition de valeur arrive (« je lance mes stages », « je veux vendre mes ateliers »). N'écrit rien sans le oui de l'utilisateur. Aussi dès qu'une décision s'ajoute à un canevas ou au cahier des charges (CDC.md) qui en est né : les deux se modifient dans le même tour."
+description: "La méthode de l'assistant pour construire un savoir-faire : une proposition de valeur montrée en canevas (Business Model Canvas), ses trous comblés par des questions courtes ou des propositions, son objectif, puis le skill écrit fini à 90 %. Au premier lancement (l'accueil du premier matin dit « AVANT TON PREMIER MATIN », y compris quand on y arrive par le premier message « 🌱 PREMIER CONTACT »), et chaque fois qu'une nouvelle proposition de valeur arrive (« je lance mes stages », « je veux vendre mes ateliers »). Aussi avant tout skill, commande ou agent à écrire, prototype compris (« crée-moi un skill / une commande / un agent pour X », « je voudrais que l'assistant sache faire X ») : son canevas d'abord. N'écrit rien sans le oui de l'utilisateur. Aussi dès qu'une décision s'ajoute à un canevas ou au cahier des charges (CDC.md) qui en est né : les deux se modifient dans le même tour."
 ---
 
 # Le canevas : la méthode reste, le métier change
@@ -183,7 +183,7 @@ Mécanique, dans l'instance :
 - `.claude/skills/<nom>/SKILL.md`, un nom que le moteur ne porte pas, **proposé en plusieurs** (trois noms courts, en lettres ; il choisit ou corrige, et sa façon de nommer te guide pour les suivants) ; il **se sert d'abord de ce qui existe**
   (boussole, échéances, `/objectif`, fonds, messages, routines) et n'ajoute que ce qui lui est propre ;
 - son dossier de travail, avec un numéro libre (lire les dossiers présents d'abord) ;
-- `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --quoi "…" --pourquoi "…"`, puis le commit (la
+- `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --canevas <nom-court> --quoi "…" --pourquoi "…"`, puis le commit (la
   commande donne la ligne) ; une ligne 📖 dans sa sortie se suit dans la même réponse (la notion « le skill ») ;
 - le rattacher à son projet (`boussole --issues`, `skills:`) : il sera proposé d'office au matin ;
 - une règle de prudence dès qu'il touche des tiers (des enfants, des clients : des rôles, jamais des noms, sauf
@@ -216,6 +216,20 @@ changerait (avant → après, en mots simples), modifie sur son oui, et date la 
 3. Après ses réponses, son rythme d'apprentissage (la ligne 🕰️), une seule question.
 4. « Une seule chose d'abord : on commence par <sa priorité n° 1> ; le reste viendra au fil. »
 5. Le premier matin (`/routine-matin`), qui part de ce skill.
+
+## Un outil, pas une offre : le canevas d'abord, sans exception
+
+L'utilisateur fondateur, le 10/12/2026, après une commande personnelle écrite sans canevas : « que la méthode de solo
+puisse toujours prendre en compte de créer un canvas lorsqu'on crée une commande ou un skills ». Une demande d'outil
+(« crée-moi une commande pour X », « je voudrais que l'assistant sache faire X ») passe par son canevas **avant** le
+fichier, prototype compris. Les mêmes neuf cases, lues pour un outil, proposées **en un seul écran** (un oui suffit
+pour un outil simple) : à qui il sert (« Pour qui ») · ce qu'il produit (« Ce que j'apporte ») · ce qui le déclenche
+(« Par où » : une phrase, un moment, une commande) · ce qu'il lit (« Ce sur quoi je m'appuie ») · ses étapes, et ce
+qu'il ne fait jamais en ligne « Jamais : … » (« Ce que je fais ») ; les autres cases se remplissent ou se disent
+`sans_objet`. Le canevas porte `skill: <nom>` et le `projet` qu'il sert ; `canevas poser`, puis seulement le fichier,
+puis `perso inscrire <chemin> --canevas <nom-court>`. Sans l'option, l'inscription se fait et le dit (⚠️) ; un outil
+déjà écrit sans canevas, `perso` le signale une fois : tu le proposes en une ligne, `perso canevas <chemin>
+<nom-court>` le rattache, `perso canevas <chemin> non` le tait pour toujours.
 
 ## Un canevas qui a un cahier des charges : les deux restent alignés
 Un canevas dont un cahier des charges est né (skill `cahier-des-charges`) lui est lié : le cahier des

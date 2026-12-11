@@ -537,13 +537,13 @@ class LeCanevasDuSkill(Base):
     def test_sans_canevas_le_rappel(self):
         code, out = self.inscrire()
         self.assertEqual(code, 0)
-        self.assertIn("🧩 ce skill n'a pas encore son canevas", out)
+        self.assertIn("⚠️ aucun canevas rattaché à .claude/skills/recettes : on le fait ?", out)   # C-039 : tout outil
 
     def test_temoin_avec_son_canevas_rien(self):
         self.poser({**CANEVAS, "skill": "recettes"}, ident="recettes")
         code, out = self.inscrire()
         self.assertEqual(code, 0)
-        self.assertNotIn("🧩", out)
+        self.assertNotIn("aucun canevas rattaché", out)
 
 
 class RienNeSortNiNeSePerdEnSilence(Base):
