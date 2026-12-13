@@ -178,7 +178,7 @@ produits:
       - "BUILD : un agent de développement installé dans ton projet, qui le construit étape par étape, de l'idée à la mise en ligne."
       - "LEARN : tu apprends en avançant, chaque étape t'est expliquée avant d'être faite."
       - "LEAD : c'est toi qui décides ; aucune priorité n'est oubliée, rien ne part en ligne sans toi."
-    page: "https://neoclast.com/produits/neoclast-method"
+    page: "https://neoclast.com/produits/neoclast-product-builder-ia"
 # Ce qui sert au moteur, jamais copié dans une instance (on installe depuis le moteur).
 moteur:
   commandes: [installer]

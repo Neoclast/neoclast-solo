@@ -33,5 +33,8 @@ vertes, l'auteur fusionne lui-même, par « Create a merge commit ». Aucune app
 
 ## L'essai
 
-<!-- La même tâche jouée sur la version publiée, puis sur ta branche installée dans un assistant d'essai :
-     python3 scripts/solo.py maj-moteur <archive de ta branche>   (voir CONTRIBUTING.md, « Essayer ta branche ») -->
+<!-- La même tâche jouée sur `main`, puis sur ta branche : l'assistant d'essai lit ses commandes dans ton clone et suit
+     sa branche (le skill « essai » de l'atelier le fait pour toi ; voir CONTRIBUTING.md, étape 2) -->
+
+- **Commit essayé** : <!-- l'identifiant court du commit joué sur ta branche : la tête de la branche fusionnée, sinon rejouer l'essai -->
+- **Résultats joints** : <!-- le RESULTATS.md de l'essai (skill « essai », ATELIER.md § 11, dans neoclast-atelier), collé ici ou en commentaire -->

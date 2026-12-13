@@ -98,6 +98,9 @@ revue de l'action.
    `commercial` · `status` `en_attente` · `owner` = le prénom de `config/instance.yml` en minuscules · `review.date` = R · `due.text` « relance le R » ·
    `execution_policy` = celle d'`etat.json` · **`fiche`** = chemin de l'**opportunité** (offre), de l'**échange**
    (candidature ouverte) · `source` et `local_refs` = l'échange. La CLI refuse une `fiche` introuvable.
+   **`fil`** (envoi par mail seulement — Gmail ; une plateforme n'en a pas) = `{"compte": "<boîte de comptes.yml qui a
+   envoyé>", "id": "<id du fil>"}` : chaque matin, le brief relit ce fil et monte « 📨 RÉPONSE REÇUE » dès qu'un message
+   d'un autre que toi y arrive, même rangé, même dix jours après (C-048).
    - **Organisme : décision qui suspend les relances.** Avant d'écrire l'action, `python3 scripts/solo.py status`
      (`decisions_actives`, `blocages`). Tant qu'une décision active suspend les relances aux organismes (aujourd'hui
      `DEC-RELANCES-APRES-OFFRE`, jusqu'à l'offre de formations), l'action de relance s'écrit **`status: bloquee`**
@@ -109,7 +112,7 @@ revue de l'action.
      `/rdv apres` sur l'organisation ou l'opportunité, « Répondre à … ») : pas de nouvelle action, elle
      **devient** la relance : `solo update <ID> --file` avec
      `status: en_attente` (ou `bloquee` + `dependencies`, voir ci-dessus), `next_step` « Relance J+7 le R, une
-     seule », `review.date` = R, `due.text` « relance le R ».
+     seule », `review.date` = R, `due.text` « relance le R », et son `fil` (mail seulement, ci-dessus).
    - **Si l'envoi est une relance** (`relance-1`, `relance-2`) : d'abord **fermer** l'action ouverte de ce dossier, **quel
      que soit son préfixe** (`ACT-POST-…`, `ACT-CO-…`, `ACT-REL-…` : sa `fiche` est l'opportunité, un de ses
      échanges, ou l'organisme), `solo update <ID> --file` avec `status: terminee` et `evidence` =

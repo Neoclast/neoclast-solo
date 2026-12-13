@@ -161,6 +161,12 @@ def validate(state, root):
                 date.fromisoformat(action["decided_on"])
             except (TypeError, ValueError):
                 errors.append(f"{action.get('id')} : date de décision invalide.")
+        # C-048 (5) : une action en attente d'un tiers porte son fil Gmail ; le brief le relit pour voir si la réponse est là.
+        if "fil" in action and (not isinstance(action["fil"], dict)
+                                or not isinstance(action["fil"].get("compte"), str) or not action["fil"]["compte"].strip()
+                                or not isinstance(action["fil"].get("id"), str)
+                                or not re.fullmatch(r"[A-Za-z0-9]+", action["fil"]["id"])):
+            errors.append(f"{action.get('id')} : fil invalide (attendu : {{\"compte\": \"<boîte de comptes.yml>\", \"id\": \"<id du fil Gmail>\"}}).")
         if "fiche" in action and (not isinstance(action["fiche"], str) or not action["fiche"].endswith(".md")
                                   or not local(root, action["fiche"]).is_file()):
             errors.append(f"{action.get('id')} : fiche introuvable ({action.get('fiche')}).")
@@ -462,6 +468,17 @@ def run(args):
             # Les mutations de réparation restent possibles si plusieurs notes sont à qualifier.
             # check/status restent STOP tant qu'une note non indexée subsiste.
             errors = [error for error in errors if not error.startswith("Note non indexée :")]
+            if errors and args.command == "update" and validate(state, root):
+                # 12/12/2026 (C-048, point 8) : un patch qui RÉPARE (une fiche dont le dossier a été renommé) passait
+                # après un contrôle de l'état courant, donc jamais. Seul l'état après le patch compte : `save` le
+                # valide en entier. Une vue retouchée à la main reste un arrêt : on la compare au rendu de l'état
+                # courant, et s'il ne se calcule pas, on refuse comme avant.
+                try:
+                    errors = [f"Vue périmée/modifiée : {name} ; contrôler le diff avant render."
+                              for name, expected in rendered(state).items()
+                              if not local(root, name).is_file() or local(root, name).read_text(encoding="utf-8") != expected]
+                except Exception:
+                    pass
             if errors:
                 raise Invalid("\n".join(errors))
             if args.command == "render":

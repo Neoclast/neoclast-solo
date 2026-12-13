@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from unittest import mock
 from datetime import date
 from pathlib import Path
@@ -336,6 +337,7 @@ class VerrouConnecteurNatif(unittest.TestCase):
                             ("google_calendar_read_event", {}), ("google_calendar_batch_read_event", {})):
             self.assertEqual(self.juger("mcp__codex_apps__" + outil, args), "allow", outil)
 
+    @requis
     def test_branche_seulement_avec_le_courrier(self):
         import re as re_
         avec = json.loads(codex.hooks(ROOT, True))["hooks"]

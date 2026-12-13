@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +47,7 @@ class CopieDuMoteur(unittest.TestCase):
     def test_aucun_chemin_vers_le_depot_prive(self):
         self.assertNotIn("GLOBAL", (ROOT / "scripts/doctor.py").read_text(encoding="utf-8"))
 
+    @requis
     def test_la_copie_du_moteur_est_le_manifeste(self):
         """socle_commun/ du moteur : exactement les fichiers de son MANIFESTE ; les gardes que le bloc Stop appelle
         sont exécutables (les voisins sourcés, comme retrait-moteur.sh, ne le sont pas dans la méthode non plus)."""
@@ -84,6 +86,7 @@ def fins_hors_contrat(dossier: Path) -> list[str]:
 class Commandes(unittest.TestCase):
     """Point 3 : les commandes renvoient au contrat commun ; aucune ne porte la ligne de démo de la méthode de dev."""
 
+    @requis
     def test_toutes_au_contrat(self):
         self.assertEqual(fins_hors_contrat(COMMANDES), [])
         self.assertGreaterEqual(sum(CONTRAT in f.read_text(encoding="utf-8") for f in COMMANDES.glob("*.md")), 17)
@@ -208,6 +211,7 @@ class Doctor(unittest.TestCase):
         self.assertEqual([e for e, _ in etat], ["❌"])
         self.assertIn("git pull", etat[0][1])
 
+    @requis
     def test_le_moteur_seul_est_sain(self):
         etat = doctor.diagnostic_socle(self.r / "rien")                 # la vraie copie du moteur, sans méthode
         self.assertEqual([e for e, _ in etat], ["✅"], etat)
@@ -261,6 +265,7 @@ class MajReglages(unittest.TestCase):
         s = json.loads((self.d / ".claude/settings.json").read_text(encoding="utf-8"))
         return [h["command"] for e in s["hooks"]["Stop"] for h in e["hooks"]]
 
+    @requis
     def test_pose_puis_idempotent(self):
         self.assertEqual(doctor.diagnostic_instance(self.d)[0][0], "❌")   # témoin : avant, doctor le voit
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
@@ -276,6 +281,7 @@ class MajReglages(unittest.TestCase):
         self.assertEqual((self.d / ".claude/settings.json").read_text(), avant)
         self.assertEqual(len(self.stop()), 4)
 
+    @requis
     def test_le_verrou_des_fichiers_arrive_par_la_mise_a_jour(self):
         """25/11/2026 (rangement) : une instance d'avant reçoit le verrou des fichiers protégés, une seule fois, sans
         perdre ses propres verrous avant outil."""
@@ -293,6 +299,7 @@ class MajReglages(unittest.TestCase):
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
         self.assertEqual(len(avant_outil()), 4)                                        # idempotent
 
+    @requis
     def test_le_verrou_de_lecture_arrive_chez_une_instance_qui_a_deja_le_verrou(self):
         """Lot B du fonds, FB-6 (30/11/2026) : une instance qui a le verrou des commandes reçoit celui de Read, Grep et
         Glob, une seule fois."""
@@ -310,6 +317,7 @@ class MajReglages(unittest.TestCase):
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
         self.assertEqual(lecture(), ["Read|Grep|Glob"])                                # idempotent
 
+    @requis
     def test_le_bac_a_sable_ecrit_dans_les_dossiers_ranges_et_nulle_part_ailleurs(self):
         """25/11/2026 (« ouvrir + verrou durci ») : les racines et la mise de côté de config/rangement.yml, ajoutées par
         la mise à jour sans rien ôter ; une racine que l'utilisateur ajoute suit."""
@@ -329,6 +337,7 @@ class MajReglages(unittest.TestCase):
         self.assertEqual(json.loads(f.read_text(encoding="utf-8"))["sandbox"]["filesystem"]["allowWrite"][-1], "~/Musique/À trier")
         self.assertEqual(self.init.plan_maj_reglages(self.d), ([], []))               # idempotent
 
+    @requis
     def test_un_module_pour_tous_ne_apres_l_instance_arrive_par_la_mise_a_jour(self):
         """25/11/2026 : une instance d'avant le rangement reçoit /scan et /clean-bureau, leur config et la ligne des
         modules, par la seule mise à jour ; ce qu'elle a déjà n'est pas réécrit."""
@@ -344,6 +353,7 @@ class MajReglages(unittest.TestCase):
         self.assertIn("wav", (self.d / "config/rangement.yml").read_text(encoding="utf-8"))
         self.assertEqual(self.init.plan_maj_reglages(self.d), ([], []))               # idempotent
 
+    @requis
     def test_une_commande_nee_dans_un_module_deja_actif_arrive_par_la_mise_a_jour(self):
         """26/11/2026 : /clean-ordinateur naît dans le module rangement, que l'instance a déjà."""
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
@@ -352,6 +362,7 @@ class MajReglages(unittest.TestCase):
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
         self.assertTrue(lien.is_symlink())
 
+    @requis
     def test_un_ecart_ancien_de_prerequis_ne_bloque_pas_la_mise_a_jour(self):
         """25/11/2026, mesuré sur une vraie instance : un module actif sans son prérequis (marketing sans catalogue)
         faisait échouer toute la mise à jour. Elle passe ; `--ajouter` reste strict (témoin). 02/12 : marketing n'exige plus
@@ -365,6 +376,7 @@ class MajReglages(unittest.TestCase):
         with self.assertRaises(self.init.Refus):
             self.init.plan_ajout(self.d, ["video"])
 
+    @requis
     def test_temoin_du_moteur(self):
         """15/11/2026 : le contrôle de démarrage vit dans les réglages de l'instance, pas derrière un lien. Posé à la
         création et par --maj-reglages ; muet si le moteur est là, il parle dès qu'un lien pend."""
@@ -393,6 +405,7 @@ class MajReglages(unittest.TestCase):
         self.assertIn("MOTEUR INTROUVABLE", joue())
         self.assertIn("../nulle-part/socle_commun", joue())                   # et il dit où le moteur est attendu
 
+    @requis
     def test_problem_posee_et_route_gardee(self):
         """Socle 1.1.0 : --maj-reglages livre /problem à une instance existante, mais ne lui impose aucune route
         (celle du mainteneur dépose dans la boîte de la méthode) ; une instance neuve, elle, remonte sur GitHub."""
@@ -409,11 +422,13 @@ class MajReglages(unittest.TestCase):
         self.assertEqual((neuve / ".claude/neoclast-remontee").read_text(), "github: Neoclast/neoclast-solo\ncontact: contact@neoclast.com\n")
         self.assertTrue((neuve / ".claude/commands/problem.md").is_file())
 
+    @requis
     def test_plan_n_ecrit_rien(self):
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages", "--plan"]), 0)
         self.assertFalse((self.d / ".claude/neoclast-profil").exists())
         self.assertEqual(self.stop(), ["echo propre-a-l-instance"])
 
+    @requis
     def test_refus_sans_rien_ecrire(self):
         self.assertEqual(self.init.main([str(Path(self.t.name)), "--maj-reglages"]), 1)       # pas une instance
         (self.d / ".claude/settings.json").write_text("{ illisible")
@@ -438,6 +453,7 @@ class InstanceSocle(unittest.TestCase):
     def tearDown(self):
         self.t.cleanup()
 
+    @requis
     def test_reglages_poses(self):
         import json
         self.assertEqual((self.d / ".claude/neoclast-profil").read_text(), "socle\n")
@@ -463,12 +479,14 @@ class InstanceSocle(unittest.TestCase):
         return subprocess.run([str(self.d / "socle_commun/_METHODOLOGY/hooks/cta-gate.sh")], input=entree,
                               capture_output=True, text=True, env=env, cwd=self.d)
 
+    @requis
     def test_garde_sherpa_de_l_instance(self):
         r = self.garde("Voilà, c'est fait.")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)               # fin sans 🥾 : refusée
         self.assertIn("l’utilisateur", r.stderr)                             # profil socle : pas « le fondateur »
         self.assertEqual(self.garde("Fait.\n\n🥾 RAS — conversation pure").returncode, 0)
 
+    @requis
     def test_les_fins_prescrites_par_les_commandes_passent(self):
         """Les fins que les commandes prescrivent (forme longue du § 3) et un rapport à glyphes d'importance avec sa légende,
         comme le gabarit CLAUDE.md le dit ; témoin : le même rapport sans légende est refusé (contrat § 5)."""
@@ -486,6 +504,7 @@ class InstanceSocle(unittest.TestCase):
         self.assertEqual(self.garde(rapport.replace("\n\n🥾", legende + "\n\n🥾"), "s4").returncode, 0)
         self.assertIn("📖 Légende", (ROOT / "templates/CLAUDE.md").read_text(encoding="utf-8"))
 
+    @requis
     def test_temoin_sans_profil_la_garde_est_celle_de_la_methode(self):
         (self.d / ".claude/neoclast-profil").unlink()
         r = self.garde("Voilà, c'est fait.")

@@ -17,13 +17,14 @@ contact@neoclast.com. Dans solo, `/problem` prépare ce rapport avec toi.
 
 Ce dépôt est **publié depuis un atelier** : chaque publication remplace son contenu. Une modification fusionnée ici
 y revient donc par un seul chemin, le même pour chaque personne qui a le droit d'écrire sur ce dépôt (où travailler
-sur ton ordinateur et comment rester à jour de chaque version : `ATELIER.md`, dans neoclast-product-builder-ia) :
+sur ton ordinateur et comment rester à jour de chaque version : `ATELIER.md`, dans neoclast-atelier) :
 
 1. **Une branche, un sujet.** Pars de la dernière version de `main`.
 2. **Essaie ta branche comme une utilisatrice.** Demande à ton assistant « installe un assistant d'essai à côté de mon
-   clone de solo » : il le crée dans `atelier-neoclast/essai-<sujet>/`, sans module, jamais dans ton assistant de tous
+   clone de solo » : il le crée dans `neoclast-atelier/essai-<sujet>/`, sans module, jamais dans ton assistant de tous
    les jours. L'assistant d'essai lit ses commandes dans ton clone : il suit la branche sur laquelle le clone se trouve.
-   Joue la même tâche sur `main`, puis sur ta branche.
+   Joue la même tâche sur `main`, puis sur ta branche. Le skill « essai » de l'atelier fait tout cela pour toi, et
+   joint les résultats au commit essayé (`ATELIER.md` § 11, dans neoclast-atelier).
 3. **Une pull request** avec le modèle commun rempli (`.github/pull_request_template.md`) : la version de départ, ce
    qui change, l'essai avant et après.
 4. **Les vérifications communes** tournent sur GitHub, identiques pour tous (job `verifications`) : les noms privés

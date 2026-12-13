@@ -1,0 +1,68 @@
+"""Un ancien nom de commande encore CITÉ dans les textes de l'instance se dit au démarrage (12/12/2026, C-048 point 1).
+
+Le cas réel : deux commandes fusionnées dans d'autres restaient citées dans des fichiers de discours et dans les
+consignes, cinq semaines après ; aucun contrôle ne le voyait. Le démarrage réalignait les liens, jamais les mots.
+Désormais il cherche les `` `/nom` `` des textes de l'instance qui figurent dans la table `remplace:` de
+`modules.yml` (le seul registre de « qu'est devenue cette commande ») et dit « /ancienne → /nouvelle » avec les
+fichiers. Il ne réécrit rien : un texte de l'utilisateur demande son oui. Témoins : une instance neuve est muette, un
+nom d'aujourd'hui, un nom hors de la table, un lien vers le moteur et une vue générée ne sont jamais signalés."""
+import os
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "socle"))
+import init  # noqa: E402
+import liens  # noqa: E402
+
+REP = {"assistant": "Iris", "protagoniste": {"prenom": "Nina"}, "cli": "iris", "raison": "M'aider à lancer mon atelier.",
+       "modules": [], "priorites": ["projets"]}
+
+
+class NomsCites(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name).resolve() / "iris"
+        init.appliquer(init.plan(REP, self.d, date(2026, 12, 7)), self.d)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def ajouter(self, rel, texte):
+        p = self.d / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(p.read_text(encoding="utf-8") + texte if p.is_file() else texte, encoding="utf-8")
+
+    def test_une_instance_neuve_ne_cite_aucun_ancien_nom(self):
+        self.assertEqual(liens.cites(self.d), {})
+        self.assertEqual(liens.demarrage(self.d), "")
+
+    def test_un_ancien_nom_cite_se_dit_avec_son_heritiere_et_ses_fichiers(self):
+        self.ajouter("CLAUDE.md", "\nLe soir, lance `/courrier` puis `/matin`.\n")
+        self.ajouter("60-strategie/discours/reponses.md", "\nVoir `/courrier tout` pour la boîte.\n")
+        self.assertEqual(liens.cites(self.d), {"courrier": ["60-strategie/discours/reponses.md", "CLAUDE.md"],
+                                               "matin": ["CLAUDE.md"]})
+        texte = liens.demarrage(self.d)
+        self.assertIn("📝 ANCIEN NOM CITÉ", texte)
+        self.assertIn("/courrier → /inbox tout", texte)
+        self.assertIn("/matin → /routine-matin", texte)
+        self.assertIn("CLAUDE.md", texte)
+        self.assertIn("sans son oui", texte)
+        self.assertIn("`/courrier`", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))   # rien n'est réécrit
+
+    def test_temoins_jamais_signales(self):
+        self.ajouter("CLAUDE.md", "\nLance `/inbox` puis `/une-commande-a-moi`, et https://exemple.fr/courrier.\n")
+        self.ajouter("suivi/actif.md", "\n`/courrier`\n")                    # une vue générée
+        self.ajouter("_vues/en-attente.md", "\n`/courrier`\n")
+        cible = Path(self.t.name) / "ailleurs.md"
+        cible.write_text("`/courrier`\n", encoding="utf-8")
+        os.symlink(cible, self.d / "lien.md")                                 # un lien : pas un texte de l'instance
+        self.assertEqual(liens.cites(self.d), {})
+        self.assertEqual(liens.demarrage(self.d), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

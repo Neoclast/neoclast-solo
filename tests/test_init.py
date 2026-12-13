@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 
 import yaml
 from datetime import date
@@ -47,6 +48,7 @@ class Init(unittest.TestCase):
     def creer(self, rep=REP):
         init.appliquer(init.plan(rep, self.d, date(2026, 11, 8)), self.d)
 
+    @requis
     def test_instance_complete(self):
         self.creer()
         e = {k: v for k, v in os.environ.items() if k not in ("SOLO_DONNEES", "CLAUDE_PROJECT_DIR")}

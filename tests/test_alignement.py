@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from unittest import mock
 from datetime import date
 from pathlib import Path
@@ -43,11 +44,13 @@ class Alignement(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(texte, encoding="utf-8")
 
+    @requis
     def test_instance_neuve_alignee(self):
         d, lignes = self.derives()
         self.assertEqual(d, [], lignes)
         self.assertEqual(lignes[0][0], "✅")
 
+    @requis
     def test_perso_declare_n_est_pas_une_derive(self):
         self.ecrire(".claude/skills/mes-recettes/SKILL.md")
         perso.inscrire(self.d, ".claude/skills/mes-recettes", "q", "p", date(2026, 11, 25))
@@ -55,6 +58,7 @@ class Alignement(unittest.TestCase):
         self.assertEqual(d, [])
         self.assertIn("1 élément(s) perso", lignes[0][1])
 
+    @requis
     def test_temoin_perso_non_declare_est_une_derive(self):
         self.ecrire(".claude/skills/mes-recettes/SKILL.md")
         d, _ = self.derives()
@@ -62,6 +66,7 @@ class Alignement(unittest.TestCase):
         self.assertIn(".claude/skills/mes-recettes — à toi mais non déclaré", d[0])
         self.assertIn("perso inscrire .claude/skills/mes-recettes", d[0])
 
+    @requis
     def test_fichier_du_moteur_remplace(self):
         (self.d / ".claude/commands/routine-matin.md").unlink()
         self.ecrire(".claude/commands/routine-matin.md", "ma version\n")
@@ -95,11 +100,13 @@ class Alignement(unittest.TestCase):
         self.assertIn("reste ton choix, jamais automatique", x)            # TÉMOIN : /contribute jamais poussé
         self.assertLess(x.index("perso inscrire"), x.index("/contribute"))
 
+    @requis
     def test_alias_et_donnees_jamais_des_derives(self):
         self.ecrire("70-organisations/acme/_fiche.md")
         self.ecrire("config/ma-config.yml")
         self.assertEqual(self.derives()[0], [])                             # scripts/ada.py (alias) compris
 
+    @requis
     def test_connecteur_ancienne_forme_puis_autre_forme(self):
         m = json.loads((self.d / ".mcp.json").read_text(encoding="utf-8"))
         m["mcpServers"]["workspace-mcp"] = {"command": "uvx", "args": __import__("connecteur_google").ARGS}
@@ -109,6 +116,7 @@ class Alignement(unittest.TestCase):
         (self.d / ".mcp.json").write_text(json.dumps(m), encoding="utf-8")
         self.assertIn("lancé autrement que par le moteur", self.derives()[0][0])
 
+    @requis
     def test_cles_dans_settings_local_sans_valeur(self):
         self.ecrire(".claude/settings.local.json", json.dumps({"env": {"GOOGLE_OAUTH_CLIENT_SECRET": SECRET}}))
         d, lignes = self.derives()

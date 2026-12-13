@@ -52,7 +52,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boussole, brief_accueil, connecteur_google  # noqa: E401,E402  (premier matin F4, phrase du courrier F3)
-import fiches, infra, instance, retours, tracking  # noqa: E401,E402  (retours : C-034 ; infra : lot F de C-036)
+import fiches, fils_attente, infra, instance, retours, tracking  # noqa: E401,E402  (retours : C-034 ; infra : C-036 F)
 
 VUE = Path("_vues/brief-du-jour.md")
 FERIES = "fr.french#holiday@group.v.calendar.google.com"
@@ -122,7 +122,7 @@ def sources_live(root: Path, aujourd: date) -> dict:
             continue
         try:
             g = Google(adresse, jeton)
-            src["gmail"][compte] = g.fils_24h()
+            src["gmail"][compte] = fils_attente.relire(g, root, compte, src)   # + chaque fil en attente (C-048)
             if quoi is None:                              # une boîte de plus : son courrier est lu, pas son agenda
                 continue
             if g.agenda_permis():
@@ -577,7 +577,7 @@ def calculer(root: Path, aujourd: date, src: dict, maintenant: datetime | None =
         "sortant": {"dernier": sortant, "jours": (aujourd - date.fromisoformat(sortant)).days if sortant else None,
                     "actif": avec(root, "pipeline") and brief_accueil.sortant_voulu(root)},   # F15
     }
-    data["reco"] = reco_par_defaut(data)
+    data["reco"] = fils_attente.reco(data, comptes_instance(root), etat, src, reco_par_defaut(data))   # C-048 (5)
     return data
 
 
@@ -757,6 +757,7 @@ def ecran(data: dict) -> str:
         lignes.append("🖥️ ORDINATEUR  " + " · ".join(data["ordinateur"]["alertes"]) + " → /clean-ordinateur")
     for c in [c for c in data["candidates"] if c["rang"] == "cap"][:1]:
         lignes.insert(2, f"🧭 CAP         {c['projet']} — {c['pourquoi']}")
+    fils_attente.en_tete(data, lignes)                         # C-048 (5) : une réponse reçue, juste sous le titre
     for x in data.get("a_preparer") or []:                     # sa consigne, mot pour mot, et la préparation proposée
         lignes.append(f"🎤 À PRÉPARER  {x['titre']} ({x['quand']}) : « {x['consigne'][:140]} » → s'y préparer avec /promoter"
                       + (f" {x['projet']}" if x.get("projet") else "") + " (version courte, à dire à voix haute)")

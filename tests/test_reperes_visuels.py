@@ -4,6 +4,7 @@ instance existante les reçoit par `--maj-reglages` ; 💎 n'a plus d'autre sens
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from datetime import date
 from pathlib import Path
 
@@ -30,6 +31,7 @@ class ReperesVisuels(unittest.TestCase):
     def bloc(self, doc):
         return next((b for s, t, b in gabarit.blocs((self.d / doc).read_text(encoding="utf-8")) if t == TITRE), None)
 
+    @requis
     def test_une_instance_neuve_porte_les_cinq_reperes(self):
         for doc in gabarit.DOCS:
             b = self.bloc(doc)
@@ -37,6 +39,7 @@ class ReperesVisuels(unittest.TestCase):
             for r in ("`💬`", "`💎`", "`🔥`", "`✨📚`", "`📚`", "jamais en décoration", "que Lou fasse confiance"):
                 self.assertIn(r, b, doc)
 
+    @requis
     def test_une_instance_d_avant_les_recoit_dans_ses_regles(self):
         (self.d / gabarit.REGISTRE).unlink()
         for doc in gabarit.DOCS:
@@ -49,6 +52,7 @@ class ReperesVisuels(unittest.TestCase):
             texte = (self.d / doc).read_text(encoding="utf-8")
             self.assertIn(TITRE, texte.split("## Règles permanentes", 1)[1], doc)
 
+    @requis
     def test_le_diamant_ne_dit_plus_que_neoclast(self):
         for p in ROOT.rglob("*.md"):
             if any(x in p.parts for x in (".venv", "node_modules", "tests")):

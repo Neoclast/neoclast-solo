@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from datetime import date
 from pathlib import Path
 from unittest import mock
@@ -47,12 +48,14 @@ class Liens(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         return r.stdout
 
+    @requis
     def test_une_instance_neuve_est_alignee_et_le_demarrage_n_en_dit_rien(self):
         self.assertEqual(liens.morts(self.d), [])
         self.assertEqual(liens.realigner(self.d), ([], [], 0))
         self.assertEqual(liens.demarrage(self.d), "")
         self.assertNotIn("🔄", self.demarrer(SOLO_ACCUEIL="non"))
 
+    @requis
     def test_une_commande_renommee_se_realigne_seule_et_se_dit_en_une_ligne(self):
         self.renommer_dans_le_moteur()
         self.assertEqual(liens.morts(self.d), [f"{COMMANDES}/bilan-semaine.md"])
@@ -65,11 +68,13 @@ class Liens(unittest.TestCase):
         self.assertTrue((self.d / COMMANDES / "hebdo.md").exists())
         self.assertNotIn("🔄", self.demarrer(SOLO_ACCUEIL="non"))                       # une fois : le démarrage suivant se tait
 
+    @requis
     def test_une_commande_nouvelle_du_moteur_arrive_sans_geste(self):
         (self.d / COMMANDES / "update-assistant.md").unlink()                          # l'instance d'avant ne l'avait pas
         self.assertEqual(liens.realigner(self.d), ([], [f"{COMMANDES}/update-assistant.md"], 0))
         self.assertTrue((self.d / COMMANDES / "update-assistant.md").exists())
 
+    @requis
     def test_sous_les_deux_outils_le_pointeur_codex_d_une_commande_neuve_arrive_aussi(self):
         d = Path(self.t.name).resolve() / "duo"
         init.appliquer(init.plan({**REP, "cli": "duo", "outil": "les-deux"}, d, date(2026, 12, 7)), d)
@@ -86,6 +91,7 @@ class Liens(unittest.TestCase):
         self.assertEqual(liens.realigner(d)[:2], ([], []))
         self.assertEqual(pointeur.read_text(encoding="utf-8"), "le mien\n")
 
+    @requis
     def test_temoins_rien_de_l_utilisateur_n_est_touche(self):
         a_moi = self.d / COMMANDES / "a-moi.md"
         a_moi.write_text("ma commande\n", encoding="utf-8")
@@ -99,6 +105,7 @@ class Liens(unittest.TestCase):
         self.assertTrue(ailleurs.is_symlink())
         self.assertEqual((self.d / COMMANDES / "hebdo.md").read_text(encoding="utf-8"), "la mienne, sous le même nom\n")
 
+    @requis
     def test_ce_qui_demande_un_jugement_est_signale_jamais_pose(self):
         (self.d / ".claude/neoclast-profil").unlink()                                  # un réglage du socle manque
         self.renommer_dans_le_moteur()
@@ -116,6 +123,7 @@ class Liens(unittest.TestCase):
         (self.d / "config/instance.yml").unlink()                                      # plus une instance : le plan refuse
         self.assertEqual(liens.demarrage(self.d), "")
 
+    @requis
     def test_l_apercu_n_ecrit_rien(self):
         self.renommer_dans_le_moteur()
         retires, poses, reste = liens.realigner(self.d, ecrire=False)
@@ -123,6 +131,7 @@ class Liens(unittest.TestCase):
         self.assertTrue(os.path.lexists(self.d / COMMANDES / "bilan-semaine.md"))
         self.assertFalse(os.path.lexists(self.d / COMMANDES / "hebdo.md"))
 
+    @requis
     def test_une_session_ouverte_par_un_clear_realigne_aussi(self):
         """09/12 : quatre sessions de suite ouvertes par /clear ; le crochet « startup » ne jouait pas, trois commandes
         neuves du moteur n'étaient jamais posées. `check`, qui ouvre chaque session, réaligne ; un crochet le fait aussi."""
@@ -145,6 +154,7 @@ class Liens(unittest.TestCase):
         accueil = next(x for x in debut if "premier-contact" in x["hooks"][0]["command"])
         self.assertEqual(accueil["matcher"], "startup")                                # témoin : l'accueil ne se rejoue pas
 
+    @requis
     def test_alignement_demarrage_realigne_sans_l_accueil(self):
         (self.d / COMMANDES / "update-assistant.md").unlink()
         e = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "SOLO_ACCUEIL")}
@@ -155,6 +165,7 @@ class Liens(unittest.TestCase):
         self.assertNotIn("PREMIER CONTACT", r.stdout)                                  # une instance neuve : l'accueil reste au démarrage
         self.assertTrue((self.d / COMMANDES / "update-assistant.md").exists())
 
+    @requis
     def test_une_instance_d_avant_recoit_le_crochet_par_la_mise_a_jour(self):
         import json
         f = self.d / ".claude/settings.json"
@@ -165,6 +176,7 @@ class Liens(unittest.TestCase):
         ops, _ = init.plan_maj_reglages(self.d)
         self.assertIn("alignement demarrage", next(op[2] for op in ops if op[1] == ".claude/settings.json"))
 
+    @requis
     def test_doctor_voit_un_lien_dans_le_vide(self):
         import doctor
         self.assertFalse([x for x in doctor.diagnostic_alignement(self.d, ROOT) if "dans le vide" in x[1]])

@@ -69,7 +69,8 @@ argument-hint: "[vide = passe du jour, boîte pro] · tout · tout rapport · ra
      activée sans GO.
 
 ④ **Le suivi** (la session, par la CLI) : chaque réponse rattachée à l'étape ③ s'écrit dans **sa** fiche et dans
-   **l'unique action ouverte** de son dossier. Avant d'écrire : `python3 scripts/solo.py status` (décisions actives,
+   **l'unique action ouverte** de son dossier. Une ligne « 📨 RÉPONSE REÇUE » du brief (une action `en_attente` dont le `fil` a
+   reçu la réponse, même rangé hors de la réception) entre ici comme un fil « Au jugement » : lu, rattaché, traité (C-048). Avant d'écrire : `python3 scripts/solo.py status` (décisions actives,
    blocages) ; un fil bloqué (ex. une décision `DEC-…-ATTENDRE-…`) est signalé, jamais relancé. **Preuve** de chaque geste : le lien
    du fil, `https://mail.google.com/mail/?authuser=<adresse du compte, comptes.yml>#all/<id du fil>`, en evidence
    `{kind: "fil", reference: "<lien>", verified_at: <date du message>, verified_by: "<valeur cli de config/instance.yml>"}` (la CLI refuse une

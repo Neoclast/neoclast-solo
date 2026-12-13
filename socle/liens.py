@@ -18,6 +18,8 @@ retirer un lien mort et poser le nouveau : personne ne la lançait. Désormais, 
 - un pointeur Codex GÉNÉRÉ d'une commande que le moteur ne porte plus part aussi (10/12, `codex.orphelins`), jamais un
   fichier de la zone personnelle ni un texte sans la marque ; un ancien nom de la table `remplace:` de `modules.yml` se
   dit avec son nouveau nom (« /courrier → /inbox ») ;
+- un ancien nom de cette table encore CITÉ dans ses textes (`` `/courrier` `` dans ses consignes, ses discours, sa
+  boussole) se dit avec son héritière et les fichiers (12/12, C-048) ; jamais réécrit : un texte demande son oui ;
 - ce qui demande un jugement (les règles de ses consignes, ses réglages) n'est pas touché : la ligne
   « 🔄 MISE À JOUR EN ATTENTE » le signale, et `/update-assistant` le traite avec lui.
 
@@ -30,6 +32,7 @@ Ne bloque jamais une session : toute erreur rend le démarrage muet.
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -105,6 +108,48 @@ def remplace(moteur: Path = MOTEUR) -> dict[str, str]:
     return {str(k): str(v) for k, v in (t.get("remplace") or {}).items()}
 
 
+# Les textes de l'instance où chercher un ancien nom cité : ses fichiers à elle, jamais un lien vers le moteur, une vue
+# générée (`suivi/`, `_vues/`) ni une archive. Borné : le démarrage ne ralentit jamais pour un texte.
+HORS = {".git", ".venv", "node_modules", "suivi", "_vues", "_archive", "archives", "socle", "socle_commun", "scripts"}
+TEXTES = (".md", ".yml", ".yaml", ".txt")
+CITE = re.compile(r"`/([a-z][a-z0-9-]*)(?=[\s`])")
+
+
+def cites(racine: Path, table: dict[str, str] | None = None, plafond: int = 3000) -> dict[str, list[str]]:
+    """Ancien nom de la table `remplace:` → les fichiers de l'instance qui le citent encore entre accents graves."""
+    table = remplace() if table is None else table
+    out: dict[str, set[str]] = {}
+    vus = 0
+    for dossier, sous, fichiers in os.walk(racine):
+        sous[:] = sorted(x for x in sous if x not in HORS and not os.path.islink(os.path.join(dossier, x)))
+        for f in sorted(fichiers):
+            p = Path(dossier) / f
+            if not f.endswith(TEXTES) or p.is_symlink():
+                continue
+            vus += 1
+            if vus > plafond:
+                return {k: sorted(v) for k, v in sorted(out.items())}
+            try:
+                if p.stat().st_size > 262144:
+                    continue
+                texte = p.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            for nom in set(CITE.findall(texte)) & table.keys():
+                out.setdefault(nom, set()).add(str(p.relative_to(racine)))
+    return {k: sorted(v) for k, v in sorted(out.items())}
+
+
+def message_cites(trouves: dict[str, list[str]], table: dict[str, str] | None = None) -> str:
+    if not trouves:
+        return ""
+    table = remplace() if table is None else table
+    quoi = " · ".join(f"/{a} → /{table[a]} ({', '.join(f[:3])}{f' +{len(f) - 3}' if len(f) > 3 else ''})"
+                      for a, f in trouves.items())
+    return ("📝 ANCIEN NOM CITÉ — ses textes citent encore une commande renommée : " + quoi + ". Dis-le-lui en une "
+            "ligne et propose de corriger ces renvois ; ne réécris rien sans son oui.")
+
+
 def _cle(rel: str) -> tuple[str, bool]:
     """(nom de la commande, vu sous Codex seulement ?) d'un chemin retiré."""
     p = Path(rel)
@@ -145,10 +190,13 @@ def message(retires: list[str], poses: list[str], reste: int, table: dict[str, s
 
 def demarrage(racine: Path) -> str:
     """Le texte à rendre au démarrage ("" quand tout est aligné, ou sur la moindre erreur)."""
-    try:
-        return message(*realigner(racine))
-    except Exception:                                   # un démarrage de session ne casse jamais pour un réalignement
-        return ""
+    textes = []
+    for f in (lambda: message(*realigner(racine)), lambda: message_cites(cites(racine))):
+        try:
+            textes.append(f())
+        except Exception:                               # un démarrage de session ne casse jamais pour un réalignement
+            pass
+    return "\n".join(t for t in textes if t)
 
 
 def main(argv: list[str]) -> int:
@@ -170,8 +218,9 @@ def main(argv: list[str]) -> int:
     except Exception as e:
         print(f"⛔ alignement illisible : {e}")
         return 1
-    print(message(retires, poses, reste).replace("se sont réalignés seuls", "se réaligneront seuls au prochain démarrage")
-          or "✅ aligné sur le moteur : rien à faire")
+    texte = "\n".join(t for t in (message(retires, poses, reste).replace(
+        "se sont réalignés seuls", "se réaligneront seuls au prochain démarrage"), message_cites(cites(racine))) if t)
+    print(texte or "✅ aligné sur le moteur : rien à faire")
     return 0
 
 

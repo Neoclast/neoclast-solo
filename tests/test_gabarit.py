@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from datetime import date
 from pathlib import Path
 
@@ -53,10 +54,12 @@ class Gabarit(unittest.TestCase):
     def titres(self, doc="CLAUDE.md"):
         return [t for _, t, _ in gabarit.blocs((self.d / doc).read_text(encoding="utf-8"))]
 
+    @requis
     def test_la_creation_inscrit_les_regles_et_rien_n_est_a_refaire(self):
         self.assertIn(ECHEANCE, (self.d / gabarit.REGISTRE).read_text(encoding="utf-8"))
         self.assertEqual(self.regles("CLAUDE.md") + self.regles("AGENTS.md"), [])     # une instance neuve est à jour
 
+    @requis
     def test_une_ancienne_instance_recoit_les_blocs_a_la_fin_de_leur_section(self):
         self.ancienne(ECHEANCE, STYLE)
         avant = (self.d / "CLAUDE.md").read_text(encoding="utf-8")
@@ -72,6 +75,7 @@ class Gabarit(unittest.TestCase):
         self.assertTrue(apres.startswith(avant.split("## Règles permanentes", 1)[0]))    # le début : intact
         self.assertEqual(self.regles("CLAUDE.md") + self.regles("AGENTS.md"), [])       # un 2ᵉ passage : rien
 
+    @requis
     def test_un_bloc_reecrit_reste_mot_pour_mot(self):
         f = self.d / "CLAUDE.md"
         bloc = next(b for _, t, b in gabarit.blocs(f.read_text(encoding="utf-8")) if t == ECHEANCE)
@@ -83,6 +87,7 @@ class Gabarit(unittest.TestCase):
         self.assertIn(mien, texte)
         self.assertEqual(texte.count(f"- **{ECHEANCE}**"), 1)
 
+    @requis
     def test_une_regle_supprimee_expres_ne_revient_pas(self):
         f = self.d / "CLAUDE.md"
         bloc = next(b for _, t, b in gabarit.blocs(f.read_text(encoding="utf-8")) if t == ECHEANCE)
@@ -91,6 +96,7 @@ class Gabarit(unittest.TestCase):
         (self.d / gabarit.REGISTRE).unlink()
         self.assertTrue([o for o in self.regles("CLAUDE.md") if o[1] == "CLAUDE.md"])   # témoin : sans registre, elle revient
 
+    @requis
     def test_une_section_absente_pose_le_bloc_dans_le_repli(self):
         """C-014 (30/11) : des consignes réécrites à la main n'ont plus « Règles permanentes ». Avant, le bloc était
         gardé et rien n'était écrit : l'instance ne recevait aucune règle. Il va dans « Règles de solo »."""
@@ -108,6 +114,7 @@ class Gabarit(unittest.TestCase):
         self.assertTrue(notes and "« Règles permanentes » n'existe pas" in notes[0], gardes)
         self.assertEqual(self.regles("CLAUDE.md"), [])                                   # un 2ᵉ passage : rien
 
+    @requis
     def test_le_repli_est_reutilise_et_une_regle_retiree_ne_revient_pas(self):
         self.ancienne(ECHEANCE, STYLE)
         f = self.d / "CLAUDE.md"
@@ -119,6 +126,7 @@ class Gabarit(unittest.TestCase):
         self.assertEqual(self.regles("CLAUDE.md"), [])
         self.assertEqual(f.read_text(encoding="utf-8").count(f"## {gabarit.REPLI}"), 1)
 
+    @requis
     def test_un_bloc_jamais_pose_n_est_pas_inscrit_au_registre(self):
         """Avant le 30/11, le registre inscrivait tous les titres du gabarit, posés ou non : un bloc retenu (valeur
         absente) n'aurait plus jamais été posé, même la valeur revenue."""
@@ -130,6 +138,7 @@ class Gabarit(unittest.TestCase):
         self.assertNotIn(ECHEANCE, poses)                                                 # sa commande ({cli}) manque
         self.assertTrue([g for g in gardes if isinstance(g, gabarit.Note) and "non posée" in g and "cli" in g], gardes)
 
+    @requis
     def test_doctor_compte_les_regles_absentes_puis_se_tait(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import doctor
@@ -140,6 +149,7 @@ class Gabarit(unittest.TestCase):
         self.maj()
         self.assertEqual(doctor.diagnostic_regles(self.d, ROOT), [])
 
+    @requis
     def test_la_ligne_des_modules_et_les_blocs_vont_dans_une_seule_operation(self):
         self.ancienne(ECHEANCE)
         texte = (self.d / "CLAUDE.md").read_text(encoding="utf-8")
@@ -151,6 +161,7 @@ class Gabarit(unittest.TestCase):
         self.assertIn("Modules actifs : core, rangement. Commande", doc[0][2])
         self.assertIn(f"- **{ECHEANCE}**", doc[0][2])
 
+    @requis
     def test_le_plan_n_ecrit_rien(self):
         self.ancienne(ECHEANCE)
         avant = (self.d / "CLAUDE.md").read_bytes()
@@ -176,6 +187,7 @@ class Gabarit(unittest.TestCase):
             f.write_text(f.read_text(encoding="utf-8").replace(bloc, ancien), encoding="utf-8")
         return ancien
 
+    @requis
     def test_une_regle_restee_a_l_ancien_texte_du_moteur_est_mise_a_jour(self):
         ancien = self.vieillir()
         self.assertNotIn("fonds lectures", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))   # témoin
@@ -188,6 +200,7 @@ class Gabarit(unittest.TestCase):
         self.assertTrue([g for g in gardes if isinstance(g, gabarit.Note) and "mise à jour" in g and self.FONDS in g], gardes)
         self.assertEqual(self.regles("CLAUDE.md") + self.regles("AGENTS.md"), [])       # un 2ᵉ passage : rien
 
+    @requis
     def test_une_regle_ancienne_retouchee_par_l_utilisateur_reste_mot_pour_mot(self):
         mien = self.vieillir(retouche=" Et je préfère qu'on me demande avant.")
         avant = {d: (self.d / d).read_bytes() for d in gabarit.DOCS}
@@ -197,6 +210,7 @@ class Gabarit(unittest.TestCase):
         self.assertIn(mien, (self.d / "CLAUDE.md").read_text(encoding="utf-8"))
         self.assertFalse([g for g in gardes if "mise à jour" in g])
 
+    @requis
     def test_doctor_compte_une_regle_restee_a_l_ancien_texte(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import doctor
@@ -243,6 +257,7 @@ class DroitsEtDefauts(unittest.TestCase):
         return subprocess.run([sys.executable, str(ROOT / "socle/init.py"), str(self.d), "--maj-reglages", *args],
                               capture_output=True, text=True)
 
+    @requis
     def test_c021_f1_la_regle_du_dossier_se_pose_sans_la_cle_ecrite(self):
         f = self.d / "config/instance.yml"
         f.write_text("\n".join(l for l in f.read_text(encoding="utf-8").splitlines() if "dossier:" not in l) + "\n",
@@ -255,6 +270,7 @@ class DroitsEtDefauts(unittest.TestCase):
         init.appliquer_ajout(ops, self.d)
         self.assertIn("(`10-lou/`)", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))
 
+    @requis
     def test_c020_une_ecriture_fermee_s_annonce_et_rien_n_est_ecrit(self):
         self.ancienne(ECHEANCE)
         avant = {d: (self.d / d).read_text(encoding="utf-8") for d in ("CLAUDE.md", "AGENTS.md", gabarit.REGISTRE)
@@ -277,12 +293,14 @@ class DroitsEtDefauts(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(ECHEANCE, (self.d / "AGENTS.md").read_text(encoding="utf-8"))
 
+    @requis
     def test_c021_f2_les_reglages_du_harnais_s_annoncent(self):
         lignes, refus = droits.lignes_de_droits([("remplacer", ".codex/hooks.json", "{}")], self.d, "--maj-reglages")
         self.assertEqual(refus, [])
         self.assertTrue(any("réglages de ton assistant" in l and ".codex/hooks.json" in l for l in lignes), lignes)
         self.assertEqual(droits.lignes_de_droits([("remplacer", "CLAUDE.md", "x")], self.d, "--maj-reglages"), ([], []))
 
+    @requis
     def test_c020_doctor_nomme_le_module_manquant(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import doctor

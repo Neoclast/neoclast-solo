@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
 from datetime import date
 from pathlib import Path
 from unittest import mock
@@ -76,11 +77,13 @@ class Accueil(Instance):
 
 
 class Pose(Instance):
+    @requis
     def test_le_skill_natif_est_pose_pour_les_deux_outils(self):
         self.creer(cap=CAP, outil="les-deux")
         self.assertEqual((self.d / ".claude/skills/canevas").resolve(), (ROOT / ".claude/skills/canevas").resolve())
         self.assertTrue((self.d / ".agents/skills/canevas/SKILL.md").is_file())
 
+    @requis
     def test_une_instance_d_avant_le_recoit_par_la_mise_a_jour_des_reglages(self):
         self.creer(cap=CAP)
         (self.d / ".claude/skills/canevas").unlink()                       # une instance installée avant le 04/12
