@@ -55,7 +55,7 @@ modules:
   marketing:
     declencheurs: ["linkedin", "post", "posts", "ligne editoriale", "calendrier editorial", "contenu", "contenus", "newsletter"]   # `solo modules --pour` (20/11)
     requiert: [discours]                   # F8 (02/12) : parler de son travail sur les réseaux pros n'exige pas de vendre une offre
-    commandes: [editorial]   # la boucle de retour des publications (09/12, C-034) : `/editorial retours` depuis le 10/12
+    commandes: [editorial]   # la boucle de retour des publications (09/12, C-034) : `/editorial retour` depuis le 10/12
     agents: [buzz]
     skills: []
     configs: [editorial]
@@ -70,7 +70,7 @@ modules:
   media:
     declencheurs: ["presse", "communique", "communique de presse", "journaliste", "journalistes", "medias"]   # `solo modules --pour` (20/11)
     requiert: [marketing, discours]
-    commandes: [presse]                    # les textes (vibe) et les médias (aim, `/presse medias`) : 10/12
+    commandes: [presse]                    # les textes (vibe) et les médias (aim, `/presse media`) : 10/12
     agents: [vibe, aim]
     skills: [presse]
     configs: [medias]
@@ -129,7 +129,7 @@ modules:
     dossiers: [objectifs]
   outils:                                  # les outils externes (20/11/2026) : pour tous, avant tout service hors du LLM ;
     declencheurs: ["outil", "outils", "quel outil", "logiciel", "abonnement", "plan gratuit",   # `solo modules --pour` (20/11)
-                   "mes comptes", "mon infrastructure", "infra", "hebergement", "nom de domaine", "abonnements", "quel compte", "ouvrir un compte"]   # le registre des comptes (09/12, C-036 ; `/outils comptes` depuis le 10/12)
+                   "mes comptes", "mon infrastructure", "infra", "hebergement", "nom de domaine", "abonnements", "quel compte", "ouvrir un compte"]   # le registre des comptes (09/12, C-036 ; `/outils compte` depuis le 10/12)
     toujours: true                         # autonome (aucun requiert), extractible en paquet à la naissance de l'agent
     paquet: true                           # extractible : contrat vérifié par tests/test_paquets.py ; avec lui,
     paquet_avec: [infra]                   # le registre des comptes (socle/infra.py, infra_scan.py), même contrat (10/12)
@@ -195,10 +195,12 @@ remplace:
   courrier: "inbox tout"           # 10/12/2026 : « fais le courrier » la lance toujours
   clean-bureau: clean-ordinateur   # 10/12/2026 : son alias
   scan: "clean-ordinateur scan"    # 10/12/2026 : la CLI `scan` et `done scan` restent
-  merci-rdv: "rdv apres"          # 10/12/2026
-  medias: "presse medias"          # 10/12/2026 : la CLI `medias` et `done medias` restent
-  retours: "editorial retours"     # 10/12/2026 : la CLI `retours` reste
-  infra: "outils comptes"          # 10/12/2026 : la CLI `infra` reste
+  merci-rdv: "rdv next"          # 10/12/2026
+  medias: "presse media"          # 10/12/2026 : la CLI `medias` et `done medias` restent
+  retours: "editorial retour"     # 10/12/2026 : la CLI `retours` reste
+  infra: "outils compte"          # 10/12/2026 : la CLI `infra` reste
+# 16/12/2026 (C-054, décision B du fondateur) : les modes prennent les mots voulus — `rdv next`, `presse media`,
+# `editorial retour`, `outils compte` ; les anciens mots (`apres`, `medias`, `retours`, `comptes`) restent des synonymes.
 # Sortie sans remplaçante : `demandes` (10/12/2026), le circuit de liaison avec des projets qui ont une boîte `_INBOX/`,
 # vit dans la zone personnelle de l'instance qui s'en sert ; son code reste au moteur (`socle/demandes.py`,
 # `done demandes`, lus par le matin et le soir) et la commande revient au produit par simple ajout.

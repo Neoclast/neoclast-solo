@@ -58,7 +58,8 @@ import tracking  # noqa: E402
 from objectif_vue import VERROU, VERROU_DIT, VERROU_VIEUX, dire_oubli, ecran, resume  # noqa: E402,F401
 from objectif_plan import (  # noqa: E402
     DOSSIER, JOURNAL, PLAN, PROPOSEE, SLUG, Refus, controler as _controler, dependants, ecart, empreinte, lire_yaml,
-    _nombre as nombre, date_passee, libelle_critere, ordre_topologique, preuve_finale, touches)
+    _nombre as nombre, date_passee, libelle_critere, ordre_topologique, preuve_finale, touches, appartient as _a,
+    refuser_nouveau)
 
 RESSOURCES = ROOT / "templates/objectif"
 _V, _T, _D = "version", "texte", "bloc"                     # un entier ≥ 1 · du texte · un dict
@@ -276,7 +277,7 @@ def _recalculer(etat: dict, slug: str, gel: set[str]) -> list[str]:
     """Statuts des jalons de cet objectif, jusqu'au point fixe : gelé ⇒ en_attente ; dépendance non satisfaite ⇒
     bloquee (un jalon vérifié qui en a une est ROUVERT, sa preuve reste) ; sinon prete (en_cours gardé)."""
     rouverts = []
-    mien = [a for a in etat["actions"] if a["id"].startswith(f"OBJ-{slug}-") and a["status"] != "abandonnee"]
+    mien = [a for a in etat["actions"] if _a(a, slug) and a["status"] != "abandonnee"]
     change = True
     while change:
         change = False
@@ -319,7 +320,7 @@ def _appliquer(etat: dict, plan: dict, d: Path, racine: Path, retour: dict, rouv
     ids = {aid(slug, j["id"]) for j in plan["jalons"]}
     ref = str((d / JOURNAL).relative_to(racine))
     for a in etat["actions"]:
-        if a["id"].startswith(f"OBJ-{slug}-") and a["id"] not in ids and a["status"] not in tracking.TERMINAL:
+        if _a(a, slug) and a["id"] not in ids and a["status"] not in tracking.TERMINAL:
             a["status"] = "abandonnee"
             a["evidence"] = [*a.get("evidence", []), {"kind": "decision", "reference": ref,
                              "verified_at": maintenant(), "verified_by": "utilisateur"}]
@@ -398,8 +399,7 @@ def _terminer_validation(js: list[dict], etat: dict, d: Path, racine: Path, entr
 
 def nouveau(racine: Path, slug: str, projet: str, objectif_: str) -> Path:
     d = dossier(racine, slug)
-    if (d / PLAN).exists():
-        raise Refus(f"{d.relative_to(racine)} existe déjà")
+    refuser_nouveau(slug, d / PLAN, racine, objectifs(racine))
     if projet not in {x["id"] for x in _etat(racine)["projects"]}:
         raise Refus(f"« {projet} » n'est pas un projet du suivi")
     phrase = " ".join(instance.texte_dit(objectif_, "--objectif").split())   # une phrase ; fichier de travail lu (séance 6)
@@ -548,7 +548,7 @@ def trajectoire(racine: Path, slug: str, aujourd: date, explication: str) -> dic
         e = ecart(ref["plan"], plan)
         finals = {j["id"] for j in plan["jalons"] if j["final"]}
         e["rouverts"] = [k.removeprefix(f"OBJ-{slug}-") for k in _appliquer(deepcopy(etat), plan, d, racine, {})]
-        mien = {a["id"]: a["status"] for a in etat["actions"] if a["id"].startswith(f"OBJ-{slug}-")}
+        mien = {a["id"]: a["status"] for a in etat["actions"] if _a(a, slug)}
         deps = {a["id"]: {x["action_id"] for x in a.get("dependencies", [])} for a in etat["actions"] if a["id"] in mien}
         gel = {k: mien[k] for k in dependants({aid(slug, x) for x in touches(e, finals)} & set(mien), deps)
                if mien[k] not in tracking.TERMINAL}
@@ -873,7 +873,7 @@ def oublier(racine: Path, slug: str, aujourd: date, texte: str, confirme: bool =
             if rx.search(t):
                 preuves[f] = r(t)
         bilan["preuves"] = [str(f.relative_to(racine)) for f in preuves]
-        mien = [a for a in etat["actions"] if a["id"].startswith(f"OBJ-{slug}-")]
+        mien = [a for a in etat["actions"] if _a(a, slug)]
         for a in mien:
             avant_a = deepcopy(a)
             for c in ("title", "next_step"):
@@ -885,11 +885,11 @@ def oublier(racine: Path, slug: str, aujourd: date, texte: str, confirme: bool =
             if a != avant_a:
                 bilan["suivi"].append(a["id"])
         bilan["hors"] += [x["path"] for x in etat.get("archives", [])     # ⭐ : une archive du suivi ne se réécrit
-                          if str(x.get("id", "")).startswith(f"OBJ-{slug}-")]   # jamais (socle) : dite, non touchée
+                          if _a(x, slug)]   # jamais (socle) : dite, non touchée
         bilan["restent"] = sorted({*_ou(nouv_js, rx, JOURNAL), *_ou(lire_yaml(nouveau_plan), rx, PLAN),
                                    *_ou(mien, rx, "suivi")})
         bilan["hors"] = sorted(set(bilan["hors"]))
-        autres = {g: [x for x in v if not str(x.get("id", "")).startswith(f"OBJ-{slug}-")] if isinstance(v, list) else v
+        autres = {g: [x for x in v if not _a(x, slug)] if isinstance(v, list) else v
                   for g, v in etat.items() if g != "actions"} | {"actions": [a for a in etat["actions"] if a not in mien]}
         ailleurs = {*_ou(autres, rx, "suivi")}               # le reste de l'instance qui le recopie : dit, non touché
         for f in [*sorted((racine / "suivi").rglob("*")), racine / "journal/transmissions.md"]:

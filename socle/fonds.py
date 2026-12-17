@@ -697,6 +697,13 @@ def appliquer(racine: Path, donnees: dict, aujourd: date) -> dict:
 # ─────────────────────────────── CLI ───────────────────────────────
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] in (["lancer"], ["empreinte"]):            # C-061 : le script approuvé d'un skill, sans le shell
+        import lancer
+        fin = argv.index("--") if "--" in argv else len(argv)  # --racine se lit avant `--`, jamais dans les arguments
+        r = next((argv[i + 1] for i in range(fin - 1) if argv[i] == "--racine"), None)
+        reste = [x for i, x in enumerate(argv[:fin]) if x != "--racine" and argv[i - 1] != "--racine"] + argv[fin:] if r else argv
+        return lancer.main(reste, Path(r) if r else instance.racine())
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("action", nargs="?", choices=["perimetre", "pour", "rouvrir", "affirmations", "lectures", "ouvrir", "fermer"],
                    default="perimetre")

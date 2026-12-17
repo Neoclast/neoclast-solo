@@ -111,8 +111,8 @@ class Plafond(unittest.TestCase):
     def test_la_table_remplace_dit_les_noms_retires(self):
         r = table()["remplace"]
         for ancien, nouveau in {"courrier": "inbox tout", "clean-bureau": "clean-ordinateur",   # la porte exacte, mode compris
-                                "scan": "clean-ordinateur scan", "merci-rdv": "rdv apres", "medias": "presse medias",
-                                "retours": "editorial retours", "infra": "outils comptes", "routine": "routine-matin",
+                                "scan": "clean-ordinateur scan", "merci-rdv": "rdv next", "medias": "presse media",
+                                "retours": "editorial retour", "infra": "outils compte", "routine": "routine-matin",
                                 "postuler": "opportunite", "emails-perso": "inbox --compte perso",
                                 "matin": "routine-matin", "soir": "routine-soir"}.items():
             with self.subTest(ancien=ancien):

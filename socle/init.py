@@ -217,7 +217,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
                        f"    type: {'gmail' if adresse.endswith('@gmail.com') else 'workspace'}", "    alias: []",
                        f"    envoyer_en_tant_que: [{adresse}]",
                        *([f"    tri: config/{tri_de(cle, 'pro' if 'pro' in comptes else next(iter(comptes)))}"] if "email" in actifs else []),
-                       f"    commande: /inbox{'' if cle == 'pro' else ' --compte ' + cle}"]
+                       f"    commande: /inbox {'pro' if cle == 'pro' else '--compte ' + cle}"]
         premiere = str(next(iter(comptes.values()))).strip().lower()
         signature = " · ".join(x for x in (f"{prenom} {nom}".strip(), str(rep.get("signature") or "").strip()) if x)
         lignes += ["", "expediteur:", "  regle_reponse: \"l'adresse qui a reçu le fil\"",

@@ -292,3 +292,79 @@ class Commande(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Branches(unittest.TestCase):
+    """C-049 (15/12/2026) : les branches au-dessus des projets, un parent facultatif, un projet hors boussole, et la
+    migration des noms préfixés — proposée, jamais écrite seule. Les outils de `Commande`, sans ses tests."""
+    setUp, tearDown, jouer, boussole, dire, lignes, cap = (Commande.setUp, Commande.tearDown, Commande.jouer, Commande.boussole,
+                                                           Commande.dire, Commande.lignes, Commande.cap)
+
+    def test_branche_parent_et_projet_qui_ne_prend_pas_de_rang(self):
+        self.dire({"projets": [
+            {"id": "atelier", "nom": "Mon atelier", "contexte": "professionnel", "branche": "pro"},
+            {"id": "stages", "nom": "Mes stages", "contexte": "professionnel", "sous_projet_de": "atelier"},
+            {"id": "contenus", "nom": "Contenus — skill mère", "contexte": "professionnel", "branche": "assistant", "boussole": "non"}]})
+        cap = boussole.lire_cap(self.d)
+        self.assertEqual((boussole.branche_de(cap, "stages"), boussole.branche_de(cap, "contenus")), ("pro", "assistant"))
+        self.assertEqual(self.lignes(), ["1. Mon atelier — son rang habituel", "2. Mes stages — son rang habituel"])   # pas de rang
+        self.dire({"projets": [{"id": "x", "nom": "X", "contexte": "personnel", "branche": "loisirs"}]}, code=1)       # inconnue
+        (self.d / "config/branches.yml").write_text("branches:\n  loisirs: {titre: Loisirs}\n", encoding="utf-8")
+        self.assertIn("nouveau projet : X", self.dire({"projets": [{"id": "x", "nom": "X", "contexte": "personnel", "branche": "loisirs"}]}))
+        sortie = self.dire({"projets": [{"id": "atelier", "sous_projet_de": "stages"}]}, code=1)                    # témoin : une boucle
+        self.assertIn("boucle", sortie)
+
+    def test_les_noms_prefixes_redeviennent_courts_sur_proposition(self):
+        self.dire({"projets": [
+            {"id": "entreprise", "nom": "3 · Pro › Entrepreneur", "contexte": "professionnel"},
+            {"id": "contenus", "nom": "Pro › Entrepreneur › Contenus", "contexte": "professionnel"},
+            {"id": "livre", "nom": "Mon livre", "contexte": "artistique"}]})
+        avant = self.cap()
+        sortie = self.boussole("noms-courts")
+        self.assertIn("- Pro › Entrepreneur › Contenus  →  Contenus · branche pro · sous entreprise", sortie)
+        self.assertIn("- 3 · Pro › Entrepreneur  →  Entrepreneur · branche pro", sortie)
+        self.assertNotIn("Mon livre  →", sortie)
+        self.assertEqual(self.cap(), avant)                                       # rien n'est écrit d'ici
+        props = yaml.safe_load(sortie.split("`boussole --issues` :\n", 1)[1])
+        self.dire(props)
+        cap = boussole.lire_cap(self.d)
+        self.assertEqual([p["nom"] for p in cap["projets"]], ["Entrepreneur", "Contenus", "Mon livre"])
+        self.assertEqual(boussole.branche_de(cap, "contenus"), "pro")
+        self.assertIn("aucun nom préfixé", self.boussole("noms-courts"))
+
+
+class SavoirsEtRetrait(unittest.TestCase):
+    """C-057, C-059 (16/12/2026) : un savoir se lit dans les données, l'arbre ne se montre jamais à plat, un projet se
+    retire par la CLI avec ce qui en dépend montré avant, `contrats` et `publics` sont des listes ordonnées."""
+    setUp, tearDown, jouer, boussole, dire, lignes, cap = (Commande.setUp, Commande.tearDown, Commande.jouer, Commande.boussole,
+                                                           Commande.dire, Commande.lignes, Commande.cap)
+
+    def arbre_de_test(self):
+        self.dire({"projets": [
+            {"id": "metier", "nom": "Métier", "contexte": "professionnel", "branche": "pro", "boussole": "non",
+             "contrats": ["freelance", "cdd", "cdi"]},
+            {"id": "formateur", "nom": "Formateur", "contexte": "professionnel", "sous_projet_de": "metier", "publics": ["recruteur-rh"]},
+            {"id": "ancien", "nom": "Ancien projet", "contexte": "personnel", "branche": "perso"}]})
+
+    def test_le_savoir_et_l_arbre(self):
+        self.arbre_de_test()
+        cap = boussole.lire_cap(self.d)
+        self.assertEqual([p["id"] for p in boussole.arbre.savoirs(cap)], ["metier"])
+        self.assertEqual(cap["projets"][0]["contrats"], ["freelance", "cdd", "cdi"])
+        ecran = self.boussole("arbre")
+        self.assertIn("Pro\n  ├─ Métier · savoir · contrats : freelance › cdd › cdi\n    ├─ Formateur\nPerso\n  ├─ Ancien projet\nFamille — rien encore", ecran)
+        sortie = self.dire({"projets": [{"id": "metier", "contrats": ["cdi", "cdi"]}]}, code=1)              # témoin
+        self.assertIn("deux fois", sortie)
+
+    def test_retirer_un_projet_montre_ce_qui_en_depend(self):
+        self.arbre_de_test()
+        self.dire({"passages": [{"projet": "ancien", "portee": "jusqu_au", "date": "2026-12-20", "pourquoi": "cette semaine"}]})
+        self.assertIn("sous-projets (Formateur)", self.dire({"retirer_projets": ["metier"]}, code=1))   # témoin : un parent
+        avant = self.cap()
+        sortie = self.dire({"retirer_projets": ["ancien"]}, issue="refuser")
+        self.assertIn("projet retiré de la boussole : Ancien projet", sortie)
+        self.assertIn("ses passages retirés avec lui : 1", sortie)
+        self.assertEqual(self.cap(), avant)                                        # refuser : rien n'est écrit
+        self.dire({"retirer_projets": ["ancien"]})
+        self.assertEqual([p["id"] for p in boussole.lire_cap(self.d)["projets"]], ["metier", "formateur"])
+        self.assertIn("n'est pas un projet", self.dire({"retirer_projets": ["ancien"]}, code=1))

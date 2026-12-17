@@ -67,7 +67,9 @@ def entree(j: dict, c: dict, plan: dict | None, md: str, cahier) -> str:
     return "\n".join(o)
 
 
-def relais(racine: Path, ident: str) -> dict:
+def relais(racine: Path, ident: str, aujourd=None) -> dict:
+    import tracking
+    aujourd = aujourd or tracking.paris_today()
     import cahier
     j, c = cahier.lire(racine, ident), cahier.le_canevas(racine, ident)
     d = cahier._dossier(racine, j["dossier"])
@@ -111,4 +113,7 @@ def relais(racine: Path, ident: str) -> dict:
     else:
         r = _git(d, "commit", "-q", "-m", "Cahier des charges et entrée d'onboarding, depuis le canevas")
         out["commit"] = "fait" if r.returncode == 0 else f"refusé ({r.stderr.strip()[:160]})"
+    import construire                                        # C-047 : le geste suivant, daté, rappelé chaque matin
+    out["construire"] = construire.poser(racine, ident, j.get("titre") or c["nom"], (plan or {}).get("projet") or c.get("projet"),
+                                         d, plan, aujourd)
     return out

@@ -1,6 +1,6 @@
 ---
 description: "L'équipe média : les textes pour la presse (vibe : communiqué, dossier de presse, pitch, écrits pour une cible nommée, dans le discours médias de l'utilisateur) et les médias à viser (aim : la carte des médias par projet, chaque média qualifié, chaque sollicitation reçue jugée et dite) ; relevés par script, une réponse de l'utilisateur écrite par la CLI, fins vérifiées. Ne diffuse jamais, n'écrit à personne."
-argument-hint: "[communique <venture> [cible] | dossier <venture> | relire <fichier> | medias | chercher <projet|segment> [n] | qualifier <id de fil Gmail | URL> | vide = l'état des textes presse]"
+argument-hint: "[communique <venture> [cible] | dossier <venture> | relire <fichier> | media (ou medias) | chercher <projet|segment> [n] | qualifier <id de fil Gmail | URL> | vide = l'état des textes presse]"
 ---
 
 # Commande : /presse
@@ -36,8 +36,8 @@ argument-hint: "[communique <venture> [cible] | dossier <venture> | relire <fich
    - `relire <fichier>` : vibe repasse sa grille sur un texte retouché par l'utilisateur (Google Doc ou fichier), dit ce qui
      passe et ce qui reste à trancher ; le `greffier` capitalise ses retouches.
    - sans argument : l'état seulement, puis l'utilisateur tranche les échéances passées ; s'il reste des
-     sollicitations médias à juger (`solo medias`), le dire en une ligne avec « → `/presse medias` ».
-   - `medias` · `chercher …` · `qualifier …` : « Les médias » ci-dessous.
+     sollicitations médias à juger (`solo medias`), le dire en une ligne avec « → `/presse media` ».
+   - `media` (ou `medias`) · `chercher …` · `qualifier …` : « Les médias » ci-dessous.
 3. **L'utilisateur répond une fois** : pour chaque texte `a_relire`, `valide <AAAA-MM-JJ>` (la date de diffusion qu'il veut) ·
    `retouche <ce qui change>` (vibe réécrit) · `abandonne <raison>` ; pour chaque texte `valide` dont la date est
    passée, `diffuse <date> <à qui>` · `reporte <date>`.
@@ -70,7 +70,7 @@ parcours, jamais en titre ni en chapeau · pas de nom de client · jamais « for
 - Écrire une date de diffusion ou un destinataire que l'utilisateur n'a pas donnés.
 - Éditer un frontmatter presse, l'annexe V1 ou l'ADN à la main pour faire passer `done presse`.
 
-## Les médias : `/presse medias`, `chercher`, `qualifier` (aim)
+## Les médias : `/presse media`, `chercher`, `qualifier` (aim)
 
 Le texte entier de l'équipe qui cherche **qui parlera de ses projets**, gardé tel quel. Sa fin vérifiée reste `done medias`.
 
@@ -99,7 +99,7 @@ Le texte entier de l'équipe qui cherche **qui parlera de ses projets**, gardé 
      `config/medias.yml` § qualification, fiche créée par la CLI, carte mise à jour. Payant = `pas_de_suite` + prix.
    - `qualifier <fil | URL>` : la session lit le fil (Gmail) ou la page ; aim juge (gratuit ou payant, mailing ou
      message personnel, projet visé, angle), crée ou complète la fiche, et rend **la ligne à l'utilisateur**.
-   - `medias` : les sollicitations en attente d'abord (aim les juge toutes), puis la carte.
+   - `media` : les sollicitations en attente d'abord (aim les juge toutes), puis la carte.
 3. **L'utilisateur répond une fois**, pour chaque sollicitation jugée et chaque média `a_contacter` : `go` (vibe écrit le pitch
    ou plume le mail, action `ACT-MEDIA-<SLUG>-<AAAAMMJJ>` ouverte) · `plus_tard <date>` · `ecarte <raison>` (fiche
    `pas_de_suite`, raison dans `prochaine_action`). Une sollicitation payante qu'il veut quand même : `go` avec son mot.

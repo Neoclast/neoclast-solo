@@ -125,6 +125,8 @@ if __name__ == "__main__":
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/premier_contact.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["criteres"]:  # la grille de tri posée au premier besoin (socle/criteres.py, P3 du 02/12) : PyYAML via uv
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/criteres.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["inventaire"]:  # l'inventaire des compétences et les écarts de la vitrine (socle/inventaire.py, 16/12)
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/inventaire.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["jobs"]:  # alertes emploi (socle/jobs.py) : PyYAML et lecture Gmail via uv
         import os
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/jobs.py"), *sys.argv[2:]])
@@ -146,6 +148,8 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["formation"]:  # se former sur un sujet, à tout niveau (socle/formation.py)
         import os
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/formation.py"), *sys.argv[2:]])
+    if sys.argv[1:3] in (["objectif", "retirer"], ["objectif", "rouvrir"]):  # C-051 p3 (socle/objectif_gestes.py, 17/12)
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/objectif_gestes.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["objectif"]:  # un objectif vérifiable, ses jalons et leurs preuves (socle/objectif.py)
         import os
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/objectif.py"), *sys.argv[2:]])

@@ -87,7 +87,7 @@ argument-hint: "<objectif en une phrase> · point <slug> · oublier <slug> · (v
     seul champ obligatoire, avec ses mots ; la revue est figée au journal. « Affiner » ou « changer de cap » **propose**
     (une trajectoire, le canevas modifié, avant → après), jamais écrit dans le même geste. Le point et le matin disent
     le sprint en cours, puis « revue due » ; les relevés se font chaque semaine dans `/hebdo`. **Une revue d'un OKR qui
-    publie passe d'abord par `/editorial retours`** (C-034) : le matin le met en routine (« le relevé des retours […] avant la
+    publie passe d'abord par `/editorial retour`** (C-034) : le matin le met en routine (« le relevé des retours […] avant la
     revue du sprint ») ; les chiffres relevés nourrissent ses résultats clés, puis vient le verdict. La page de l'OKR montre
     les sprints passés, en cours, et ceux à venir jusqu'à l'échéance de l'OKR (chacun se déplie sur la phrase à dire),
     les jalons qui y tombent ; un fil relie les trois pages : canevas · OKR · stratégie.
@@ -97,7 +97,7 @@ argument-hint: "<objectif en une phrase> · point <slug> · oublier <slug> · (v
     privé, une fois publiée, se garde : `objectif strategie <slug> https://…`. Le rattacher ne change pas le plan.
     **Une stratégie qui publie pose sa boucle de retour dans le même tour** (C-034 : « tu devrais être censé
     comprendre que ces posts vont apporter des statistiques ») : tu la lis ; si elle prévoit des posts, des articles
-    ou des lettres, quel que soit le réseau, tu poses `/editorial retours` (son rythme, puis la voie de chaque canal) sans
+    ou des lettres, quel que soit le réseau, tu poses `/editorial retour` (son rythme, puis la voie de chaque canal) sans
     attendre qu'il le demande — le rattachement le rappelle tant que la boucle n'est pas posée.
 12. **Le carnet de réflexion et le bilan de fin** (C-033, 09/12 : « un petit carnet qui va être lié aux OKR […] on l'a
     souvent sous le nez »). Une phrase forte qu'il dit pendant un OKR (🔥) s'écrit **dans le tour**, mot pour mot :

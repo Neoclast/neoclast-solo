@@ -25,3 +25,11 @@ Ce que tu fais et ton tarif, dans tes mots : « {offre} »
 
 ## L'ordre de passage (il ne s'applique qu'aux survivants)
 Lexicographique, sans additionner : contrat → argent → fraîcheur → accès direct → lieu → terrain.
+
+## Les seuils (lus par le tri automatique : une seule source)
+Le plancher CDI en euros bruts annuels (`null` = pas de plancher). Le changer ici suffit : le tri le lit ici.
+
+```yaml
+seuils:
+  cdi_salaire_min: null
+```

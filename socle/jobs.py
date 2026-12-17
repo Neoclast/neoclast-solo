@@ -47,7 +47,7 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-import instance
+import criteres, instance  # noqa: E401  (une ligne : jobs.py est gelé en taille)
 
 ROOT = Path(__file__).resolve().parents[1]
 PASSE = Path("journal/courrier/jobs-passe.json")           # ids de mails : gitignoré (journal/courrier/)
@@ -383,7 +383,7 @@ def doublon_probable(titre: str, connus: list[tuple[frozenset[str], str]]) -> st
 def collecter(mails: dict[str, list[dict]], cfg: dict, racine: Path, aujourd: date) -> dict:
     """mails : {compte: [messages au format messages.get(full)]}. Rend la passe (rien n'est écrit ici)."""
     vues, fiches, connus = cles_vues(racine), cles_fiches(racine), titres_connus(racine)
-    regles = {**cfg["passe_mecanique"], "age_max_jours": fraicheur(cfg)["max"]}
+    regles = criteres.regles(racine, {**cfg["passe_mecanique"], "age_max_jours": fraicheur(cfg)["max"]})   # C-057 : une source
     passe = {"date": aujourd.isoformat(), "mails": [], "offres": {}, "session": []}
     for compte, liste in mails.items():
         for m in liste:

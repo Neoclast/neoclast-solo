@@ -167,9 +167,13 @@ Mot pour mot depuis `signatures:` de `config/comptes.yml` (le lint SIGNATURE les
   perso, le brouillon déposé dans Chrome). **Jamais un envoi** : c'est l'utilisateur qui clique. Son id s'écrit aussitôt dans
   l'échange : `fiche set <échange> brouillon_gmail=<id>` (`done inbox` relie chaque brouillon de la passe à son
   échange et le relinte ; un brouillon sans échange bloque la fin de passe).
+- **Son lien, dans la même réponse** (C-046) : l'outil de dépôt ne rend que l'id du brouillon ; une recherche
+  `in:drafts to:<destinataire> subject:"<objet>"` rend l'id de son message, puis `python3 scripts/solo.py brouillon lien
+  --compte <boîte> --message <id> --fiche <échange>` rend le lien et le note (`brouillon_lien`). Déposé dans un fil :
+  `--fil <id du fil>` suffit. Un lien par brouillon, à côté de son objet et de son destinataire.
 - Dans `journal/courrier/a-traiter.md`, la ligne passe à `[~] brouillon prêt (id du brouillon)`.
 - Une ligne dans `journal/courrier/journal.md` : date, id du fil, « brouillon Plume ».
-- Un **compte rendu** à l'utilisateur : le brouillon en clair, le résultat du lint, les 8 critères cochés, et les questions s'il en reste.
+- Un **compte rendu** à l'utilisateur : le lien du brouillon d'abord, le brouillon en clair, le résultat du lint, les 8 critères cochés, et les questions s'il en reste.
 
 ## Interdits (durs)
 - Envoyer, programmer un envoi, transférer.

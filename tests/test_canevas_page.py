@@ -72,7 +72,7 @@ class Poser(Instance):
     def test_le_canevas_se_garde_et_ses_trous_se_comptent(self):
         code, sortie = self.cli("poser", "seances-eleves", dit=DIT)
         self.assertEqual(code, 0, sortie)
-        c = yaml.safe_load((self.d / "00-boussole/canevas/seances-eleves.yml").read_text(encoding="utf-8"))
+        c = yaml.safe_load((self.d / "canevas/seances-eleves.yml").read_text(encoding="utf-8"))
         self.assertEqual((c["projet"], c["nom"], c["maj"]), ("seances", "Création de séances", "2026-12-05"))
         self.assertEqual(c["cases"]["lien"], [{"texte": "Un rendez-vous fixe chaque semaine", "origine": "proposition"}])
         self.assertIn("4 trou(s) : fais, appui, coute, rapporte", sortie)          # « avec_qui » est sans objet : pas un trou
@@ -80,7 +80,8 @@ class Poser(Instance):
         self.assertIn("seances-eleves · « Création de séances » · projet seances · 4 trou(s)", self.cli()[1])
 
     def test_temoin_un_canevas_refuse_n_ecrit_rien(self):
-        for nom, brut, mot in (("seances-eleves", {**DIT, "projet": "inconnu"}, "n'est pas dans la boussole"),
+        for nom, brut, mot in (("seances-eleves", {**DIT, "projet": "inconnu"}, "jamais le seul projet accepté par défaut"),
+                               ("seances-eleves", {**DIT, "projet": "x", "hors_boussole": "ailleurs"}, "`hors_boussole`"),
                                ("seances-eleves", {**DIT, "cases": {"clients": ["x"]}}, "clés inconnues"),
                                ("seances-eleves", {**DIT, "cases": {"apporte": ["ligne 1\nligne 2"]}}, "une ligne"),
                                ("seances-eleves", {**DIT, "cases": {"apporte": [{"texte": "x", "origine": "sienne"}]}}, "origine"),
@@ -90,7 +91,364 @@ class Poser(Instance):
                 self.assertEqual(code, 2)
                 self.assertIn("⛔ rien n'est écrit", sortie)
                 self.assertIn(mot, sortie)
-                self.assertFalse((self.d / "00-boussole/canevas").exists())
+                self.assertFalse((self.d / "00-boussole/canevas").exists() or (self.d / "canevas").exists())
+
+
+class Maison(Instance):
+    """C-056, C-041 point 2 : la maison des canevas hors de la boussole, et le déménagement sans geste."""
+
+    def test_un_canevas_hors_boussole_se_pose_sans_que_la_boussole_grossisse(self):
+        cap = (self.d / "00-boussole/cap.md").read_text(encoding="utf-8") if (self.d / "00-boussole/cap.md").is_file() else None
+        for hors in ("assistant", "savoir"):
+            code, sortie = self.cli("poser", f"outil-{hors}", dit={**DIT, "projet": f"mon-{hors}", "hors_boussole": hors})
+            self.assertEqual(code, 0, sortie)
+            c = yaml.safe_load((self.d / f"canevas/outil-{hors}.yml").read_text(encoding="utf-8"))
+            self.assertEqual((c["projet"], c["hors_boussole"]), (f"mon-{hors}", hors))
+        self.assertEqual(cap, (self.d / "00-boussole/cap.md").read_text(encoding="utf-8") if cap is not None else None)
+        code, sortie = self.cli("poser", "outil-x", dit={**DIT, "projet": "mon-assistant"})       # témoin : sans le dire, refusé
+        self.assertEqual(code, 2)
+        self.assertIn("A un projet de la boussole", sortie)
+
+    def test_l_ancien_dossier_est_lu_puis_demenage_au_premier_geste(self):
+        vieux = self.d / "00-boussole/canevas"
+        vieux.mkdir(parents=True)
+        (vieux / "ancien.yml").write_text(yaml.safe_dump({**DIT, "type": "canevas", "maj": "2026-12-01"}, allow_unicode=True), encoding="utf-8")
+        (vieux / "double.yml").write_text(yaml.safe_dump({**DIT, "nom": "L'ancien double"}, allow_unicode=True), encoding="utf-8")
+        (self.d / "canevas").mkdir()
+        (self.d / "canevas/double.yml").write_text(yaml.safe_dump({**DIT, "nom": "Le nouveau double"}, allow_unicode=True), encoding="utf-8")
+        self.assertEqual({c["id"]: c["nom"] for c in canevas.poses(self.d)},
+                         {"ancien": "Création de séances", "double": "Le nouveau double"})      # lu avant tout geste
+        code, sortie = self.cli("poser", "seances-eleves", dit=DIT)
+        self.assertEqual(code, 0, sortie)
+        self.assertTrue((self.d / "canevas/ancien.yml").is_file())
+        self.assertFalse((vieux / "ancien.yml").exists())
+        self.assertIn("00-boussole/canevas/double.yml : le même nom existe déjà", sortie)
+        self.assertTrue((vieux / "double.yml").is_file())                                    # jamais écrasé
+        self.assertIn("Le nouveau double", (self.d / "canevas/double.yml").read_text(encoding="utf-8"))
+
+
+class Branches(Instance):
+    """C-049 : la branche et la boussole de chaque canevas, dans les données de la page."""
+
+    def test_chaque_canevas_dit_sa_branche_et_s_il_est_dans_la_boussole(self):
+        import boussole
+        from datetime import datetime
+        boussole.appliquer(self.d, {"issue": "appliquer", "projets": [{"id": "seances", "branche": "pro"},
+                                                                       {"id": "emploi", "boussole": "non"}]}, datetime(2026, 12, 5, 9))
+        self.cli("poser", "seances-eleves", dit=DIT)
+        self.cli("poser", "outil", dit={**DIT, "projet": "mon-assistant", "hors_boussole": "assistant"})
+        self.cli("poser", "metier", dit={**DIT, "projet": "conseil", "hors_boussole": "savoir"})
+        self.cli("poser", "cv", dit={**DIT, "projet": "emploi"})
+        d = canevas.donnees(self.d, J)
+        vu = {c["id"]: (c["branche"], c["dans_boussole"]) for c in d["canevas"]}
+        self.assertEqual(vu, {"exemple": ("assistant", False), "seances-eleves": ("pro", True), "outil": ("assistant", False),
+                              "metier": ("a-ranger", False), "cv": ("a-ranger", False)})
+        self.assertEqual([b["id"] for b in d["branches"]], ["pro", "perso", "famille", "assistant", "a-ranger"])
+        html = canevas.page(self.d, J).read_text(encoding="utf-8")
+        self.assertIn('id="rang-branches"', html)
+        self.assertIn('id="seul-boussole"', html)
+
+
+class Reference(Instance):
+    """C-057 d5 et d12, C-058 r1, C-060 § 5.1 (16/12) : un canevas de référence par projet, affiché en premier."""
+
+    def test_une_reference_par_projet_affichee_en_premier(self):
+        self.cli("poser", "a-strategie", dit={**DIT, "dimension": "strategie"})
+        self.cli("poser", "b-offre", dit={**DIT, "dimension": "produit"})
+        code, _ = self.cli("poser", "z-metier", dit={**DIT, "dimension": "reference"})
+        self.assertEqual(code, 0)
+        self.assertEqual([c["id"] for c in canevas.poses(self.d)], ["z-metier", "b-offre", "a-strategie"])
+        code, sortie = self.cli("poser", "y-autre", dit={**DIT, "dimension": "reference"})    # témoin : une seconde
+        self.assertEqual(code, 2)
+        self.assertIn("déjà son canevas de référence", sortie)
+        self.assertTrue(canevas.ARGENT.search("les honoraires du cabinet"))
+        self.assertFalse(canevas.ARGENT.search("le cabinet comptable"))
+
+
+class LotB(Instance):
+    """Lot B du plan v2 (16/12) : les savoirs lus dans la boussole, un parent qui n'attend jamais son tour, la branche de
+    l'assistant à son nom, le pourquoi et les liens d'un canevas (lus des deux côtés), le récap de branche."""
+
+    def test_savoirs_liens_et_attente(self):
+        import boussole
+        from datetime import datetime
+        boussole.appliquer(self.d, {"issue": "appliquer", "projets": [
+            {"id": "metier", "nom": "Métier", "contexte": "professionnel", "branche": "pro", "boussole": "non"},
+            {"id": "seances", "sous_projet_de": "metier"}]}, datetime(2026, 12, 5, 9))
+        self.cli("poser", "seances-ref", dit={**DIT, "dimension": "reference", "intro": "Ce que je fais pour mes élèves.",
+                                              "commanditaire": "le club"})
+        code, _ = self.cli("poser", "compta", dit={**DIT, "projet": "mon-assistant", "hors_boussole": "assistant",
+                                                   "relie": [{"canevas": "seances-ref", "sens": "sert", "mot": "tient les comptes"}]})
+        self.assertEqual(code, 0)
+        d = canevas.donnees(self.d, J)
+        par = {c["id"]: c for c in d["canevas"]}
+        self.assertEqual(d["savoirs"], [{"id": "metier", "nom": "Métier", "branche": "pro"}])
+        self.assertEqual(par["seances-ref"]["ancetres"], ["metier"])
+        self.assertEqual(par["compta"]["liens"]["droite"][0]["nom"], "Création de séances")
+        self.assertEqual(par["seances-ref"]["liens"]["gauche"][0]["canevas"], "compta")       # l'inverse, lu seul
+        self.assertNotIn("Métier", [a["nom"] for a in d["attente"]])                       # un parent n'attend pas
+        self.assertIn("Trouver un emploi", [a["nom"] for a in d["attente"]])               # témoin : un projet sans canevas
+        self.assertEqual(next(b["titre"] for b in d["branches"] if b["id"] == "assistant"), par["compta"]["projet_nom"])
+        code, sortie = self.cli("poser", "x", dit={**DIT, "relie": [{"canevas": "compta", "sens": "vers", "mot": "m"}]})
+        self.assertEqual(code, 2)                                                           # témoin : un sens inconnu
+        self.assertIn("relie[1].sens", sortie)
+        html = canevas.page(self.d, J).read_text(encoding="utf-8")
+        for attendu in ('id="rang-savoirs"', 'id="pourquoi"', 'id="liaisons"', 'id="pitchs"', 'id="aller"', '"📌 Récap "'):
+            self.assertIn(attendu, html)
+
+
+class Pitchs(unittest.TestCase):
+    """C-057 d7 : le 🎤 d'une référence montre les publics de son projet (ou du savoir au-dessus), formats validés seuls."""
+
+    def test_publics_herites_et_formats_valides_seuls(self):
+        import types
+        import canevas_liens
+        cap = {"projets": [{"id": "metier", "publics": ["recruteur-rh"]}, {"id": "formateur", "sous_projet_de": "metier"}]}
+        self.assertEqual(canevas_liens.publics_de(cap, "formateur"), ["recruteur-rh"])
+        faux = types.SimpleNamespace(FORMATS=("courte", "longue"), publics=lambda r: {"recruteur-rh": {"titre": "Recruteur"}},
+                                     lire_pitch=lambda r, s, p: ({}, {"courte": "Bonjour", "longue": "Pas encore"}),
+                                     etat_format=lambda r, fm, t, f: {"etat": "valide" if f == "courte" else "manquant"})
+        with mock.patch.dict(sys.modules, {"promoter": faux}):
+            self.assertEqual(canevas_liens.pitchs(Path("."), "formateur", ["recruteur-rh"]),
+                             [{"public": "recruteur-rh", "titre": "Recruteur", "formats": {"courte": "Bonjour"}}])
+        self.assertEqual(canevas_liens.pitchs(Path("."), "formateur", []), [])            # témoin : sans public, rien
+
+
+class LotC(Instance):
+    """Lot C du plan v2 (16/12) : une ligne a un id, cite une ressource qui se déplie, cite un segment défini une fois ;
+    le nom réel d'un segment privé reste hors de git et hors de la page à partager ; les partenaires sont typés."""
+
+    def dire(self, action, dit):
+        return self.cli(action, dit=dit)
+
+    def test_lignes_segments_prive_et_partenaires(self):
+        (self.d / "docs").mkdir(exist_ok=True)
+        (self.d / "docs/reglement.md").write_text("# Règlement\n## Tarifs\n10 € la séance\n## Horaires\nle soir\n", encoding="utf-8")
+        (self.d / "famille").mkdir(exist_ok=True)
+        (self.d / "famille/x.md").write_text("secret\n", encoding="utf-8")
+        dit = {**DIT, "cases": {**DIT["cases"],
+               "pour_qui": [{"texte": "Mon fils", "segment": "enfant"}],
+               "appui": [{"texte": "Le règlement", "id": "reglement", "ressource": "docs/reglement.md#tarifs"},
+                         {"texte": "Ses notes", "ressource": "famille/x.md"}, {"texte": "Le site", "ressource": "https://exemple.fr"}],
+               "avec_qui": [{"texte": "Le cabinet", "id": "cabinet", "type": "capacite"},
+                            {"texte": "La mairie", "type": "acces", "proposition": "des commerces vivants"}, "Un ami"],
+               "coute": [{"texte": "Les honoraires", "partenaire": "cabinet"}, "2 h par semaine"]}}
+        code, sortie = self.cli("poser", "seances", dit=dit)
+        self.assertEqual(code, 2)                                                  # témoin : un segment jamais défini
+        self.assertIn("segment « enfant » inconnu", sortie)
+        self.assertEqual(self.dire("segment", {"segments": {"enfant": {"nom": "Mon enfant", "prive": "oui"}}})[0], 0)
+        self.assertEqual(self.dire("prive", {"segments": {"enfant": "Léo"}})[0], 0)
+        ignores = (self.d / ".gitignore").read_text(encoding="utf-8").splitlines()
+        for f in ("canevas/_prive.yml", "_vues/canevas.html", "_vues/canevas-lien.html"):
+            self.assertIn(f, ignores)
+        code, sortie = self.cli("poser", "seances", dit=dit)
+        self.assertEqual(code, 0, sortie)
+        self.assertIn("1 partenaire(s) sans type", sortie)
+        self.assertNotIn("_segments", [c["id"] for c in canevas.poses(self.d)])
+        lignes = {c["id"]: c for c in canevas.donnees(self.d, J)["canevas"]}["seances"]["cases"]
+        self.assertEqual(lignes["appui"][0]["deplie"], {"etat": "ici", "texte": "## Tarifs\n10 € la séance"})
+        self.assertEqual([x["deplie"]["etat"] for x in lignes["appui"][1:]], ["prive", "hors"])
+        self.assertEqual(lignes["pour_qui"][0]["segment_nom"], "Léo (Mon enfant)")
+        self.assertEqual(lignes["coute"][0]["partenaire_nom"], "Le cabinet")
+        partage = {c["id"]: c for c in canevas.donnees(self.d, J, partage=True)["canevas"]}["seances"]["cases"]
+        self.assertEqual(partage["pour_qui"][0]["segment_nom"], "Mon enfant")       # la page à partager : le rôle seul
+        self.assertNotIn("Léo", canevas.page(self.d, J, partage=True).read_text(encoding="utf-8"))
+        mauvais = {**dit, "cases": {**dit["cases"], "coute": [{"texte": "x", "partenaire": "mairie"}]}}
+        self.assertIn("type capacite", self.cli("poser", "seances", dit=mauvais)[1])  # témoin : un coût rattaché à rien
+        self.assertIn("n'est pas un segment privé", self.dire("prive", {"segments": {"autre": "Zoé"}})[1])
+
+    def test_un_nom_prive_n_entre_jamais_dans_une_page_suivie_par_git(self):
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(self.d)], check=True)
+        (self.d / "_vues").mkdir(exist_ok=True)
+        (self.d / "_vues/canevas.html").write_text("x", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.d), "add", "-f", "_vues/canevas.html"], check=True)
+        self.dire("segment", {"segments": {"enfant": {"nom": "Mon enfant", "prive": "oui"}}})
+        code, sortie = self.dire("prive", {"segments": {"enfant": "Léo"}})
+        self.assertEqual(code, 2)
+        self.assertIn("git rm --cached _vues/canevas.html", sortie)
+        self.assertFalse((self.d / "canevas/_prive.yml").exists())
+
+
+class Greffe(Instance):
+    """Lot G (16/12, C-060) : un skill déclare ce qu'il lui faut par sorte d'entité ; la greffe propose, ne pose que les
+    questions qui manquent, nomme depuis les réponses, écrit sur `--appliquer` seulement, et une même structure se greffe
+    une fois."""
+
+    def setUp(self):
+        super().setUp()
+        d = self.d / ".claude/skills/compta"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "greffe.yml").write_text((ROOT / "templates/greffe.yml").read_text(encoding="utf-8"), encoding="utf-8")
+        self.cli("poser", "seances", dit=DIT)
+        self.cli("poser", "stages", dit={**DIT, "nom": "Mes stages"})
+
+    def greffer(self, ident, *plus, reponses=None):
+        args = ["greffer", ident, "--skill", "compta", "--entite", "societe", *plus]
+        if reponses is not None:
+            f = Path(self.t.name) / "rep.yml"
+            f.write_text(yaml.safe_dump(reponses, allow_unicode=True), encoding="utf-8")
+            args += ["--reponses", str(f)]
+        return self.cli(*args)
+
+    def test_proposer_puis_appliquer(self):
+        avant = (self.d / "canevas/seances.yml").read_text(encoding="utf-8")
+        code, sortie = self.greffer("seances")
+        self.assertEqual(code, 0, sortie)
+        self.assertIn("+ fais : Tenir la comptabilité", sortie)
+        self.assertIn("? banques", sortie)
+        self.assertIn("? comptable — Qui est un cabinet d'expertise comptable ?", sortie)
+        self.assertEqual((self.d / "canevas/seances.yml").read_text(encoding="utf-8"), avant)       # rien d'écrit
+        code, sortie = self.greffer("seances", "--porteur", "ma-societe", "--appliquer",
+                                    reponses={"banques": "deux banques", "comptable": "Cabinet Alpha"})
+        self.assertEqual(code, 0, sortie)
+        c = next(x for x in canevas.poses(self.d) if x["id"] == "seances")
+        self.assertIn({"texte": "Cabinet Alpha", "origine": "proposition", "type": "capacite",
+                       "detail": "Un cabinet d'expertise comptable"}, c["cases"]["avec_qui"])
+        self.assertEqual(c["greffes"][0]["reponses"], {"banques": "deux banques", "comptable": "Cabinet Alpha"})
+        self.assertNotIn("Questions qui manquent", self.greffer("seances")[1])                     # plus rien à demander
+        self.assertEqual(sum(x["texte"] == "Tenir la comptabilité" for x in c["cases"]["fais"]), 1)
+        code, sortie = self.greffer("stages", "--porteur", "ma-societe", "--appliquer")             # même structure
+        self.assertNotIn("? banques", sortie)                                # lot F : déjà répondu pour cette structure
+        stages = next(x for x in canevas.poses(self.d) if x["id"] == "stages")
+        self.assertEqual(stages["relie"], [{"canevas": "seances", "sens": "servi", "mot": "son « compta » est porté par"}])
+        self.assertNotIn("Cabinet Alpha", str(stages["cases"].get("avec_qui")))
+
+    def test_hors_compta_le_partenaire_deja_la_se_complete(self):
+        """G bis (17/12, C-062) : « Le club » déjà dans Avec qui est le partenaire de rôle `club` ; le titre des portes
+        vient du skill (ou un titre neutre), jamais « les pièces » de la comptabilité."""
+        d = self.d / ".claude/skills/seance"
+        d.mkdir(parents=True)
+        (d / "greffe.yml").write_text(yaml.safe_dump({"activite": "Préparer et mener les séances", "entites": {"personne": {
+            "partenaires": [{"texte": "Le club qui accueille", "type": "acces", "role": "club"}],
+            "portes": ["mes carnets", "les vidéos"]}}}, allow_unicode=True), encoding="utf-8")
+        self.cli("poser", "danse", dit={**DIT, "projet": "seances", "nom": "Danse", "sans_objet": [],
+                                        "cases": {**DIT["cases"], "avec_qui": [{"texte": "Le club"}]}})
+        code, sortie = self.cli("greffer", "danse", "--skill", "seance", "--entite", "personne", "--appliquer")
+        self.assertEqual(code, 0, sortie)
+        self.assertNotIn("? club", sortie)                                   # déjà là : pas de question
+        c = next(x for x in canevas.poses(self.d) if x["id"] == "danse")
+        self.assertEqual(c["cases"]["avec_qui"], [{"texte": "Le club", "origine": "mots", "type": "acces",
+                                                   "detail": "Le club qui accueille"}])
+        self.assertIn("Où je trouve ce qu'il me faut : mes carnets · les vidéos", [x["texte"] for x in c["cases"]["par_ou"]])
+        self.assertIn("+ par_ou : Où aller chercher les pièces", self.greffer("seances")[1])   # témoin : le titre du skill compta
+
+    def test_temoins(self):
+        f = self.d / ".claude/skills/compta/greffe.yml"
+        f.write_text(f.read_text(encoding="utf-8").replace("Le registre des pièces", "Le forfait de 120 €"), encoding="utf-8")
+        self.assertIn("aucun montant", self.greffer("seances")[1])
+        self.assertIn("--entite", self.cli("greffer", "seances", "--skill", "inconnu", "--entite", "x")[1] + "--entite")
+        self.assertIn("ne déclare rien", self.cli("greffer", "seances", "--skill", "inconnu", "--entite", "societe")[1])
+
+
+class QuiExecute(Instance):
+    """Lot H (17/12, C-062, C-064, C-065) : une ligne dit qui l'exécute (skill, routine, OKR, manuel ; hybride quand le
+    dernier geste est à l'utilisateur) ; la marque prime sur l'origine, survit au oui, et la page compte les trous."""
+
+    def poser(self, ident, **cases):
+        return self.cli("poser", ident, dit={**DIT, "dimension": "reference", "cases": {**DIT["cases"], **cases}})
+
+    def test_le_champ_la_marque_et_les_trous(self):
+        self.assertIn("📌 1 proposition(s) en attente sur une référence", self.poser("seances")[1])   # celle de DIT
+        self.assertNotIn("en attente sur une référence", self.cli("poser", "seances", dit=DIT)[1])   # témoin : pas une référence
+        self.assertEqual(self.poser("seances", fais=[{"texte": "Préparer", "execute": "robot"}])[0], 2)
+        self.assertEqual(self.poser("seances", fais=[{"texte": "Préparer", "hybride": "oui"}])[0], 2)    # sans execute
+        code, sortie = self.poser("seances", fais=[{"texte": "Préparer les séances", "execute": "skill:seance", "origine": "accepte"},
+                                                   {"texte": "Écrire aux parents", "execute": "manuel", "hybride": "oui"},
+                                                   {"texte": "Ranger la salle"}],
+                                  lien=[{"texte": "Un rendez-vous fixe", "execute": "routine"}, {"texte": "Les stages d'été"}])
+        self.assertEqual(code, 0, sortie)
+        self.assertIn("1 activité(s) sans exécutant", sortie)
+        self.assertIn("1 ligne(s) du lien sans routine ni OKR", sortie)
+        self.assertNotIn("en attente sur une référence", sortie)                  # aucune proposition ici
+        self.assertIn("le skill « seance » n'est pas installé", sortie)
+        ecran = self.cli("montrer", "seances")[1]
+        self.assertIn("🧩 skill seance", ecran)
+        self.assertIn("✋ manuel · hybride", ecran)
+        self.assertNotIn("✅", next(l for l in ecran.splitlines() if "Préparer les séances" in l))
+        (self.d / ".claude/skills/seance").mkdir(parents=True)
+        (self.d / ".claude/skills/seance/SKILL.md").write_text("---\nname: seance\n---\n", encoding="utf-8")
+        self.assertNotIn("n'est pas installé", self.cli("montrer", "seances")[1])                 # témoin : installé, silence
+        self.cli("poser", "atelier-seance", dit={"projet": "seances", "nom": "Le skill séance", "skill": "seance",
+                                                 "cases": {"apporte": ["Des séances prêtes"]}})
+        c = {x["id"]: x for x in canevas.donnees(self.d, J)["canevas"]}["seances"]
+        x = c["cases"]["fais"][0]
+        self.assertEqual((x["execute_nom"], x.get("execute_vers")), ("🧩 skill seance", "atelier-seance"))
+
+    def test_la_greffe_pose_la_marque_et_elle_survit_au_oui(self):
+        d = self.d / ".claude/skills/compta"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "greffe.yml").write_text((ROOT / "templates/greffe.yml").read_text(encoding="utf-8"), encoding="utf-8")
+        self.poser("seances")
+        self.cli("greffer", "seances", "--skill", "compta", "--entite", "societe", "--appliquer")
+        c = next(x for x in canevas.poses(self.d) if x["id"] == "seances")
+        ligne = next(x for x in c["cases"]["fais"] if x["texte"] == "Tenir la comptabilité")
+        self.assertEqual(ligne["execute"], "skill:compta")
+        f = self.d / "canevas/seances.yml"
+        brut = yaml.safe_load(f.read_text(encoding="utf-8"))
+        brut["cases"]["fais"][-1]["origine"] = "accepte"                    # son oui
+        f.write_text(yaml.safe_dump(brut, allow_unicode=True), encoding="utf-8")
+        ligne = next(l for l in self.cli("montrer", "seances")[1].splitlines() if "Tenir la comptabilité" in l)
+        self.assertIn("🧩 skill compta", ligne)
+        self.assertNotIn("ⓟ", ligne)
+        self.assertNotIn("✅", ligne)
+
+
+class QuestionsDuSkill(unittest.TestCase):
+    """C-052 point 7 (lot E, 17/12) : les questions de construction sont dans le skill, pas seulement appliquées par
+    l'assistant d'une instance."""
+
+    def test_les_questions_sont_ecrites(self):
+        for x in ("boussole arbre", "une entreprise, ou un service d'une de tes entreprises ?", "qui le commande ?",
+                  "À qui la valeur va-t-elle ?", "Ce segment existe-t-il déjà", "Avec quels canevas communique-t-il ?",
+                  "c'est une\n     ressource ; où vit-elle ?", "personnes privées", "**activités**", "**tâches**",
+                  "ne garde pas de propositions en attente", "`canevas check`"):
+            self.assertIn(x, SKILL, x)
+
+
+class FrictionsC063(Instance):
+    """C-063 A et B (17/12) : un canevas de skill sans question de dimension ; un canevas se repose depuis son propre
+    fichier ; un « : » dans un texte dit comment le corriger."""
+
+    def test_a_et_b(self):
+        code, sortie = self.cli("poser", "atelier", dit={"projet": "seances", "nom": "Le skill", "skill": "seance",
+                                                         "cases": {"apporte": ["Des séances"]}})
+        self.assertNotIn("sa dimension n'est pas dite", sortie)
+        self.assertNotIn("sans introduction", sortie)                              # un savoir-faire : pas de commanditaire
+        self.assertIn("sans introduction", self.cli("poser", "seances", dit=DIT)[1])           # C-052 : signalé
+        self.assertNotIn("sans introduction", self.cli("poser", "seances", dit={**DIT, "intro": "Pour mes élèves."})[1])
+        self.assertIn("sa dimension n'est pas dite", self.cli("poser", "seances", dit=DIT)[1])     # témoin : sans skill
+        f = self.d / "canevas/seances.yml"
+        code, sortie = self.cli("poser", "seances", "--dit", str(f))
+        self.assertEqual(code, 0, sortie)
+        (Path(self.t.name) / "mal.yml").write_text("projet: seances\nnom: x\ncases:\n  lien: [{texte: Le club, detail: le mardi : 18 h}]\n",
+                                                  encoding="utf-8")
+        code, sortie = self.cli("poser", "seances", "--dit", str(Path(self.t.name) / "mal.yml"))
+        self.assertEqual(code, 2)
+        self.assertIn("entre guillemets", sortie)
+
+
+class Citations(Instance):
+    """R9 (C-052, lot E, 17/12) : une citation cassée arrête la fabrication de la page, rien n'est écrit ; `check` les dit."""
+
+    def test_une_citation_cassee_arrete_la_page(self):
+        self.cli("poser", "seances", dit=DIT)
+        self.assertEqual(self.cli("check")[0], 0)
+        self.assertEqual(self.cli("page")[0], 0)                                  # témoin : tout tient, la page se fait
+        vue = self.d / canevas.VUE
+        avant = vue.read_text(encoding="utf-8")
+        self.cli("poser", "stages", dit={**DIT, "nom": "Stages", "relie": [{"canevas": "seances", "sens": "sert", "mot": "nourrit"}],
+                                         "cases": {**DIT["cases"], "appui": [{"texte": "Mes fiches", "ressource": "notes/fiches.md#seance"}]}})
+        (self.d / "canevas/seances.yml").unlink()                                  # le canevas relié disparaît
+        (self.d / "canevas/casse.yml").write_text("projet: seances\nnom: x\ncases: {inconnue: [a]}\n", encoding="utf-8")
+        code, sortie = self.cli("check")
+        self.assertEqual(code, 1)
+        for attendu in ("relié à « seances », qui n'existe pas", "notes/fiches.md#seance, introuvable", "canevas/casse.yml : illisible — clés inconnues"):
+            self.assertIn(attendu, sortie)
+        code, sortie = self.cli("page")
+        self.assertEqual(code, 2, sortie)
+        self.assertIn("la page n'est pas fabriquée", sortie)
+        self.assertEqual(vue.read_text(encoding="utf-8"), avant)                    # rien n'est écrit
 
 
 class Ecran(Instance):
@@ -138,14 +496,14 @@ class LaPage(Instance):
         self.assertEqual([(c["id"], c["exemple"], c["projet_nom"]) for c in d["canevas"]],
                          [("exemple", True, "Maîtriser mon assistant (exemple)"), ("seances-eleves", False, "Mes séances")])
         self.assertEqual(d["canevas"][1]["trous"], ["fais", "appui", "coute", "rapporte"])
-        self.assertEqual(d["attente"], ["Trouver un emploi"])
+        self.assertEqual([a["nom"] for a in d["attente"]], ["Trouver un emploi"])
         self.assertEqual((len(d["cases"]), d["jour"]), (9, "5 décembre 2026"))
         self.assertIn("Création de séances pour mes élèves", html)
 
     def test_temoin_sans_canevas_l_exemple_seul_et_tous_les_projets_attendent(self):
         self.assertEqual(self.cli("page")[0], 0)
         d = canevas.donnees(self.d, J)
-        self.assertEqual(([c["id"] for c in d["canevas"]], d["attente"]), (["exemple"], ["Mes séances", "Trouver un emploi"]))
+        self.assertEqual(([c["id"] for c in d["canevas"]], [a["nom"] for a in d["attente"]]), (["exemple"], ["Mes séances", "Trouver un emploi"]))
 
     def test_un_texte_piege_reste_du_texte(self):
         piege = '</script><script>alert(1)</script><img src=x onerror=alert(1)>'
@@ -258,8 +616,8 @@ class LaPageDesProjets(Instance):
         self.assertIn("- seances-sans", liste)
         code, sortie = self.cli("poser", "seances-x", dit={**DIT, "dimension": "marketing"})
         self.assertEqual(code, 2, sortie)
-        self.assertIn("`dimension` : produit · strategie", sortie)
-        self.assertFalse((self.d / "00-boussole/canevas/seances-x.yml").exists())
+        self.assertIn("`dimension` : reference · produit · strategie", sortie)
+        self.assertFalse((self.d / "canevas/seances-x.yml").exists())
         self.assertNotIn("💎", [i for i, _ in canevas.DIMENSIONS.values()])            # 💎 reste le repère de NeoClast
 
     def test_une_puce_longue_se_signale_jamais_refusee(self):
@@ -275,7 +633,7 @@ class LaPageDesProjets(Instance):
         court = {**DIT, "dimension": "produit"}
         sortie = self.cli("poser", "seances-eleves", dit=court)[1]
         self.assertNotIn("✂️", sortie)
-        self.assertNotIn("❔", sortie)
+        self.assertNotIn("sa dimension n'est pas dite", sortie)                        # la dimension dite (l'intro, à part)
 
     def test_la_page_dit_projets_puis_canevas_et_la_puce_avant_son_detail(self):
         self.cli("poser", "seances-eleves", dit={**DIT, "dimension": "produit"})
@@ -283,7 +641,7 @@ class LaPageDesProjets(Instance):
         html = (self.d / "_vues/canevas.html").read_text(encoding="utf-8")
         for attendu in ('el("span", "", "Tes projets"), bouton("Tous les projets"', 'el("span", "", "Ses canevas")',
                         'x.texte.length <= D.puce_max ? "essentiel" : "longue"', ".case li .essentiel { font-weight:600; }", '"puce_max": 80', 'id="legende-dim"',
-                        '"dimensions": [{"icone": "◆", "nom": "produit"}'):
+                        '"dimensions": [{"icone": "📌", "nom": "référence"}, {"icone": "◆", "nom": "produit"}'):
             self.assertIn(attendu, html.replace("\\u25c6", "◆"))
         for ancien in ('"Tout ensemble"', 'el("span", "", "Canevas")', '"Proposition de valeur"'):
             self.assertNotIn(ancien, html)                                               # témoin : les anciens libellés

@@ -4,6 +4,7 @@ grille ni format de carte. `solo criteres` pose ce qui manque, à partir des ré
 et ne touche jamais une grille qui existe : elle est à l'utilisateur."""
 from __future__ import annotations
 
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -54,3 +55,34 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# Une seule source pour chaque chiffre de tri (C-057 d4, 16/12/2026) : le plancher CDI se lit dans le bloc `seuils` de
+# `00-boussole/criteres.md` ; sans ce bloc (une instance d'avant), la valeur de `config/jobs.yml` reste lue (F9 tient).
+SEUILS = re.compile(r"```ya?ml\s*\n(seuils:.*?)```", re.S)
+
+
+def seuils(racine: Path) -> dict:
+    try:
+        m = SEUILS.search((racine / CRITERES).read_text(encoding="utf-8"))
+        d = (yaml.safe_load(m.group(1)) or {}).get("seuils") if m else None
+    except (OSError, yaml.YAMLError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def regles(racine: Path, base: dict) -> dict:
+    """Les règles de la passe mécanique, complétées : le plancher CDI de la grille, et les outils « pas mon métier »
+    validés de l'inventaire, écartés au titre (C-057 d11)."""
+    out = dict(base)
+    s = seuils(racine)
+    if "cdi_salaire_min" in s and (s["cdi_salaire_min"] is None or isinstance(s["cdi_salaire_min"], int)):
+        out["cdi_salaire_min"] = s["cdi_salaire_min"]
+    try:
+        import inventaire
+        hors = inventaire.hors_sujet(racine)
+    except Exception:                                       # le tri ne tombe jamais pour l'inventaire
+        hors = []
+    if hors:
+        out["titres_hors_sujet"] = list(out.get("titres_hors_sujet") or []) + [x for x in hors if x not in (out.get("titres_hors_sujet") or [])]
+    return out

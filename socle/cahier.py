@@ -633,8 +633,9 @@ def main(argv: list[str] | None = None) -> int:
                      "jamais « prêt pour le Product Builder IA » avant"))
         elif a.action == "relais":
             import cahier_relais
-            r = cahier_relais.relais(racine, a.ident)
+            r = cahier_relais.relais(racine, a.ident, aujourd)
             print(f"✅ le dossier du produit est prêt : {r['dossier']}\n   dépôt git : {r['git']} · premier commit : {r['commit']}"
+                  f"\n   suivi : {r['construire']} — rappelé chaque matin tant que la construction n'est pas lancée"
                   f"\n   {cahier_relais.ENTREE} : les sources et ce qui est déjà tranché, sans rien recopier"
                   f"\n→ ouvre ce dossier dans VS Code, puis colle : /onboarding-methodology — le cahier des charges est prêt ; "
                   f"lis {cahier_relais.ENTREE} d'abord, et ne repose pas ce qui y est dit tranché")

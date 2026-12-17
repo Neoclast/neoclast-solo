@@ -1,6 +1,6 @@
 ---
 description: "Les outils externes de ton assistant et tes comptes : ce qu'il sait de chaque outil (accès, plan gratuit, limites, coût), daté et revu ; la carte qui compare les outils d'une thématique selon ton intention ; et le registre de tes comptes et services (`comptes` : hébergement, base de données, envoi d'e-mails, paiement, domaines, dépôts, coffre des secrets — titulaire, facturation, offre, contrat de données, échéances, projets), lu avant toute proposition qui touche un compte. Jamais un secret. N'ouvre aucun compte, n'achète rien."
-argument-hint: "[vide = le registre des outils · choisir <thématique> [initier|cout|capitaliser] · pour <commande> · comptes [pour <service ou projet> | scan <dossiers>]]"
+argument-hint: "[vide = le registre des outils · choisir <thématique> [initier|cout|capitaliser] · pour <commande> · compte (ou comptes) [pour <service ou projet> | scan <dossiers>]]"
 ---
 
 # Commande : /outils
@@ -50,7 +50,7 @@ Fermeture : le bloc Sherpa en forme longue (§ 3 du contrat `socle_commun/_METHO
 - Un outil interne au LLM ou local passe avant un service externe, à service rendu égal.
 - `config/outils-supports.yml` (les outils des supports, pour `/aligner`) est un autre catalogue : `/outils` n'y touche pas.
 
-## Les comptes et les services : `/outils comptes`
+## Les comptes et les services : `/outils compte`
 
 Le texte entier du registre des comptes (`config/infrastructure.yml`, la CLI `infra`), gardé tel quel. Les outils disent ce qu'un service sait faire ; les comptes disent ce que l'utilisateur en a déjà.
 

@@ -1,6 +1,6 @@
 ---
 description: "Le calendrier de la semaine, par projet (buzz) : d'abord les chantiers de contenu qui débloquent des opportunités, puis 1 à 3 posts LinkedIn et 3 à 5 posts ou un fil sur X, chacun avec sa preuve vécue ; relevé par script, une réponse de l'utilisateur écrite par la CLI, fin vérifiée. Et la boucle de retour (`retours`) : ce que chaque publication a donné, relevé sans jamais deviner, une décision par publication, reliée à l'OKR. Ne publie jamais."
-argument-hint: "[vide = la semaine visée : la suivante à partir du vendredi | x = la préparation du compte X | retours = le relevé et ce qui est dû]"
+argument-hint: "[vide = la semaine visée : la suivante à partir du vendredi | x = la préparation du compte X | retour (ou retours) = le relevé et ce qui est dû]"
 ---
 
 # Commande : /editorial
@@ -43,10 +43,10 @@ argument-hint: "[vide = la semaine visée : la suivante à partir du vendredi | 
 
 **Une stratégie qui publie pose sa boucle de retour, d'office** (09/12, C-034 : « tu devrais être censé comprendre que
 ces posts vont apporter des statistiques ») : dès qu'un calendrier ou une stratégie prévoit de publier, dis-le en une
-ligne — les publications rangées ici (avec leur lien) se relèvent avec `/editorial retours` (vues, réactions, commentaires, ce
+ligne — les publications rangées ici (avec leur lien) se relèvent avec `/editorial retour` (vues, réactions, commentaires, ce
 que le canal offre), au rythme qu'il choisit une fois (chaque jour, chaque semaine, à sa demande) et par la voie
 gardée de chaque canal (API ou MCP · export · navigateur · copie, dans cet ordre) : pose-les dans le même tour
-(`/editorial retours`, § Poser la boucle) ; la section « mesurer » d'une stratégie renvoie à `/editorial retours`, jamais « les
+(`/editorial retour`, § Poser la boucle) ; la section « mesurer » d'une stratégie renvoie à `/editorial retour`, jamais « les
 réactions ne se comptent que si tu les donnes ». Un réseau qui porte plusieurs voix (son profil, la page d'une
 marque) : chaque contenu dit la sienne, `compte: <nom court>` au rangement (`arriere`, `issues`).
 
@@ -83,7 +83,7 @@ planifié (un post réécrit après planification bloque, ligne `GARDE`), et un 
 - Inventer une preuve vécue : elle vient d'un commit, d'un épic, d'une mission que l'utilisateur cite.
 - Éditer un frontmatter de contenu ou le calendrier à la main pour faire passer `done editorial`.
 
-## La boucle de retour : `/editorial retours`
+## La boucle de retour : `/editorial retour`
 
 Le texte entier de la boucle de retour des publications, gardé tel quel : elle se pose ici, avec le calendrier qui publie, et se relance à son rythme.
 

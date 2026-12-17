@@ -26,8 +26,15 @@ Une ligne PASSE → **PASSE**. Sinon une ligne À DISCUTER → **À DISCUTER**. 
 Tu ne pondères pas, tu n'ajoutes pas de critère. Si la grille te semble fausse, tu le dis sur une ligne à part et tu
 tries quand même avec elle. Chaque verdict porte **la ligne de la grille** qui l'a décidé.
 Rappels qui coûtent cher : CDI sous le plancher de `00-boussole/criteres.md` = PASSE · salaire CDI non affiché = À DISCUTER · offre publiée
-depuis plus de `fraicheur.max_jours` jours (`config/jobs.yml`, fixé à l'installation ; 7 par défaut) = PASSE (sauf exception assumée par l'utilisateur, tracée dans la fiche) · assistant LLM déjà en
-production exigé = PASSE.
+depuis plus de `fraicheur.max_jours` jours (`config/jobs.yml`, fixé à l'installation ; 7 par défaut) = PASSE (sauf exception assumée par l'utilisateur, tracée dans la fiche). Une règle propre à l'utilisateur
+(« tel outil exigé au cœur = PASSE ») vit dans **sa ligne de l'inventaire des compétences**, jamais ici (16/12, C-057).
+
+**Le test « les yeux fermés »** (16/12, C-057 d11, C-058) : les exigences centrales d'une offre passent face à son
+inventaire, `python3 scripts/solo.py inventaire face "<exigence>" "<exigence>" …` — tient (maîtrisé, pratiqué) · PASSE
+(pas encore, pas mon métier) · À DISCUTER (absente ou non validée : propose la ligne, `inventaire proposer`, jamais
+validée sans son oui). Lis aussi la règle de la ligne. **Ses vitrines (CV, profils) ne se lisent jamais pour trier** :
+un écart qu'il a choisi vit dans `ecarts-vitrine.md` ; avant un entretien, signale celui qui peut être questionné.
+**L'ordre de ses contrats** se lit dans la boussole (`boussole arbre`, le champ `contrats` du métier ou de son savoir).
 
 ## L'ordre
 Les survivants (GO, puis À DISCUTER) se classent avec le § « L'ordre de passage » : lexicographique (contrat → argent →

@@ -33,7 +33,7 @@ TAILLE_MAX = 256_000
 # ici) ; le paquet ne lit rien du module marketing, il le dit seulement au rattachement.
 BOUCLE = ("📈 Une stratégie qui publie (posts, articles, lettres, quel que soit le réseau) appelle la boucle de retour : "
           "les chiffres de chaque publication, relevés puis analysés. Si celle-ci publie et que la boucle n'est pas "
-          "posée, pose-la dans ce tour avec `/editorial retours` : le rythme (`retours --rythme quotidien|hebdomadaire|demande`), "
+          "posée, pose-la dans ce tour avec `/editorial retour` : le rythme (`retours --rythme quotidien|hebdomadaire|demande`), "
           "puis la voie de chaque canal (`--voie <canal>=api|export|navigateur|copie`, dans cet ordre de préférence).")
 
 

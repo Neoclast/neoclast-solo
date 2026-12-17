@@ -66,6 +66,8 @@ button.puce[aria-pressed=true] .pt { box-shadow:0 0 0 2px var(--sur-accent); }
 .tag { display:inline-block; font-size:.72rem; border-radius:3px; padding:0 5px; margin-left:4px; vertical-align:1px; }
 .tag.p { border:1px dashed var(--doux); color:var(--doux); }
 .tag.a { border:1px solid var(--accent); color:var(--accent); }
+.tag.x { border:1px solid var(--accent); background:color-mix(in srgb,var(--accent) 10%,transparent); color:var(--accent); font:inherit; font-size:.72rem; cursor:default; }
+button.tag.x { cursor:pointer; }
 .tag.q { background:color-mix(in srgb,var(--flou) 16%,transparent); color:var(--flou); }
 .vide { background:var(--vide); color:var(--doux); border:1px dashed var(--trait); border-radius:4px; padding:8px; font-size:.85rem; }
 .vide b { color:var(--texte); font-weight:600; }
@@ -74,6 +76,17 @@ summary { cursor:pointer; color:var(--accent); font-weight:500; padding:4px 0; m
 details p { margin:4px 0 0; }
 .legende { display:flex; flex-wrap:wrap; gap:14px; font-size:.85rem; color:var(--doux); margin:0; }
 .legende span { display:inline-flex; gap:6px; align-items:center; }
+.pourquoi, .liaisons, .pitchs { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:12px 16px; }
+.pourquoi h2, .liaisons h2, .pitchs h2 { font-family:var(--titre); font-size:1.05rem; margin:0 0 6px; }
+.pourquoi p { margin:4px 0; }
+.aller { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:.85rem; color:var(--doux); }
+.schema-liens { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:start; }
+.schema-liens .centre { font-weight:600; align-self:center; text-align:center; }
+.schema-liens ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.schema-liens small { display:block; color:var(--doux); font-size:.8rem; }
+details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { white-space:pre-wrap; font:inherit; margin:4px 0 0; color:var(--doux); }
+.pitchs details { margin:4px 0; } .pitchs details p { white-space:pre-wrap; margin:6px 0 0; }
+@media (max-width: 640px) { .schema-liens { grid-template-columns:1fr; } }
 .plus-tard { background:var(--carte); border:1px dashed var(--trait); border-radius:6px; padding:12px 16px; }
 .plus-tard ul { margin:0; padding-left:18px; color:var(--doux); }
 .note { color:var(--doux); font-size:.85rem; margin:0; max-width:78ch; }
@@ -100,19 +113,30 @@ details p { margin:4px 0 0; }
     <p>Ton assistant est construit sur ce modèle : <b>tout ce qu'il fait pour toi part d'un canevas</b>. Commence par l'exemple <b>Maîtriser mon assistant</b> pour apprendre à le lire, puis ouvre le tien et compare.</p>
   </header>
 
-  <section class="filtres" aria-label="Choisir un projet, puis un de ses canevas">
+  <section class="filtres" aria-label="Choisir une branche, un projet, puis un de ses canevas">
+    <div class="rang" id="rang-branches"></div>
+    <div class="rang" id="rang-savoirs" hidden></div>
+    <label class="rang"><input type="checkbox" id="seul-boussole"> Seulement ce qui est dans ma boussole</label>
     <div class="rang" id="rang-projets"></div>
     <div class="rang" id="rang-vp" hidden></div>
     <p class="etat" id="etat" aria-live="polite"></p>
   </section>
 
+  <section class="pourquoi" id="pourquoi" hidden aria-labelledby="t-pourquoi"><h2 id="t-pourquoi">Pourquoi ce canevas</h2><div id="texte-pourquoi"></div></section>
+
+  <nav class="aller" id="aller" aria-label="Aller à"></nav>
+
   <section class="canevas" id="canevas" aria-label="Business Model Canvas"></section>
 
-  <section class="okr" id="okr" hidden aria-labelledby="t-okr"><h2 id="t-okr">Ton OKR</h2><div id="liste-okr"></div></section>
+  <section class="liaisons" id="liaisons" hidden aria-labelledby="t-liaisons"><h2 id="t-liaisons">🔗 Ses liaisons</h2><div id="schema-liens"></div></section>
 
-  <section class="plus-tard" id="plus-tard" hidden><h2>À creuser plus tard</h2><ul id="liste-tard"></ul></section>
+  <section class="pitchs" id="pitchs" hidden aria-labelledby="t-pitchs"><h2 id="t-pitchs">🎤 Ses pitchs</h2><div class="rang" id="rang-publics"></div><div id="texte-pitchs"></div></section>
 
-  <section class="schema" aria-labelledby="t-lire">
+  <section class="okr" id="okr" hidden aria-labelledby="t-okr"><h2 id="t-okr">🎯 Son OKR</h2><div id="liste-okr"></div></section>
+
+  <section class="plus-tard" id="plus-tard" hidden><h2>🔍 À creuser plus tard</h2><ul id="liste-tard"></ul></section>
+
+  <section class="schema" id="lire" aria-labelledby="t-lire">
     <h2 id="t-lire">Comment le lire</h2>
     <p>On le lit de gauche à droite : comment tu t'y prends, ce que tu apportes, à qui ça arrive. Puis on descend.</p>
     <div class="ligne">
@@ -146,6 +170,7 @@ details p { margin:4px 0 0; }
     <span><span class="tag p">proposition</span> idée de ton assistant, en attente de ton oui</span>
     <span><span class="tag a">accepté</span> une proposition que tu as acceptée</span>
     <span><span class="tag q">à préciser</span> tu l'as dit, un détail reste flou</span>
+    <span><span class="tag x">🧩 skill · 🔁 routine · 🎯 OKR · ✋ manuel</span> qui exécute la ligne ; « hybride » : le dernier geste est à toi</span>
     <span><span class="vide" style="padding:0 6px">pointillés</span> un trou</span>
     <span id="legende-dim"></span>
   </p>
@@ -157,12 +182,17 @@ details p { margin:4px 0 0; }
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const C = D.canevas.map((c, i) => Object.assign(c, {couleur: "var(--c" + (i % 5) + ")"}));
 const TAGS = {proposition: ["p", "proposition"], accepte: ["a", "accepté"], a_preciser: ["q", "à préciser"]};
-let choix = "exemple";
+let choix = "exemple", branche = "toutes", seul = false, savoir = "tous", publicVu = "";   // C-049, puis le lot B (16/12)
+const DE = {"produit": "du produit", "stratégie": "de la stratégie", "référence": "de référence"};
+const dansSavoir = c => savoir === "tous" || c.projet === savoir || (c.ancetres || []).includes(savoir);
+const garde = c => c.exemple || ((branche === "toutes" || c.branche === branche) && (!seul || c.dans_boussole) && dansSavoir(c));
+const visibles = () => C.filter(garde);
 const el = (nom, classe, texte) => { const e = document.createElement(nom); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e; };
 const pastille = c => { const p = el("span", "pt"); p.style.setProperty("--c", c.couleur); p.title = c.projet_nom; return p; };
 const dim = c => { const s = el("span", "dim", c.icone || ""); s.setAttribute("aria-hidden", "true"); return s; };
 const dimNom = c => { const f = document.createDocumentFragment(); if (c.icone) f.append(dim(c), " "); f.append(c.nom); return f; };
-const montres = () => choix === "global" ? C : C.filter(c => c.id === choix);
+const montres = () => choix === "global" ? visibles() : choix === "recap" ? visibles().filter(c => !c.exemple && c.dimension === "reference")
+  : C.filter(c => c.id === choix);
 function bouton(libelle, actif, cible, couleur, eteint) {
   const b = el("button", "puce"); b.type = "button"; b.setAttribute("aria-pressed", actif ? "true" : "false");
   if (cible) b.dataset.cible = cible;
@@ -173,27 +203,49 @@ function bouton(libelle, actif, cible, couleur, eteint) {
 function filtres() {
   const rp = document.getElementById("rang-projets"), rv = document.getElementById("rang-vp");
   const courant = C.find(c => c.id === choix);
+  const rb = document.getElementById("rang-branches");
+  rb.replaceChildren(el("span", "", "Tes branches"), bouton("Toutes", branche === "toutes", "", null));
+  rb.lastChild.dataset.branche = "toutes";
+  for (const b of D.branches) {
+    const n = C.filter(c => !c.exemple && c.branche === b.id && (!seul || c.dans_boussole)).length;
+    if (!n && b.id === "a-ranger") continue;
+    const x = bouton(b.titre + (n ? " (" + n + ")" : " — rien encore"), branche === b.id, "", null);
+    x.dataset.branche = b.id; rb.append(x);
+  }
+  const rs = document.getElementById("rang-savoirs");    // C-059 : les savoirs, lus dans la boussole
+  const sv = D.savoirs.filter(s => branche === "toutes" || s.branche === branche);
+  rs.hidden = !sv.length;
+  rs.replaceChildren(el("span", "", "Tes savoirs"), bouton("Tous", savoir === "tous", "", null));
+  rs.lastChild.dataset.savoir = "tous";
+  for (const s of sv) { const x = bouton(s.nom, savoir === s.id, "", null); x.dataset.savoir = s.id; rs.append(x); }
+  if (branche !== "toutes") {                            // le récap d'une branche : ses canevas de référence superposés
+    const refs = visibles().filter(c => !c.exemple && c.dimension === "reference").length;
+    const t = (D.branches.find(b => b.id === branche) || {}).titre || branche;
+    rb.append(bouton("📌 Récap " + t + (refs ? "" : " — rien encore"), choix === "recap", refs ? "recap" : "", null, !refs));
+  }
   rp.replaceChildren(el("span", "", "Tes projets"), bouton("Tous les projets", choix === "global", "global"));
   const vus = new Set();
-  for (const c of C) {
+  for (const c of visibles()) {
     const cle = c.exemple ? "exemple" : c.projet;
     if (vus.has(cle)) continue;
     vus.add(cle);
     rp.append(bouton(c.projet_nom, !!courant && (courant.exemple ? c.exemple : courant.projet === c.projet && !c.exemple), c.id, c));
   }
-  for (const nom of D.attente) rp.append(bouton(nom + " (attend son tour)", false, "", null, true));
-  rv.hidden = !courant;
+  for (const a of D.attente.filter(garde)) rp.append(bouton(a.nom + " (attend son tour)", false, "", null, true));
+  rv.hidden = !courant || choix === "recap";
   if (courant) {
     const freres = C.filter(c => c.exemple === courant.exemple && c.projet === courant.projet);
     rv.replaceChildren(el("span", "", "Ses canevas"), ...freres.map(c => { const b = bouton(dimNom(c), c.id === choix, c.id);
-      if (c.dimension_nom) b.title = "Canevas " + (c.dimension_nom === "produit" ? "du produit" : "de la stratégie"); return b; }));
+      if (c.dimension_nom) b.title = "Canevas " + DE[c.dimension_nom]; return b; }));
   }
 }
 function caseDe(k) {
   const boite = el("div", "case" + (k.zone === "vp" ? " vp" : "")); boite.style.gridArea = k.zone;
   boite.append(el("span", "en", k.en), el("h3", "", k.fr));
   const liste = el("ul");
-  for (const c of montres()) for (const x of c.cases[k.id] || []) {
+  const ORDRE = {capacite: 0, acces: 1};                 // lot C : « Avec qui » en deux groupes, capacité puis accès
+  const lignesDe = c => (c.cases[k.id] || []).slice().sort((a, b) => (ORDRE[a.type] ?? 2) - (ORDRE[b.type] ?? 2));
+  for (const c of montres()) for (const x of lignesDe(c)) {
     // une puce courte en gras, son détail dessous ; une puce encore longue reste en poids normal (à raccourcir, C-032)
     const li = el("li"), corps = el("div", x.origine === "proposition" ? "prop" : ""), essentiel = el("span", x.texte.length <= D.puce_max ? "essentiel" : "longue");
     for (const bout of x.texte.split(/\b(skills?)\b/)) {
@@ -202,7 +254,24 @@ function caseDe(k) {
       b.setAttribute("aria-label", bout + " : voir la définition en bas de la page"); essentiel.append(b);
     }
     corps.append(essentiel);
-    const tag = TAGS[x.origine]; if (tag) corps.append(el("span", "tag " + tag[0], tag[1]));
+    const tag = TAGS[x.origine];                           // lot H (C-062) : qui exécute prime sur l'origine, sauf une proposition
+    if (tag && (!x.execute_nom || x.origine === "proposition")) corps.append(el("span", "tag " + tag[0], tag[1]));
+    if (x.execute_nom) {
+      const t = el(x.execute_vers ? "button" : "span", "tag x", x.execute_nom);
+      if (x.execute_vers) { t.type = "button"; t.dataset.cible = x.execute_vers; t.setAttribute("aria-label", x.execute_nom + " : voir son canevas"); }
+      corps.append(t);
+    }
+    if (x.type_nom) corps.append(el("span", "tag a", x.type_nom));
+    const plus = [x.segment_nom ? "segment : " + x.segment_nom : "", x.proposition ? "il y gagne : " + x.proposition : "",
+                  x.partenaire_nom ? "rattaché à : " + x.partenaire_nom : ""].filter(Boolean).join(" · ");
+    if (plus) corps.append(el("small", "", plus));
+    if (x.deplie) {                                        // R5 : la ressource citée se déplie, jamais recopiée
+      const d = el("details", "ressource"), e = x.deplie.etat;
+      d.append(el("summary", "", "Ressource : " + x.ressource));
+      d.append(el(e === "ici" ? "pre" : "p", "", e === "ici" ? x.deplie.texte : e === "hors" ? "Hors de portée, non vérifiée."
+        : e === "prive" ? "Dans un dossier privé : ouvre-la chez toi." : "Introuvable : ton assistant la cherchera."));
+      corps.append(d);
+    }
     const sous = [choix === "global" ? c.projet_nom : "", x.detail || ""].filter(Boolean).join(" · ");
     if (sous) corps.append(el("small", "", sous));
     li.append(pastille(c), corps); liste.append(li);
@@ -233,8 +302,46 @@ function carteOkr(o) {
   if (s) b.append(s);
   return b;
 }
+function lien(x) {
+  const li = el("li");
+  if (x.nom) { const b = bouton(x.nom, false, x.canevas); li.append(b); } else li.append(el("span", "", x.canevas + " (introuvable)"));
+  li.append(el("small", "", x.mot + (x.pourquoi ? " — " + x.pourquoi : ""))); return li;
+}
+function sections() {
+  const un = montres().length === 1 && choix !== "global" && choix !== "recap" ? montres()[0] : null;
+  const pq = document.getElementById("pourquoi"), tp = document.getElementById("texte-pourquoi");
+  const intro = un && un.intro ? (typeof un.intro === "string" ? un.intro : un.intro.texte) : "";
+  pq.hidden = !(intro || (un && un.commanditaire));
+  tp.replaceChildren(...(intro ? [el("p", "", intro)] : []), ...(un && un.commanditaire ? [el("p", "", "Commanditaire : " + un.commanditaire)] : []));
+  const li = document.getElementById("liaisons"), g = un ? un.liens.gauche : [], d = un ? un.liens.droite : [];
+  li.hidden = !(g.length || d.length);
+  if (!li.hidden) {
+    const cols = [el("ul"), el("div", "centre", un.nom), el("ul")];
+    cols[0].append(el("li", "", "Ce qui le sert")); cols[2].append(el("li", "", "Ce qu'il sert"));
+    g.forEach(x => cols[0].append(lien(x))); d.forEach(x => cols[2].append(lien(x)));
+    const sch = el("div", "schema-liens"); sch.append(...cols);
+    document.getElementById("schema-liens").replaceChildren(sch);
+  }
+  const pi = document.getElementById("pitchs"), ps = un ? un.pitchs.filter(p => Object.keys(p.formats).length) : [];
+  pi.hidden = !ps.length;                                // 🎤 : seulement sur la référence, seulement ce qui est validé
+  if (ps.length) {
+    if (!ps.some(p => p.public === publicVu)) publicVu = ps[0].public;
+    document.getElementById("rang-publics").replaceChildren(el("span", "", "Pour"), ...ps.map(p => {
+      const b = bouton(p.titre, p.public === publicVu, "", null); b.dataset.public = p.public; return b; }));
+    const p = ps.find(x => x.public === publicVu);
+    document.getElementById("texte-pitchs").replaceChildren(...Object.entries(p.formats).map(([f, t]) => {
+      const det = el("details"); det.append(el("summary", "", "Version " + f), el("p", "", t)); return det; }));
+  }
+}
+function aller() {                                       // « Aller à » : les sections présentes, sans lien de page
+  const cibles = [["canevas", "La matrice"], ["liaisons", "Ses liaisons"], ["pitchs", "Ses pitchs"], ["okr", "Son OKR"],
+                  ["plus-tard", "À creuser"], ["lire", "Comment le lire"]];
+  document.getElementById("aller").replaceChildren(el("span", "", "Aller à :"), ...cibles.filter(([id]) => !document.getElementById(id).hidden)
+    .map(([id, t]) => { const b = bouton(t, false, "", null); b.dataset.vers = id; return b; }));
+}
 function rendre() {
   filtres();
+  sections();
   document.getElementById("canevas").replaceChildren(...D.cases.map(caseDe));
   const okrs = montres().flatMap(c => (c.okr || []).map(o => Object.assign({}, o, {projet_nom: c.projet_nom})));
   document.getElementById("okr").hidden = !okrs.length;
@@ -242,37 +349,57 @@ function rendre() {
   const tard = montres().flatMap(c => c.a_creuser.map(t => (choix === "global" ? c.projet_nom + " : " : "") + t));
   document.getElementById("plus-tard").hidden = !tard.length;
   document.getElementById("liste-tard").replaceChildren(...tard.map(t => el("li", "", t)));
+  aller();
   const lignes = montres().reduce((n, c) => n + Object.values(c.cases).reduce((m, l) => m + l.length, 0), 0);
   const props = montres().reduce((n, c) => n + Object.values(c.cases).flat().filter(x => x.origine === "proposition").length, 0);
   const vides = montres().reduce((n, c) => n + c.trous.length, 0);
   const un = montres()[0];
   const quoi = choix === "global" ? "Tous tes projets superposés (la pastille dit à quel projet appartient chaque ligne)"
-    : (un.icone ? un.icone + " " : "") + un.nom + (un.dimension_nom ? " — canevas " + (un.dimension_nom === "produit" ? "du produit" : "de la stratégie") : "") + " · projet " + un.projet_nom;
+    : choix === "recap" ? "Le récap de la branche : ses canevas de référence superposés"
+    : (un.icone ? un.icone + " " : "") + un.nom + (un.dimension_nom ? " — canevas " + DE[un.dimension_nom] : "") + " · projet " + un.projet_nom;
   document.getElementById("etat").textContent = quoi + " · " + lignes + " ligne" + (lignes > 1 ? "s" : "") + " · " + props + " proposition" + (props > 1 ? "s" : "") + " en attente · " + vides + " trou" + (vides > 1 ? "s" : "") + ".";
 }
 document.querySelector(".filtres").addEventListener("click", e => {
+  const r = e.target.closest("button[data-branche]");
+  if (r) { branche = r.dataset.branche; savoir = "tous"; if (choix === "recap" || !C.some(c => c.id === choix && garde(c))) choix = "global"; rendre(); return; }
+  const s = e.target.closest("button[data-savoir]");
+  if (s) { savoir = s.dataset.savoir; if (!C.some(c => c.id === choix && garde(c))) choix = "global"; rendre(); return; }
   const b = e.target.closest("button[data-cible]"); if (!b || b.disabled) return;
   choix = b.dataset.cible; try { history.replaceState(null, "", "#" + choix); } catch (_) { location.hash = choix; }
   rendre();
 });
 function depuisAdresse() {
   const h = decodeURIComponent(location.hash.slice(1));
-  choix = h === "global" || C.some(c => c.id === h) ? h : "exemple";
+  choix = h === "global" || h === "recap" || C.some(c => c.id === h) ? h : "exemple";
   rendre();
 }
+for (const id of ["liaisons", "pitchs", "canevas"]) document.getElementById(id).addEventListener("click", e => {
+  const p = e.target.closest("button[data-public]");
+  if (p) { publicVu = p.dataset.public; rendre(); return; }
+  const b = e.target.closest("button[data-cible]"); if (!b) return;
+  choix = b.dataset.cible; try { history.replaceState(null, "", "#" + choix); } catch (_) { location.hash = choix; }
+  rendre();
+});
+document.getElementById("aller").addEventListener("click", e => {
+  const b = e.target.closest("button[data-vers]"); if (!b) return;
+  document.getElementById(b.dataset.vers).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+});
 document.getElementById("canevas").addEventListener("click", e => {
   const b = e.target.closest("button.etoile"); if (!b) return;
   const d = document.getElementById(b.dataset.def); if (!d) return;
   d.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
   d.classList.add("eclaire"); setTimeout(() => d.classList.remove("eclaire"), 1800);
 });
-document.getElementById("legende-dim").textContent = D.dimensions.map(d => d.icone + " canevas " + (d.nom === "produit" ? "du produit" : "de la stratégie")).join(" · ");
+document.getElementById("legende-dim").textContent = D.dimensions.map(d => d.icone + " canevas " + DE[d.nom]).join(" · ");
 document.getElementById("def-premier").textContent = D.priorite
   ? "Ton premier skill servira ta priorité n° 1, « " + D.priorite + " » : ta façon de faire, écrite une fois avec toi à partir de son canevas, que ton assistant reprend chaque fois que tu en parles."
   : "Ton premier skill servira ta priorité n° 1 : ta façon de faire, écrite une fois avec toi à partir de son canevas.";
 document.getElementById("note").textContent = D.lien
   ? "Page mise à jour le " + D.jour + " par ton assistant. Elle est privée : toi seul la vois tant que tu ne la partages pas. Quand ton assistant la met à jour, recharge-la : le lien ne change pas."
   : "Page écrite le " + D.jour + " par ton assistant, sur ton ordinateur : rien n'est envoyé. Elle se met à jour quand ton assistant la réécrit ; recharge-la pour voir le dernier état.";
+document.getElementById("seul-boussole").addEventListener("change", e => {
+  seul = e.target.checked; if (!C.some(c => c.id === choix && garde(c))) choix = "global"; rendre();
+});
 window.addEventListener("hashchange", depuisAdresse);
 depuisAdresse();
 }

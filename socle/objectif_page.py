@@ -120,7 +120,9 @@ def vers_le_canevas(racine: Path, lien: bool) -> str:
 def nom_du_canevas(racine: Path, ident: str) -> str:
     import objectif_vue as vue
     try:
-        nom = (yaml.safe_load((racine / vue.CANEVAS / f"{ident}.yml").read_text(encoding="utf-8")) or {}).get("nom")
+        f = next((racine / d / f"{ident}.yml" for d in (vue.CANEVAS, vue.CANEVAS_ANCIEN) if (racine / d / f"{ident}.yml").is_file()),
+                 racine / vue.CANEVAS / f"{ident}.yml")
+        nom = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("nom")
     except (OSError, yaml.YAMLError, AttributeError):
         nom = None
     return nom if isinstance(nom, str) and nom.strip() else ident

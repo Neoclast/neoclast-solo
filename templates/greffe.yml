@@ -1,0 +1,23 @@
+# Le modèle de la déclaration d'un skill qui se greffe (lot G, 16/12/2026 — C-060). À copier dans
+# `.claude/skills/<nom>/greffe.yml`, à côté de son SKILL.md. Elle ne nomme personne et ne dit aucun montant : la greffe
+# nomme, depuis les réponses de l'utilisateur ; les montants vivent dans la fiche du partenaire.
+activite: "Tenir la comptabilité"                 # la ligne de « Ce que je fais » dans chaque projet servi
+entites:                                          # une sorte d'entité = d'autres pièces, d'autres partenaires
+  societe:
+    ressources:
+      - {texte: "Les factures fournisseurs et clients", source: "boîte mail, portails des fournisseurs"}
+      - {texte: "Le registre des pièces"}
+    carte: "Les relevés bancaires, fournis par l'utilisateur s'il le souhaite"
+    partenaires:
+      - {texte: "Un cabinet d'expertise comptable", type: capacite, role: comptable}
+    portes: [boîte mail, portail du fournisseur, photo, dépôt]
+    portes_titre: "Où aller chercher les pièces"   # le titre de la ligne de « Par où » (défaut : « Où je trouve ce qu'il me faut »)
+    questions:
+      - {cle: banques, question: "Quelles banques ?"}
+  foyer:
+    ressources:
+      - {texte: "Les factures du foyer"}
+    carte: "Les relevés bancaires du foyer, fournis s'il le souhaite"
+    portes: [boîte perso, espace de l'école, photo des tickets]
+    questions:
+      - {cle: rubriques, question: "Quelles rubriques de budget ?"}

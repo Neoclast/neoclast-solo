@@ -10,9 +10,11 @@ def ligne(racine: Path, e: dict, registre: str = "config/perso.yml") -> str:
     """La ligne qui dit à l'assistant de commiter ce qu'il vient d'inscrire (ou que tout est déjà suivi)."""
     import subprocess
     chemins = [str(e["chemin"]).rstrip("/"), registre]
-    if (racine / ".agents/skills" / Path(e["chemin"]).name).is_symlink():
-        chemins.append(f".agents/skills/{Path(e['chemin']).name}")
+    agents = f".agents/skills/{Path(e['chemin']).name}"
     try:
+        if (racine / agents).is_symlink() and subprocess.run(["git", "-C", str(racine), "check-ignore", "-q", agents],
+                                                             capture_output=True, timeout=30).returncode != 0:
+            chemins.append(agents)                      # C-063 C : seulement s'il n'est pas ignoré (sinon `git add` échoue)
         r = subprocess.run(["git", "-C", str(racine), "status", "--porcelain", "--", *chemins],
                            capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):

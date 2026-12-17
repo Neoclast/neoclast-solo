@@ -39,6 +39,10 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boussole  # noqa: E402
+import canevas_greffe as greffe  # noqa: E402
+import canevas_liens as liens  # noqa: E402
+import canevas_lignes as lignes_c  # noqa: E402
+import canevas_maison as maison  # noqa: E402
 import formation_banque as banque  # noqa: E402
 import formation_page as fpage  # noqa: E402
 import instance  # noqa: E402
@@ -46,27 +50,31 @@ import tracking  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RESSOURCES = ROOT / "templates"
-DOSSIER = Path("00-boussole/canevas")
+DOSSIER = maison.MAISON                               # hors de la boussole (C-056) ; l'ancien dossier lu encore
 VUE = "_vues/canevas.html"
 VUE_LIEN = "_vues/canevas-lien.html"
+VUE_PARTAGE = "_vues/canevas-partage.html"   # lot C : sans la couche privée
 PAGE_PUBLIEE = Path("00-boussole/canevas-page.yml")   # {url, depuis} : le lien privé de sa page (hors du dossier des canevas)
 BASES = "les-bases-de-ton-assistant"
 ORIGINES = {"mots": "✅ tes mots", "proposition": "ⓟ proposition", "accepte": "✅ accepté", "a_preciser": "✅ tes mots · à préciser"}
 LIGNES_MAX, TEXTE_MAX, LARGEUR = 12, 300, 61
+# C-041 point 2, C-056 : un canevas peut servir autre chose qu'un projet de la boussole — une capacité de l'assistant
+# lui-même, ou un savoir de l'utilisateur (un métier, des engagements) ; `projet` le nomme alors, hors boussole.
+HORS_BOUSSOLE = ("assistant", "savoir")
 # C-032, la page des canevas (09/12, confirmé par l'utilisateur fondateur) : « des petits bullet points […] percutants avec
 # en dessous un petit peu de détails, mais en moins gras et plus discret ». Une puce plus longue n'est jamais refusée
 # (un canevas refusé disparaîtrait de la page) : elle se signale, et la puce courte se propose, ses mots allant au détail.
 PUCE_MAX = 80
 # « le produit, ça peut être l'icône sous forme de diamant […] la stratégie […] peut-être un cerveau » : une icône par
 # dimension, jamais déduite (dite par l'utilisateur, ou absente). Le losange plein : le diamant en émoji est le repère de NeoClast.
-DIMENSIONS = {"produit": ("◆", "produit"), "strategie": ("🧠", "stratégie")}
+DIMENSIONS = {"reference": ("📌", "référence"), "produit": ("◆", "produit"), "strategie": ("🧠", "stratégie")}   # C-057 d12
 CITE = "Canevas d'origine"   # la ligne par laquelle un cahier des charges cite le canevas dont il est né (`passage`)
 # Le tri de « À creuser plus tard » porté par chaque ligne (08/12/2026 : un tri recompté se fausse dès qu'on fusionne)
 TRI = {"hors_version": "hors de cette version", "hypothese": "hypothèse à vérifier", "decision": "décision à prendre",
        "regle": "devenue une règle du métier", "priorite": "devenue une priorité"}
 # Ce qu'une case doit dire, au-delà d'avoir une ligne (même date : le coût rempli d'une ligne sans temps ni argent)
 TEMPS = re.compile(r"\b(heures?|\d+ ?h\b|jours?|semaines?|mois|minutes?|soirs?|matins?|week-ends?|temps)\b", re.I)
-ARGENT = re.compile(r"(€|\beuros?\b|\bbudget|\bgratuit|\babonnement|\bpayant|\bargent\b|\bd[ée]pens|\bprix\b|\bco[uû]ts? de)", re.I)
+ARGENT = re.compile(r"(€|\beuros?\b|\bbudget|\bgratuit|\babonnement|\bpayant|\bargent\b|\bd[ée]pens|\bprix\b|\bco[uû]ts? de|\bhonoraires?\b)", re.I)
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 
 # clé · en français · en anglais · place dans la grille de la page · « c'est quoi, cette case ? » (sans métier)
@@ -97,20 +105,35 @@ def _texte(v, quoi: str, requis: bool = True) -> str:
     return s
 
 
-def valider(nom_court: str, brut, projets: list[dict] | None) -> dict:
+def valider(nom_court: str, brut, projets: list[dict] | None, segs: dict | None = None) -> dict:
     """Le canevas tel qu'il sera écrit ; lève Refus sans rien écrire."""
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", nom_court or "") or nom_court == "exemple":
         raise Refus("le nom court : minuscules, chiffres, tirets (« exemple » est réservé)")
     if not isinstance(brut, dict):
         raise Refus("--dit : un YAML {projet, nom, cases}")
-    inconnues = sorted(set(brut) - {"projet", "nom", "dimension", "skill", "cases", "sans_objet", "a_creuser"})
+    brut = {k: v for k, v in brut.items() if k not in ("type", "maj", "id")}   # C-063 B : son propre fichier se repose
+    inconnues = sorted(set(brut) - {"projet", "nom", "dimension", "skill", "cases", "sans_objet", "a_creuser", "hors_boussole", "branche",
+                                    "intro", "commanditaire", "relie", "greffes"})
     cases = brut.get("cases") or {}
     if inconnues or not isinstance(cases, dict) or set(cases) - set(CLES):
         raise Refus(f"clés inconnues : {inconnues or sorted(set(cases) - set(CLES))} ; les cases : {', '.join(CLES)}")
     projet = _texte(brut.get("projet"), "projet")
-    if projets is not None and projet not in {p.get("id") for p in projets}:
-        raise Refus(f"le projet « {projet} » n'est pas dans la boussole ({', '.join(p.get('id', '') for p in projets) or 'aucun projet'})")
-    out = {"type": "canevas", "projet": projet, "nom": _texte(brut.get("nom"), "nom")}
+    hors = brut.get("hors_boussole")
+    if hors is not None and hors not in HORS_BOUSSOLE:
+        raise Refus(f"`hors_boussole` : {' · '.join(HORS_BOUSSOLE)} (ou rien : un projet de la boussole)")
+    if hors is None and projets is not None and projet not in {p.get("id") for p in projets}:
+        raise Refus(f"« {projet} » n'est pas un projet de la boussole ({', '.join(p.get('id', '') for p in projets) or 'aucun'}) — "
+                    "demande où ranger ce canevas, jamais le seul projet accepté par défaut : A un projet de la boussole · "
+                    "B hors boussole, une capacité de l'assistant (`hors_boussole: assistant`) ou un savoir à lui "
+                    "(`hors_boussole: savoir`) · C un nouveau projet, proposé à la boussole (`boussole --issues`)")
+    out = {"type": "canevas", "projet": projet, "nom": _texte(brut.get("nom"), "nom")} | ({"hors_boussole": hors} if hors else {})
+    out |= liens.valider(brut, Refus)                       # lot B : intro, commanditaire, relie
+    if (g := greffe.valider_trace(brut, Refus)):            # lot G : la trace des greffes
+        out["greffes"] = g
+    if brut.get("branche") is not None:                     # C-049 : la branche d'un canevas hors boussole (sinon : son projet)
+        if not hors or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(brut["branche"])):
+            raise Refus("`branche` : seulement hors boussole (un projet de la boussole donne la sienne), minuscules et tirets")
+        out["branche"] = brut["branche"]
     if brut.get("dimension") is not None:
         if brut["dimension"] not in DIMENSIONS:
             raise Refus(f"`dimension` : {' · '.join(DIMENSIONS)} (ou rien, tant qu'il ne l'a pas dite)")
@@ -125,13 +148,15 @@ def valider(nom_court: str, brut, projets: list[dict] | None) -> dict:
         propres = []
         for x in lignes:
             x = x if isinstance(x, dict) else {"texte": x}
-            if set(x) - {"texte", "detail", "origine"} or x.get("origine", "mots") not in ORIGINES:
-                raise Refus(f"case `{cle}` : une ligne est un texte, ou {{texte, detail, origine}} ; origine : {' · '.join(ORIGINES)}")
+            if set(x) - lignes_c.CHAMPS or x.get("origine", "mots") not in ORIGINES:
+                raise Refus(f"case `{cle}` : une ligne est un texte, ou {{texte, detail, origine, id, ressource, segment, type, "
+                            f"proposition, partenaire}} ; origine : {' · '.join(ORIGINES)}")
             ligne = {"texte": _texte(x.get("texte"), f"{cle}.texte"), "origine": x.get("origine", "mots")}
             if x.get("detail"):
                 ligne["detail"] = _texte(x["detail"], f"{cle}.detail")
-            propres.append(ligne)
+            propres.append(ligne | lignes_c.valider_ligne(cle, x, Refus, segs))
         out["cases"][cle] = propres
+    lignes_c.valider_canevas(out["cases"], Refus)
     sans = brut.get("sans_objet") or []
     creuser = brut.get("a_creuser") or []
     if not isinstance(sans, list) or set(sans) - set(CLES) or not isinstance(creuser, list) or len(creuser) > 3 * LIGNES_MAX:
@@ -160,11 +185,21 @@ def creuser_va(x) -> str:
 
 def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
     cap = boussole.lire_cap(racine)
-    c = valider(nom_court, brut, (cap or {}).get("projets") if cap else None) | {"maj": aujourd.isoformat()}
-    p = racine / DOSSIER / f"{nom_court}.yml"
+    c = valider(nom_court, brut, (cap or {}).get("projets") if cap else None, lignes_c.segments(racine)) | {"maj": aujourd.isoformat()}
+    if c.get("dimension") == "reference":                   # C-057 d12 : un seul canevas de référence par projet
+        autre = next((x["id"] for x in poses(racine) if x["id"] != nom_court and x.get("projet") == c["projet"]
+                      and x.get("dimension") == "reference"), None)
+        if autre:
+            raise Refus(f"« {c['projet']} » a déjà son canevas de référence (« {autre} ») : un seul par projet. "
+                        "Change d'abord la dimension de l'autre, sur son oui.")
+    try:
+        doubles = maison.demenager(racine)                  # le premier geste qui écrit déménage tout (C-056)
+        p = maison.chemin(racine, nom_court)
+    except maison.HorsInstance as e:
+        raise Refus(str(e)) from None
     p.parent.mkdir(parents=True, exist_ok=True)
     tracking.atomic_write(p, yaml.safe_dump(c, allow_unicode=True, sort_keys=False, width=110))
-    return c | {"id": nom_court}
+    return c | {"id": nom_court, "_doubles": doubles}
 
 
 def citation(ids: list[str]) -> str:
@@ -191,6 +226,18 @@ def cahiers(racine: Path, ident: str) -> list[Path]:
 
 def _lisible(f: Path) -> str:
     return "~/" + str(f.relative_to(Path.home())) if f.is_relative_to(Path.home()) else str(f)
+
+
+def _lire_dit(f: Path):
+    """Le YAML de `--dit` ; une erreur de « : » dans un texte dit comment la corriger (C-063 B)."""
+    try:
+        return yaml.safe_load(f.read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        m = getattr(e, "problem_mark", None)
+        ou = f" (ligne {m.line + 1})" if m else ""
+        aide = (" — un texte qui contient « : » se met entre guillemets : detail: \"Le club : le mardi\""
+                if "mapping values" in str(e) or "got ':'" in str(e) or "simple key" in str(e) else "")
+        raise Refus(f"--dit illisible{ou}{aide}")
 
 
 def aligner(racine: Path, ident: str) -> str:
@@ -241,14 +288,20 @@ def icone(c: dict) -> str:
     return DIMENSIONS[c["dimension"]][0] + " " if c.get("dimension") in DIMENSIONS else ""
 
 
-def signaux(c: dict) -> str:
-    """Ce que la page attend encore de ce canevas : des puces courtes, sa dimension."""
+def signaux(c: dict, racine: Path | None = None) -> str:
+    """Ce que la page attend encore de ce canevas : des puces courtes, sa dimension, ses exécutants (lot H)."""
     o = []
+    if racine is not None and any(x.get("execute") for v in c["cases"].values() for x in v):
+        import objectif
+        o += lignes_c.introuvables(racine, ROOT, c, objectif.objectifs(racine))
     if (n := longues(c)):
         o.append(f"✂️ {n} puce(s) de plus de {PUCE_MAX} caractères : propose une puce courte, ses mots vont dans le "
                  "détail (skill canevas § 2), sur son oui")
-    if not c.get("dimension"):
-        o.append("❔ sa dimension n'est pas dite : produit (◆) ou stratégie (🧠) ? Une question fermée, puis `dimension:`")
+    if not c.get("intro") and not c.get("skill"):            # C-052 : la question 1 avant toute case
+        o.append("❔ sans introduction : pourquoi ce canevas, et qui le commande ? (`intro`, `commanditaire`)")
+    o += lignes_c.signaux(c)
+    if not c.get("dimension") and not c.get("skill"):     # C-063 A : un savoir-faire n'a pas de dimension
+        o.append("❔ sa dimension n'est pas dite : référence du projet (📌), produit (◆) ou stratégie (🧠) ? Une question fermée, puis `dimension:`")
     return "".join("\n→ " + x for x in o)
 
 
@@ -265,13 +318,14 @@ def poses(racine: Path) -> list[dict]:
     cap = boussole.lire_cap(racine) or {}
     rang = {p.get("id"): i for i, p in enumerate(cap.get("projets") or [])}
     out = []
-    for f in sorted((racine / DOSSIER).glob("*.yml")) if (racine / DOSSIER).is_dir() else []:
+    for f in maison.fichiers(racine).values():
         try:
             out.append(valider(f.stem, {k: v for k, v in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).items()
                                         if k not in ("type", "maj")}, None) | {"id": f.stem})
         except (Refus, yaml.YAMLError, AttributeError) as e:
-            print(f"⚠️ {DOSSIER}/{f.name} ignoré : {e}", file=sys.stderr)
-    return sorted(out, key=lambda c: (rang.get(c["projet"], len(rang)), c["id"]))
+            print(f"⚠️ {f.relative_to(racine)} ignoré : {e}", file=sys.stderr)
+    ordre = {d: i for i, d in enumerate(DIMENSIONS)}          # C-057 d5 : la référence, les offres, les stratégies, puis le reste
+    return sorted(out, key=lambda c: (rang.get(c["projet"], len(rang)), ordre.get(c.get("dimension"), len(ordre)), c["id"]))
 
 
 def exemple(racine: Path, aujourd: date) -> dict:
@@ -308,6 +362,8 @@ def ecran(c: dict, cases: list[str] | None = None) -> str:
         out += [trait, f"{fr.upper()} · {en}"]
         for x in c["cases"].get(cle) or []:
             marque = ORIGINES[x["origine"]] if c.get("id") != "exemple" or x["origine"] != "mots" else ""   # l'exemple n'est pas « ses mots »
+            if x.get("execute"):                            # lot H (C-062) : qui l'exécute prime, sauf une proposition
+                marque = ("ⓟ " if x["origine"] == "proposition" else "") + lignes_c.executant(x)
             bloc = textwrap.wrap(x["texte"], LARGEUR - len(marque) - 5) or [""]
             out.append(f"  {bloc[0]:<{LARGEUR - len(marque) - 4}}  {marque}".rstrip())
             out += [f"  {b}" for b in bloc[1:]]
@@ -335,13 +391,42 @@ def garder_lien(racine: Path, url: str, aujourd: date) -> None:
     tracking.atomic_write(racine / PAGE_PUBLIEE, yaml.safe_dump({"url": url, "depuis": aujourd.isoformat()}, allow_unicode=True))
 
 
-def donnees(racine: Path, aujourd: date, lien: bool = False) -> dict:
+A_RANGER = "a-ranger"
+
+
+def _assistant() -> str:
+    """La branche de l'assistant porte son nom (C-057 d1) ; « Mon assistant » si l'instance ne le dit pas."""
+    try:
+        return instance.assistant()
+    except Exception:
+        return "Mon assistant"
+
+
+def rangement(cap: dict, c: dict) -> dict:
+    """C-049 : la branche d'un canevas (celle de son projet, héritée du parent ; « assistant » pour un outil de
+    l'assistant ; la sienne hors boussole ; sinon « à ranger ») et s'il est dans la boussole (un projet classé)."""
+    p = next((x for x in cap.get("projets") or [] if x.get("id") == c.get("projet")), None)
+    if c.get("hors_boussole"):
+        b = c.get("branche") or ("assistant" if c["hors_boussole"] == "assistant" else None)
+    else:
+        b = boussole.branche_de(cap, c["projet"]) if p else None
+    return {"branche": b or A_RANGER, "dans_boussole": bool(p) and not c.get("hors_boussole") and p.get("boussole") != "non"}
+
+
+def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = False) -> dict:
     cap = boussole.lire_cap(racine) or {}
     noms = {p.get("id"): p.get("nom") or p.get("id") for p in cap.get("projets") or []}
-    tous = [exemple(racine, aujourd) | {"exemple": True, "projet_nom": "Maîtriser mon assistant (exemple)"}]
-    tous += [c | {"exemple": False, "projet_nom": noms.get(c["projet"], c["projet"])} for c in poses(racine)]
+    tous = [exemple(racine, aujourd) | {"exemple": True, "projet_nom": "Maîtriser mon assistant (exemple)", "branche": "assistant",
+                                         "dans_boussole": False}]
+    lui = _assistant()
+    tous += [c | {"exemple": False, "projet_nom": noms.get(c["projet"]) or (lui if c.get("hors_boussole") == "assistant"
+                                                                           else c["projet"])} | rangement(cap, c) for c in poses(racine)]
+    savoirs = liens.enrichir(racine, cap, tous)
+    skills = {str(c["skill"]): c["id"] for c in tous if c.get("skill") and not c["exemple"]}   # lot H : le canevas d'un skill
     import objectif_page                                     # C-031 : l'OKR rattaché, montré à part, avec le lien de sa page
     for c in tous:
+        if not c["exemple"]:
+            lignes_c.pour_la_page(racine, c, partage, skills)   # lot C : ressources dépliées, segments, partenaires
         c["okr"] = [] if c["exemple"] else objectif_page.du_canevas(racine, c["id"], lien)
         c["trous"] = trous(c)
         c["icone"], c["dimension_nom"] = DIMENSIONS.get(c.get("dimension"), ("", ""))
@@ -349,37 +434,74 @@ def donnees(racine: Path, aujourd: date, lien: bool = False) -> dict:
     faits = {c["projet"] for c in tous}
     return {"cases": [{"id": k, "fr": fr, "en": en, "zone": z, "aide": a} for k, fr, en, z, a in CASES], "canevas": tous,
             "dimensions": [{"icone": i, "nom": n} for i, n in DIMENSIONS.values()], "puce_max": PUCE_MAX,
-            "attente": [n for i, n in noms.items() if i not in faits],
+            "attente": [{"nom": n, **rangement(cap, {"projet": i}), "ancetres": liens.ancetres(cap, i)} for i, n in noms.items()
+                        if i not in faits and not boussole.arbre.enfants(cap, i)],   # un parent n'attend jamais son tour (C-060)
+            "branches": [{"id": k, "titre": lui if k == "assistant" else t}
+                         for k, t in {**boussole.branches(racine), A_RANGER: "À ranger"}.items()], "savoirs": savoirs,
             "priorite": next(iter(noms.values()), ""), "lien": lien,
             "jour": f"{aujourd.day} {MOIS[aujourd.month - 1]} {aujourd.year}"}
 
 
-def page(racine: Path, aujourd: date, lien: bool = False) -> Path:
+def cassees(racine: Path) -> list[str]:
+    """R9 (C-052, lot E, 17/12/2026) : les citations cassées de ses canevas — un fichier illisible (la page le taisait),
+    un canevas relié qui n'existe pas, une ressource de l'instance introuvable, un segment inconnu du registre."""
+    tous, o = poses(racine), []
+    ids, segs = {c["id"] for c in tous}, lignes_c.segments(racine)
+    for f in maison.fichiers(racine).values():
+        if f.stem not in ids:
+            try:
+                valider(f.stem, {k: v for k, v in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).items()}, None)
+                pourquoi = "illisible"
+            except (Refus, yaml.YAMLError, AttributeError) as e:
+                pourquoi = f"illisible — {str(e).splitlines()[0][:200]}"
+            o.append(f"{f.relative_to(racine)} : {pourquoi}")
+    for c in tous:
+        o += [f"{c['id']} : relié à « {r['canevas']} », qui n'existe pas" for r in c.get("relie") or [] if r["canevas"] not in ids]
+        for x in (x for v in c["cases"].values() for x in v):
+            if x.get("ressource") and lignes_c.deplier(racine, x["ressource"])["etat"] == "introuvable":
+                o.append(f"{c['id']} : « {x['texte']} » cite {x['ressource']}, introuvable")
+            if x.get("segment") and x["segment"] not in segs:
+                o.append(f"{c['id']} : « {x['texte']} » cite le segment « {x['segment']} », absent du registre")
+    return o
+
+
+def page(racine: Path, aujourd: date, lien: bool = False, partage: bool = False) -> Path:
     """La version locale porte sa CSP par empreinte ; la version en lien la laisse à l'hôte des pages (séance 6 : l'assistant
     l'a retirée avant de publier), sans aucune ressource extérieure non plus."""
     gabarit = (RESSOURCES / "canevas/page.html").read_text(encoding="utf-8")
     politique = (f"default-src 'none'; script-src {fpage._empreinte_script(gabarit)}; style-src 'unsafe-inline'; "
                  "base-uri 'none'; form-action 'none'")
+    lien = lien or partage                                   # la page à partager se publie, comme la page en lien
     meta = "" if lien else f'<meta http-equiv="Content-Security-Policy" content="{politique}">\n'
-    p = racine / (VUE_LIEN if lien else VUE)
+    if (casse := cassees(racine)):                           # R9 : une citation cassée arrête tout, rien n'est écrit
+        raise Refus("citation(s) cassée(s), la page n'est pas fabriquée :\n  " + "\n  ".join(casse)
+                    + "\n  → répare chaque ligne (sur son oui), puis relance ; `canevas check` les relit")
+    p = racine / (VUE_PARTAGE if partage else VUE_LIEN if lien else VUE)
     p.parent.mkdir(parents=True, exist_ok=True)
     if not lien:                                             # le lien relatif `okr-<slug>.html` mène à une page qui existe
         import objectif_page
         for c in poses(racine):
             for o in objectif_page.du_canevas(racine, c["id"]):
                 objectif_page.page(racine, o["slug"], aujourd)
-    tracking.atomic_write(p, gabarit.replace("__CSP__", meta).replace("__DONNEES__", fpage._json_inerte(donnees(racine, aujourd, lien))))
+    tracking.atomic_write(p, gabarit.replace("__CSP__", meta).replace("__DONNEES__", fpage._json_inerte(donnees(racine, aujourd, lien, partage))))
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("action", nargs="?", choices=["liste", "poser", "montrer", "page", "lien", "scan"], default="liste")
+    p.add_argument("action", nargs="?", choices=["liste", "poser", "montrer", "page", "lien", "scan", "segment", "prive", "greffer", "check"],
+                   default="liste")
     p.add_argument("ident", nargs="?")
     p.add_argument("--dit", type=Path, help="le fichier YAML du canevas entier")
     p.add_argument("--cases", help="montrer : seulement ces cases (clés séparées par des virgules)")
     p.add_argument("--ouvrir", action="store_true", help="page : l'ouvrir dans le navigateur")
     p.add_argument("--lien", action="store_true", help="page : la version à publier en lien privé (artefact)")
+    p.add_argument("--skill", help="greffer : le skill à greffer (lot G)")
+    p.add_argument("--entite", help="greffer : la sorte d'entité servie (societe, foyer, personne…)")
+    p.add_argument("--porteur", help="greffer : la structure qui porte (une seule greffe par porteur)")
+    p.add_argument("--reponses", type=Path, help="greffer : ses réponses, YAML {cle: réponse}")
+    p.add_argument("--appliquer", action="store_true", help="greffer : écrire, sur son oui")
+    p.add_argument("--partage", action="store_true", help="page : la version à partager, sans la couche privée (lot C)")
     p.add_argument("--racine", type=Path, default=None)
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     a = p.parse_args(argv)
@@ -389,13 +511,15 @@ def main(argv: list[str] | None = None) -> int:
         if a.action == "poser":
             if not a.dit or not a.dit.is_file() or a.dit.stat().st_size > 64_000:
                 raise Refus("--dit <fichier> : un YAML de 64 Ko au plus")
-            c = poser(racine, a.ident or "", yaml.safe_load(a.dit.read_text(encoding="utf-8")), aujourd)
+            c = poser(racine, a.ident or "", _lire_dit(a.dit), aujourd)
             print(f"✅ canevas « {c['nom']} » posé ({DOSSIER}/{c['id']}.yml) · " + etat(c)
                   + "\n→ sa page : " + (f"`{instance.cli()} canevas page --lien`, puis republie-la à son lien : {lien_publie(racine)}"
                                         if lien_publie(racine) else f"`{instance.cli()} canevas page --lien` (en lien), sinon "
                                         f"`{instance.cli()} canevas page --ouvrir`")
-                  + signaux(c) + aligner(racine, c["id"]) + autre_produit(racine, c)
-                  + f"\n→ se suffit-il ? `{instance.cli()} canevas scan {c['id']}` (deux propositions de valeur : deux canevas)")
+                  + signaux(c, racine) + aligner(racine, c["id"]) + autre_produit(racine, c)
+                  + f"\n→ se suffit-il ? `{instance.cli()} canevas scan {c['id']}` (deux propositions de valeur : deux canevas)"
+                  + "".join(f"\n⚠️ {x} : le même nom existe déjà dans {DOSSIER}/ — gardé, jamais écrasé ; dis-le, l'utilisateur choisit"
+                            for x in c["_doubles"]))
         elif a.action == "montrer":
             c = exemple(racine, aujourd) if a.ident == "exemple" else next((x for x in poses(racine) if x["id"] == a.ident), None)
             if c is None:
@@ -404,7 +528,7 @@ def main(argv: list[str] | None = None) -> int:
             if set(choix) - set(CLES):
                 raise Refus(f"--cases : {', '.join(CLES)}")
             print(ecran(c, choix or None))
-            if c.get("id") != "exemple" and not choix and (s := signaux(c)):
+            if c.get("id") != "exemple" and not choix and (s := signaux(c, racine)):
                 print("\n".join(textwrap.fill(x, LARGEUR, subsequent_indent="  ") for x in s.lstrip("\n").split("\n")))
             if c.get("id") != "exemple" and not choix:
                 import objectif_page
@@ -414,6 +538,33 @@ def main(argv: list[str] | None = None) -> int:
                                     + (f"{r['releve']:g}" if r["releve"] is not None else "—") + f" → visé {r['sens']} {r['valeur']:g}"
                                     for r in o["resultats"])
                           + f"\n  → sa page : `{instance.cli()} objectif page {o['slug']}`")
+        elif a.action in ("segment", "prive"):           # lot C : un segment défini une fois ; son nom réel hors de git
+            if not a.dit or not a.dit.is_file():
+                raise Refus("--dit <fichier> : " + ("{segments: {<id>: {nom, prive: oui|non}}}" if a.action == "segment"
+                                                   else "{segments: {<id d'un segment privé>: <son nom réel>}}"))
+            brut = _lire_dit(a.dit)
+            faits = (lignes_c.poser_segments if a.action == "segment" else lignes_c.poser_prive)(racine, brut, Refus)
+            print(f"✅ {', '.join(faits)} · " + (str(lignes_c.SEGMENTS) if a.action == "segment"
+                                                 else f"{lignes_c.PRIVE} (hors de git : jamais sur une page à partager)"))
+        elif a.action == "check":                         # R9 : les citations cassées, sans rien écrire
+            casse = cassees(racine)
+            print("✅ aucune citation cassée dans les canevas" if not casse else
+                  "⛔ citation(s) cassée(s) — la page ne se fabrique pas tant qu'elles restent :\n" + "\n".join(f"  - {x}" for x in casse))
+            return 1 if casse else 0
+        elif a.action == "greffer":                       # lot G : proposer, puis écrire sur son oui
+            tous = poses(racine)
+            c = next((x for x in tous if x["id"] == a.ident), None)
+            if c is None:
+                raise Refus(f"canevas inconnu : « {a.ident} »")
+            rep = yaml.safe_load(a.reponses.read_text(encoding="utf-8")) if a.reponses else {}
+            r = greffe.proposer(c, greffe.lire(racine, ROOT, a.skill or "", Refus), a.skill, a.entite or "", a.porteur,
+                                rep if isinstance(rep, dict) else {}, [x for x in tous if x["id"] != c["id"]], Refus)
+            if a.appliquer:
+                poser(racine, c["id"], {k: v for k, v in r["apres"].items() if k not in ("type", "id", "maj")}, aujourd)
+            print(greffe.ecran(c, r, a.appliquer))
+        elif a.action == "page" and a.partage:
+            page(racine, aujourd, partage=True)
+            print(f"✅ page à partager : {VUE_PARTAGE} — sans les noms privés ni les ressources des dossiers privés")
         elif a.action == "scan":
             import canevas_scan
             print(canevas_scan.ecran(canevas_scan.scan(racine, a.ident or "")))

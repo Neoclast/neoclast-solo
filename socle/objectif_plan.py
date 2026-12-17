@@ -373,3 +373,22 @@ def preuve_finale(c: dict, *, observation: str | None, par: str | None, le: str 
     if c["echeance"] != PROPOSEE and le > c["echeance"]:      # Q2 = B (21/11) : accepté, le retard est dit
         out["reserve"] = f"relevé le {le}, après l'échéance du critère ({c['echeance']})"
     return out
+
+
+def appartient(x: dict, slug: str) -> bool:
+    """C-051 : une action est à cet objectif par sa source exacte (son plan) ET son préfixe, jamais par le seul préfixe
+    de son id (`OBJ-a-b-J-x` commence par `OBJ-a-`). Sans source (ancienne entrée, archive) : le préfixe, comme avant."""
+    src, a_lui = x.get("source"), str(x.get("id", "")).startswith(f"OBJ-{slug}-")
+    if isinstance(src, str) and src.startswith(f"{DOSSIER}/") and src.endswith(f"/{PLAN}"):
+        return a_lui and src == f"{DOSSIER}/{slug}/{PLAN}"
+    return a_lui
+
+
+def refuser_nouveau(slug: str, plan, racine, existants: list[str]) -> None:
+    """Un plan déjà là, ou (C-051) un slug qui en prolonge un autre, ou qu'un autre prolonge : refusé, rien n'est écrit."""
+    if plan.exists():
+        raise Refus(f"{plan.parent.relative_to(racine)} existe déjà")
+    voisin = next((x for x in existants if x != slug and (x.startswith(f"{slug}-") or slug.startswith(f"{x}-"))), None)
+    if voisin:
+        raise Refus(f"« {slug} » prolonge l'objectif « {voisin} » (ou l'inverse) : choisis un nom qui ne commence pas par "
+                    "l'autre, sinon leurs jalons se confondent")

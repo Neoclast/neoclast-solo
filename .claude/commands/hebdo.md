@@ -37,9 +37,9 @@ argument-hint: "[vide = la semaine en cours]"
    `journal/menage-lot-valide.json`, puis `uv run scripts/menage_executer.py` (dry-run montré) et `--apply`.
    Corbeille seulement, désinscription par le lien en un clic seulement, jamais de filtre Gmail (portée non accordée).
 3. **Les retours** (C-034) : si des publications sont parties depuis le dernier relevé (module marketing), propose
-   `/editorial retours` — leurs chiffres, une décision par publication ; jamais lancé sans son oui.
+   `/editorial retour` — leurs chiffres, une décision par publication ; jamais lancé sans son oui.
    **Ses comptes** (C-036) : `python3 scripts/solo.py infra scan` s'il a désigné des projets — une ligne 🔁 par
-   déclaration modifiée depuis le relevé ; propose `/outils comptes` s'il y en a, ou si une question ❓ attend.
+   déclaration modifiée depuis le relevé ; propose `/outils compte` s'il y en a, ou si une question ❓ attend.
 3 bis. **Le filet du `greffier`** : si « 🧬 À CAPITALISER » n'est pas à 0, le réveiller sur ces textes.
 4. **L'utilisateur répond une fois** : l'ordre de passage tient-il (s'il le corrige : montrer l'AVANT → APRÈS, attendre son « appliquer », puis
    écrire sa correction dans `ordre:` du fichier d'issues — `hebdo --aide-issues` ; c'est l'écriture de la boussole, la

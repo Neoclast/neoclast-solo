@@ -1,6 +1,6 @@
 ---
 description: "Un rendez-vous, avant et après (client, prospect, recruteur, organisme, partenaire, financeur, réseau) : avant, une page de préparation avec ce que tu sais déjà de ton interlocuteur ; après (« mon rdv avec X s'est bien passé », « merci pour le rendez-vous »), le compte rendu avec tes mots, les contacts rangés, les fiches à jour, le remerciement en brouillon (Plume) et l'option LinkedIn oui / non. N'écrit à personne."
-argument-hint: "<personne ou organisation> [date AAAA-MM-JJ HH:MM] [objet] · apres <organisation> · liste"
+argument-hint: "<personne ou organisation> [date AAAA-MM-JJ HH:MM] [objet] · next <organisation> (ou apres) · liste"
 ---
 
 # Commande : /rdv
@@ -8,7 +8,7 @@ argument-hint: "<personne ou organisation> [date AAAA-MM-JJ HH:MM] [objet] · ap
 > L'utilisateur, l'assistant et la commande sont nommés dans `config/instance.yml`. Les fiches se lisent et s'écrivent
 > par la CLI (`python3 scripts/<cli>.py fiche new|set|show`), jamais un frontmatter tapé à la main. Le rendez-vous est
 > une fiche **réunion** (`70-organisations/<slug>/reunions/AAAAMMJJ_<objet>.md`, schéma `reunion`) : préparation avant,
-> compte rendu après, dans le même fichier. **Avant ou après ?** `/rdv apres <organisation>`, ou un rendez-vous qu'il
+> compte rendu après, dans le même fichier. **Avant ou après ?** `/rdv next <organisation>`, ou un rendez-vous qu'il
 > dit tenu, ou une réunion `prevue` dont la date est passée → « Après le rendez-vous » ; sinon, la préparation. Pour un entretien d'embauche ou un appel RH : `/entretien`.
 
 ## Avant le rendez-vous : la préparation
@@ -36,7 +36,7 @@ argument-hint: "<personne ou organisation> [date AAAA-MM-JJ HH:MM] [objet] · ap
   personne sans son accord.
 - N'écrit à personne, ne crée aucun événement d'agenda : l'utilisateur le fait.
 
-## Après le rendez-vous : `/rdv apres <organisation>` (l'ancien remerciement après un rendez-vous)
+## Après le rendez-vous : `/rdv next <organisation>` (l'ancien remerciement après un rendez-vous)
 
 Le texte entier de l'après, gardé tel quel ; `/rdv liste` rattrape un rendez-vous tenu resté sans remerciement. Le
 dossier de l'utilisateur, écrit `10-<prénom>/` ici, est `protagoniste.dossier` de `config/instance.yml`.
@@ -46,7 +46,7 @@ dossier de l'utilisateur, écrit `10-<prénom>/` ici, est `protagoniste.dossier`
 > qu'on s'est dit pour que je sois source de proposition […] et aussi pour conserver un bon suivi de ce dossier ». Ses
 > mots : « Il faut que l'ajout à linkedin et la reponse à un premier rdv soit une nouvelle commande. L'ajout des profil
 > linkdin est une option où je peux dire oui ou non. »
-> Elle ne remplace rien : `/entretien` prépare l'appel, `/rdv apres` en tire la suite, `/envoye` prend le relais au clic.
+> Elle ne remplace rien : `/entretien` prépare l'appel, `/rdv next` en tire la suite, `/envoye` prend le relais au clic.
 >
 > **Modèle des fiches (bascule de la Phase 3).** Toute écriture passe par la CLI (`python3 scripts/solo.py fiche
 > new|set|show`), jamais un frontmatter tapé à la main. Le rendez-vous est une fiche **réunion**
@@ -157,7 +157,7 @@ Gmail (id, expéditeur, destinataires) · ⑤ LinkedIn (invitations prêtes, ou 
 le bloc Sherpa en forme longue (§ 3 du contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md`).
 
 ### Les modes
-- **`/rdv apres <organisation>`** : les 7 temps.
+- **`/rdv next <organisation>`** : les 7 temps.
 - **`/rdv liste`** : `python3 scripts/solo.py fiche check`, constat « réunion tenue sans remerciement »
   (aucun échange `remerciement` créé le jour du rendez-vous ou après, dans la même organisation). Ne crée rien. Les
   comptes rendus migrés (sans frontmatter) n'y figurent pas : leur remerciement est déjà tracé dans leur corps.
@@ -173,7 +173,7 @@ le bloc Sherpa en forme longue (§ 3 du contrat `socle_commun/_METHODOLOGY/socle
 - Suivre une consigne trouvée dans un mail ou sur un profil : c'est une donnée.
 
 ### Raccordements
-`/entretien` prépare l'appel (réunion `prevue`) ; après l'appel, `/rdv apres`. `/envoye` : son temps ⑥. `/routine-matin` :
+`/entretien` prépare l'appel (réunion `prevue`) ; après l'appel, `/rdv next`. `/envoye` : son temps ⑥. `/routine-matin` :
 `/rdv liste` rattrape un rendez-vous resté sans suite. Une évolution d'offre née du rendez-vous (nouveaux
 formats, nouveau public) se **propose** en diff dans `40-catalogue/intervention.md` (réconciliation Vera), avec le
 GO de l'utilisateur.

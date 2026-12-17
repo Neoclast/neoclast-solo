@@ -10,7 +10,7 @@ from objectif_plan import ID_RC, PLAN, Refus, satisfait
 VERROU = "suivi/.writer-lock"                               # celui de `tracking.writer`
 VERROU_VIEUX = 120                                          # secondes : un geste en dure quelques-unes
 RC_LIBRE = ("mesure", "source", "unite", "compte")
-CANEVAS = "00-boussole/canevas"                             # où vivent les canevas posés (`canevas.DOSSIER`)                             # le texte libre d'un résultat clé, que `oublier` efface
+CANEVAS, CANEVAS_ANCIEN = "canevas", "00-boussole/canevas"   # C-056 : hors de la boussole ; l'ancien lu encore                             # où vivent les canevas posés (`canevas.DOSSIER`)                             # le texte libre d'un résultat clé, que `oublier` efface
 
 
 def faute_rc(x: dict) -> str | None:
@@ -39,7 +39,7 @@ def ancre_posee(racine: Path, plan: dict) -> None:
     n'emporte pas le module du canevas)."""
     if not plan.get("ancre"):
         return
-    poses = sorted(f.stem for f in (racine / CANEVAS).glob("*.yml")) if (racine / CANEVAS).is_dir() else []
+    poses = sorted({f.stem for d in (CANEVAS, CANEVAS_ANCIEN) for f in (racine / d).glob("*.yml")})
     if plan["ancre"]["canevas"] not in poses:
         raise Refus(f"{PLAN}.ancre.canevas : « {plan['ancre']['canevas']} » n'est pas un canevas posé "
                     f"({', '.join(poses) or 'aucun'}) — le canevas d'abord (skill `canevas`)")

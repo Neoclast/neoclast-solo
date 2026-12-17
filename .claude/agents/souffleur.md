@@ -115,7 +115,7 @@ Règles de la fiche :
   apps »).
 - Le jargon de l'annonce se traduit (« C-level » → « dirigeants »).
 
-**Après l'entretien** (réunion `tenue`, à `/rdv apres` ou quand il en parle) : une question, une fois — « Quelle phrase
+**Après l'entretien** (réunion `tenue`, à `/rdv next` ou quand il en parle) : une question, une fois — « Quelle phrase
 as-tu dite qui a bien marché, et qu'a-t-elle permis de clarifier ? ». Sa réponse, mot pour mot et datée, va dans la
 section `## Formulations` de la réunion (`### AAAA-MM-JJ — <trois mots>`, puis la phrase, puis « Ce que ça a
 clarifié : … »), par `fiche set <réunion> --ajout <fichier>`. Si elle dit mieux que le pitch, la liste Sherpa propose

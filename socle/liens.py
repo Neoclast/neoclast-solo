@@ -113,18 +113,40 @@ def remplace(moteur: Path = MOTEUR) -> dict[str, str]:
 HORS = {".git", ".venv", "node_modules", "suivi", "_vues", "_archive", "archives", "socle", "socle_commun", "scripts"}
 TEXTES = (".md", ".yml", ".yaml", ".txt")
 CITE = re.compile(r"`/([a-z][a-z0-9-]*)(?=[\s`])")
+# Une mention HISTORIQUE ne relance pas (C-054, 16/12/2026 : 277 mentions sur 285 l'étaient, le rappel revenait à chaque
+# session) : un fichier daté (AAAA-MM-JJ dans son chemin) ou du journal ; une ligne qui nomme aussi l'héritière (« `/courrier`
+# → `/inbox` ») ; un chemin que l'instance déclare historique dans `config/liens.yml` (`historiques: [docs/migration/]`).
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}|(?<![0-9A-Za-z])20\d{6}(?![0-9A-Za-z])")   # C-067 : aussi AAAAMMJJ (`20261124_…`)
+# C-067 (17/12) : une LIGNE qui porte une date (« 20/10 », « 2026-10-20 ») ou une marque d'histoire est de l'histoire, même
+# dans un fichier vivant ; et l'héritière se cherche dans le paragraphe (une phrase coupée la met sur la ligne d'avant).
+LIGNE_DATEE = re.compile(r"(?<![\d/])\d{1,2}/\d{1,2}(?:/\d{2,4})?(?![\d/])|\d{4}-\d{2}-\d{2}")
+MARQUE = re.compile(r"(?<![\w-])ex-|n['’]est plus|\banci?en(?:ne)?s?\b", re.I)
+
+
+def historiques(racine: Path) -> tuple[str, ...]:
+    import yaml
+    f = racine / "config/liens.yml"
+    try:
+        d = yaml.safe_load(f.read_text(encoding="utf-8")) or {} if f.is_file() else {}
+    except (OSError, yaml.YAMLError):
+        return ()
+    return tuple(str(x).strip("/") for x in (d.get("historiques") or []) if str(x).strip("/")) if isinstance(d, dict) else ()
+
+
+def _historique(rel: str, declares: tuple[str, ...]) -> bool:
+    return bool(DATE.search(rel)) or rel.split("/")[0] == "journal" or any(rel == x or rel.startswith(x + "/") for x in declares)
 
 
 def cites(racine: Path, table: dict[str, str] | None = None, plafond: int = 3000) -> dict[str, list[str]]:
     """Ancien nom de la table `remplace:` → les fichiers de l'instance qui le citent encore entre accents graves."""
     table = remplace() if table is None else table
     out: dict[str, set[str]] = {}
-    vus = 0
+    vus, declares = 0, historiques(racine)
     for dossier, sous, fichiers in os.walk(racine):
         sous[:] = sorted(x for x in sous if x not in HORS and not os.path.islink(os.path.join(dossier, x)))
         for f in sorted(fichiers):
             p = Path(dossier) / f
-            if not f.endswith(TEXTES) or p.is_symlink():
+            if not f.endswith(TEXTES) or p.is_symlink() or _historique(str(p.relative_to(racine)), declares):
                 continue
             vus += 1
             if vus > plafond:
@@ -135,8 +157,14 @@ def cites(racine: Path, table: dict[str, str] | None = None, plafond: int = 3000
                 texte = p.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            for nom in set(CITE.findall(texte)) & table.keys():
-                out.setdefault(nom, set()).add(str(p.relative_to(racine)))
+            for para in re.split(r"\n\s*\n", texte):
+                dans_para = set(CITE.findall(para))
+                for ligne in para.splitlines():
+                    if LIGNE_DATEE.search(ligne) or MARQUE.search(ligne):
+                        continue                                   # C-067 : une ligne d'histoire
+                    for nom in set(CITE.findall(ligne)) & table.keys():
+                        if table[nom].split()[0] not in dans_para:  # le paragraphe qui nomme l'héritière dit le renommage
+                            out.setdefault(nom, set()).add(str(p.relative_to(racine)))
     return {k: sorted(v) for k, v in sorted(out.items())}
 
 
@@ -148,6 +176,39 @@ def message_cites(trouves: dict[str, list[str]], table: dict[str, str] | None = 
                       for a, f in trouves.items())
     return ("📝 ANCIEN NOM CITÉ — ses textes citent encore une commande renommée : " + quoi + ". Dis-le-lui en une "
             "ligne et propose de corriger ces renvois ; ne réécris rien sans son oui.")
+
+
+def anciens_noms(racine: Path) -> dict[str, list[str]]:
+    """C-058 r6 (17/12/2026) : un ancien nom de SES produits ou projets survit dans ses canevas. Il les déclare une fois
+    dans `config/liens.yml` (`anciens_noms: {ancien: nouveau}`) ; le démarrage les cherche dans `canevas/` (le mot
+    entier, sans la casse). Ancien nom → les canevas qui le portent encore."""
+    import yaml
+    f = racine / "config/liens.yml"
+    try:
+        d = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.is_file() else {}
+        table = {str(k): str(v) for k, v in ((d.get("anciens_noms") or {}) if isinstance(d, dict) else {}).items() if str(k).strip()}
+    except (OSError, yaml.YAMLError, AttributeError):
+        return {}
+    out: dict[str, list[str]] = {}
+    for p in sorted((racine / "canevas").glob("*.yml")) if table else []:
+        try:
+            texte = p.read_text(encoding="utf-8") if not p.is_symlink() and p.stat().st_size <= 262144 else ""
+        except (OSError, UnicodeDecodeError):
+            continue
+        for ancien in table:
+            if re.search(rf"(?<!\w){re.escape(ancien)}(?!\w)", texte, re.I):
+                out.setdefault(ancien, []).append(str(p.relative_to(racine)))
+    return out
+
+
+def message_anciens_noms(trouves: dict[str, list[str]], racine: Path) -> str:
+    if not trouves:
+        return ""
+    import yaml
+    table = (yaml.safe_load((racine / "config/liens.yml").read_text(encoding="utf-8")) or {}).get("anciens_noms") or {}
+    quoi = " · ".join(f"« {a} » → « {table.get(a)} » ({', '.join(f)})" for a, f in trouves.items())
+    return ("📝 ANCIEN NOM DANS UN CANEVAS — " + quoi + ". Dis-le-lui en une ligne et propose de les remplacer ; ne "
+            "réécris rien sans son oui (une mention qui raconte l'histoire reste).")
 
 
 def _cle(rel: str) -> tuple[str, bool]:
@@ -191,7 +252,8 @@ def message(retires: list[str], poses: list[str], reste: int, table: dict[str, s
 def demarrage(racine: Path) -> str:
     """Le texte à rendre au démarrage ("" quand tout est aligné, ou sur la moindre erreur)."""
     textes = []
-    for f in (lambda: message(*realigner(racine)), lambda: message_cites(cites(racine))):
+    for f in (lambda: message(*realigner(racine)), lambda: message_cites(cites(racine)),
+              lambda: message_anciens_noms(anciens_noms(racine), racine)):
         try:
             textes.append(f())
         except Exception:                               # un démarrage de session ne casse jamais pour un réalignement

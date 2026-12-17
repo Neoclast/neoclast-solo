@@ -552,6 +552,31 @@ class Objectif(unittest.TestCase):
         self.assertEqual([(x["version"], x["decision"]) for x in v], [(1, "validée"), (2, "acceptée"), (3, "refusée")])
         self.assertIn("🗂 v2 (acceptée) : les parcours se vérifient", o.ecran(o.point(self.d, "bibli")))
 
+    def test_un_objectif_dont_le_slug_prolonge_un_autre_garde_ses_jalons(self):   # C-051 : appartenance exacte
+        self.valide()
+        p2 = plan(slug="bibli-ados")
+        self.ecrire(p2, "bibli-ados")
+        o.valider(self.d, "bibli-ados", J)
+        p = plan()
+        del p["jalons"][1]
+        self.ecrire(p)
+        o.trajectoire(self.d, "bibli", J, "le bilan sort de l'objectif")
+        o.trancher(self.d, "bibli", J, "accepter")
+        autres = {a["id"]: a["status"] for a in o._etat(self.d)["actions"] if a["id"].startswith("OBJ-bibli-ados-")}
+        self.assertEqual(len(autres), 5)
+        self.assertNotIn("abandonnee", autres.values())
+        self.assertEqual(self.statuts()["J-bilan"], "abandonnee")          # témoin : le sien est bien abandonné
+
+    def test_nouveau_refuse_un_slug_qui_en_prolonge_un_autre(self):          # C-051 : la garde en amont
+        o.nouveau(self.d, "bibli", "atelier", "Une bibliothèque")
+        o.nouveau(self.d, "club-ados", "atelier", "Un club")
+        for s, voisin in (("bibli-ados", "bibli"), ("club", "club-ados")):    # il prolonge, ou il est prolongé
+            with self.assertRaises(Refus) as e:
+                o.nouveau(self.d, s, "atelier", "Une autre")
+            self.assertIn(f"« {voisin} »", str(e.exception))
+        o.nouveau(self.d, "biblio", "atelier", "Un voisin sans tiret")           # témoin : pas un prolongement
+        o.nouveau(self.d, "bib", "atelier", "Un préfixe sans tiret")
+
     def test_trajectoire_identique_refusee(self):
         self.valide()
         with self.assertRaisesRegex(Refus, "identique"):

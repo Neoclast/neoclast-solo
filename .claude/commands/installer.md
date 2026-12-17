@@ -236,7 +236,7 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    lesquels […] notre assistant issu de Solo doit être au courant ») — une seule question fermée, après la fin
    vérifiée : « As-tu déjà des projets en cours (un site, une application) dont je dois connaître les comptes et les
    services ? » **Non** ou « je passe » : rien, et rien n'est redemandé. **Oui** : il désigne leurs dossiers, puis
-   `/outils comptes` § 2 à 4 (le scan en lecture seule, un seul écran « voilà ce que j'ai vu », les trous en questions fermées
+   `/outils compte` § 2 à 4 (le scan en lecture seule, un seul écran « voilà ce que j'ai vu », les trous en questions fermées
    groupées, rien d'écrit avant son oui) : son registre naît complet dès le premier jour.
 6. **Le courrier** (module email), seulement si l'utilisateur a demandé le branchement et que ses boîtes sont connectées : `python3 scripts/<cli>.py libelles` relève les
    libellés de chaque boîte (lecture seule) et liste ceux qui manquent (classification standard, `config/libelles.yml`).

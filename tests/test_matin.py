@@ -33,7 +33,7 @@ TEMOIN = """☀️ MATIN — lundi 30 novembre 2026
 🔁 RELANCES    0 dues · 0 à J+3
 ⏳ EN ATTENTE  0 revues dues · 0 liaisons ouvertes · suivi OK
 📬 BOÎTES      ⭐ 0 · brouillons prêts 0 · passe pro jamais · passe perso jamais · propreté ❌ · 🧬 0
-🧭 ROUTINES    /inbox (passe de la boîte pro (dernière : jamais)) · /inbox --compte perso (passe de la boîte perso (dernière : jamais)) · sortant (le sortant du jour (dernier : jamais)) — dues aujourd'hui, à proposer dans la liste de fin
+🧭 ROUTINES    /inbox pro (passe de la boîte pro (dernière : jamais)) · /inbox --compte perso (passe de la boîte perso (dernière : jamais)) · sortant (le sortant du jour (dernier : jamais)) — dues aujourd'hui, à proposer dans la liste de fin
 🤝 SORTANT     ? j sans sortant (dernier : jamais)
 💡 Reco : /inbox d'abord (dernière passe pro : jamais), puis la priorité 1
 

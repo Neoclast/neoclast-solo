@@ -96,6 +96,16 @@ class SuiviGit(unittest.TestCase):
         self.assertIn("commite-le maintenant", l)
         self.assertIn("git add .claude/skills/mon-skill config/perso.yml", l)
 
+    def test_un_lien_agents_ignore_n_est_pas_nomme(self):
+        """C-063 C (17/12) : `.agents` ignoré par git → la ligne ne le nomme pas (sinon `git add` échoue)."""
+        lien = self.d / ".agents/skills/mon-skill"
+        lien.parent.mkdir(parents=True, exist_ok=True)
+        if not lien.is_symlink():
+            lien.symlink_to(self.d / ".claude/skills/mon-skill")
+        self.assertIn(".agents/skills/mon-skill", suivi.ligne(self.d, self.e))      # témoin : suivi, il est nommé
+        (self.d / ".gitignore").write_text(".agents\n", encoding="utf-8")
+        self.assertNotIn(".agents/skills/mon-skill", suivi.ligne(self.d, self.e))
+
     def test_temoin_deja_commite(self):
         self.git("add", "-A"); self.git("commit", "-q", "-m", "x")
         self.assertEqual(suivi.ligne(self.d, self.e), "→ suivi : déjà commité.")

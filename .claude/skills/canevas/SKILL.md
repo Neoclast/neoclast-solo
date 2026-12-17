@@ -121,7 +121,43 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
 - **Sa dimension, une question fermée** (C-032 : « le produit, ça peut être l'icône sous forme de diamant […] la
   stratégie […] peut-être un cerveau ») : « ce canevas décrit-il un produit (◆) ou une stratégie (🧠) ? » ; sa
   réponse s'écrit `dimension: produit | strategie`, jamais déduite. Ni l'un ni l'autre (un savoir-faire, par
-  exemple) : rien, pas d'icône. La page groupe ses canevas par projet, l'icône les distingue.
+  exemple) : rien, pas d'icône. La page groupe ses canevas par projet, l'icône les distingue. **Le canevas de
+  référence** d'un projet (C-057, C-058) : pour un métier, le canevas métier (ce qu'il fait, sa stack, ce qui va sur
+  son CV) ; pour une entreprise, celui qu'on montre à un banquier ; pour un service d'une de ses sociétés, son canevas
+  produit — `dimension: reference` (📌), un seul par projet, toujours affiché en premier, puis les offres ◆, les
+  stratégies 🧠 et le reste. Le premier canevas proposé pour un projet est sa référence.
+- **Pourquoi, pour qui, et ses liens** (lot B, 16/12) : `intro` (pourquoi ce canevas existe, une ou deux phrases),
+  `commanditaire` (qui l'a demandé ou le paie, distinct de « Pour qui »), `relie: [{canevas, sens, mot, pourquoi}]` —
+  `sens: sert` (ce canevas sert l'autre) ou `servi` (l'autre le sert), `mot` dit le lien (« donne naissance à »,
+  « terrain d'essai », « tient les comptes »). Un lien s'écrit d'un seul côté : la page le montre des deux. Un moyen
+  (un skill de l'assistant) s'écrit une fois et se relie par `sert` à chaque projet qu'il sert, jamais en double.
+  Les `publics` du 🎤 se règlent sur le projet ou son savoir, à la boussole ; seuls les formats validés s'affichent.
+- **Une ligne, ses citations, le privé** (lot C, 16/12) : une ligne peut porter un `id` (on la cite par lui) ;
+  `ressource: <chemin>#<ancre>` cite un document de l'instance, qui se déplie sur la page (R5 : citer, jamais recopier ;
+  un dossier privé ne se déplie jamais) ; `segment: <id>` cite un segment défini une fois (`canevas segment --dit`, son
+  `nom` dit un rôle). Une personne privée (un enfant, un proche) : le rôle dans le canevas, `prive: oui`, et son nom réel
+  par `canevas prive --dit`, hors de git ; `canevas page --partage` la laisse de côté. Dans « Avec qui », trois
+  questions : il te paie ? un client (« Pour qui ») · il te permet de produire ? `type: capacite`, ses coûts lui sont
+  rattachés (`partenaire: <id>` dans « Ce que ça me coûte ») · il t'amène ceux qui paient ? `type: acces`, et
+  `proposition:` dit ce qu'il y gagne. Une façon de ranger, pas une invention : tu le présentes ainsi.
+- **Qui exécute chaque case** (lot H, 17/12 — le modèle du fondateur, tranché le 16/12, C-064) : « les skills vont
+  permettre de créer la proposition de valeur, et les OKR vont mener la proposition de valeur vers le client ».
+  « Ce que je fais » : des skills greffés, ou lui, ou les deux · « Ce sur quoi je m'appuie » : ce que les skills
+  créent et ce qui les nourrit · « Le lien » : des routines qui tiennent la relation ET des OKR qui la font grandir
+  (un OKR finit, une relation dure) · « Par où » : l'OKR choisit le canal, un skill l'opère s'il existe · « Pour qui »
+  et « Avec qui » : à lui · ce que ça rapporte : mesuré par les OKR · ce que ça coûte : tenu par la comptabilité.
+  Sur la ligne : `execute: skill:<nom> | okr:<slug> | routine | manuel`, et `hybride: oui` quand le dernier geste est
+  à lui — **tout ce qui sort (mail, publication, invitation, paiement) est hybride, jamais promis automatique**. Une
+  KR sur un canal dont tu ne lis pas les chiffres est un relevé qu'il fait : dis-le dès que l'OKR est posé. Les
+  signaux (❔ activité sans exécutant, lien sans routine ni OKR) disent les skills à construire ensuite : propose,
+  ne remplis jamais seul un exécutant.
+- **Greffer un skill** (lot G, 16/12, C-060) : un skill est une activité (« Ce que je fais »), jamais un partenaire ni
+  une ressource ; il vit une fois, dans la branche de l'assistant, avec son propre canevas, anonyme (aucun nom, aucun
+  montant). Quand il sert un projet : `canevas greffer <canevas> --skill <nom> --entite <societe|foyer|personne>
+  [--porteur <structure>]` montre ce qu'il apporte (ressources, partenaires typés, où aller chercher) et les questions
+  qui manquent ; tu les poses une à une, ses réponses vont dans `--reponses`, puis `--appliquer` sur son oui. Une même
+  structure se greffe une fois : les autres projets y renvoient par un lien. Un skill qui ne déclare rien encore :
+  écris d'abord sa déclaration (`templates/greffe.yml`), avec lui.
 - **Le canevas se garde dans son assistant** : le canevas entier s'écrit dans un fichier de travail (YAML : `projet`,
   `nom`, `cases` — `apporte`, `pour_qui`, `par_ou`, `lien`, `fais`, `appui`, `avec_qui`, `coute`, `rapporte` —,
   `sans_objet`, `a_creuser` ; une ligne est un texte, ou `{texte, detail, origine}` avec `origine` : `mots` ·
@@ -135,6 +171,25 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   cases remplies (deux ou trois idées, chacune marquée « proposition »), sinon une question courte. Il peut aussi
   demander des propositions pour une case. Une case peut être « sans objet ici » : ce n'est pas un trou.
 - **Une proposition non acceptée n'est jamais écrite comme sienne** : elle reste « proposition » ou disparaît.
+- **Les questions de construction** (C-052 R1-R6, C-058, lot E, 17/12) — à tout canevas, dans cet ordre, une à la
+  fois, proposition d'abord :
+  0. **L'arbre d'abord** : montre-lui `boussole arbre` (ses branches, ses projets, leurs savoirs) avant de ranger
+     quoi que ce soit ; le canevas se pose sous le projet qu'il désigne, jamais deviné. Pour une référence :
+     **« une entreprise, ou un service d'une de tes entreprises ? »** — l'entreprise a sa référence (celle qu'on
+     montre à un banquier), un service a la sienne, relié à elle (`relie`, `sens: sert`).
+  1. **Pourquoi ce canevas, et qui le commande ?** → `intro`, `commanditaire`.
+  2. **À qui la valeur va-t-elle ?** S'il répond « à moi » alors que le canevas sert d'autres personnes : « tu es le
+     commanditaire ; qui en profite ? ».
+  3. **Ce segment existe-t-il déjà dans un autre canevas ?** → propose de le citer (`segment:`), jamais de le réécrire.
+  4. **Avec quels canevas communique-t-il ?** → propose les liens (même segment, même ressource, même commanditaire) ;
+     il garde ou retire.
+  5. **Une ligne de « Ce que je fais » ou de « Ce sur quoi je m'appuie » qui devient une liste** : « c'est une
+     ressource ; où vit-elle ? » → `ressource:`, une adresse de sa maison.
+  6. **Y a-t-il des personnes privées ?** → le rôle dans le canevas, le nom dans la couche privée.
+  « Ce que je fais » dit des **activités** (ce qui revient chaque semaine : « préparer les séances »), jamais des
+  **tâches** (« appeler le club mardi » : une échéance, `echeance`, pas une ligne de canevas). Un canevas de
+  **référence ne garde pas de propositions en attente** : chacune se tranche, oui ou non, avant qu'il fasse foi (la
+  page le signale). Avant la page, `canevas check` : une citation cassée l'arrête (R9).
 - Les questions que le testeur a dû poser lui-même, à poser d'office quand elles servent la case : ses ressources de
   départ (un cahier en photo, un document, un Notion, des liens ; « je n'ai rien » est une réponse) ; le niveau de
   ceux pour qui il travaille ; **« c'est toi qui crées, ou c'est moi ? »** (qui fait quoi dans le savoir-faire), avec
@@ -222,14 +277,28 @@ changerait (avant → après, en mots simples), modifie sur son oui, et date la 
 L'utilisateur fondateur, le 10/12/2026, après une commande personnelle écrite sans canevas : « que la méthode de solo
 puisse toujours prendre en compte de créer un canvas lorsqu'on crée une commande ou un skills ». Une demande d'outil
 (« crée-moi une commande pour X », « je voudrais que l'assistant sache faire X ») passe par son canevas **avant** le
-fichier, prototype compris. Les mêmes neuf cases, lues pour un outil, proposées **en un seul écran** (un oui suffit
-pour un outil simple) : à qui il sert (« Pour qui ») · ce qu'il produit (« Ce que j'apporte ») · ce qui le déclenche
+fichier, prototype compris. Les mêmes neuf cases, lues pour un outil, proposées **sur sa page** (C-040) : posées
+avec leurs lignes marquées `proposition`, `canevas page --lien`, et le lien donné dans la même réponse, **avant** la
+question (sans outil de pages : le fichier ouvert) ; le terminal n'en montre que ce qui a changé. Poser des
+propositions n'est pas écrire sans son oui : une ligne `proposition` n'est pas la sienne, elle le devient à son oui
+(`accepte`). Un oui suffit pour un outil simple : à qui il sert (« Pour qui ») · ce qu'il produit (« Ce que j'apporte ») · ce qui le déclenche
 (« Par où » : une phrase, un moment, une commande) · ce qu'il lit (« Ce sur quoi je m'appuie ») · ses étapes, et ce
 qu'il ne fait jamais en ligne « Jamais : … » (« Ce que je fais ») ; les autres cases se remplissent ou se disent
-`sans_objet`. Le canevas porte `skill: <nom>` et le `projet` qu'il sert ; `canevas poser`, puis seulement le fichier,
+`sans_objet`. Le canevas porte `skill: <nom>` et le `projet` qu'il sert ; à son oui, les lignes passent `accepte`, puis seulement le fichier,
 puis `perso inscrire <chemin> --canevas <nom-court>`. Sans l'option, l'inscription se fait et le dit (⚠️) ; un outil
 déjà écrit sans canevas, `perso` le signale une fois : tu le proposes en une ligne, `perso canevas <chemin>
 <nom-court>` le rattache, `perso canevas <chemin> non` le tait pour toujours.
+
+## Où le ranger : tu demandes, tu ne choisis jamais seul
+
+L'utilisateur fondateur, le 11/12 : « il faudrait que Solo […] soit capable de me demander où est-ce que ça se classe
+et me proposer des solutions » ; le 15/12 : « tous les Canvas ne vont pas correspondre forcément aux priorités de la
+Boussole ». Les canevas vivent dans `canevas/`, hors de la boussole : elle range ce qui se dispute son temps, pas ses
+savoir-faire. Quand le rattachement n'est pas évident, une question fermée, ta reco en premier :
+**A** un projet de la boussole (le canevas porte son `projet`) · **B** hors boussole : une capacité de l'assistant
+lui-même (`hors_boussole: assistant`) ou un savoir à lui, un métier, des engagements (`hors_boussole: savoir`), le
+`projet` le nommant · **C** un nouveau projet, proposé à la boussole (`boussole --issues`, sur son « appliquer »).
+Un refus de `canevas poser` ne se contourne **jamais** en prenant le seul projet accepté : il se pose en question.
 
 ## Un canevas qui a un cahier des charges : les deux restent alignés
 Un canevas dont un cahier des charges est né (skill `cahier-des-charges`) lui est lié : le cahier des
@@ -294,7 +363,7 @@ résultats clés, ses sprints, ses jalons) ; `canevas montrer` le dit aussi. Pou
 renvoie. Un OKR qui change passe par `/objectif` (une trajectoire, son oui) : le canevas le montre de lui-même, rien à
 recopier. **Changer de case** (l'ancre) change le critère : une trajectoire, jamais en silence.
 **Un OKR qui se joue en publiant** (posts, articles, lettres, quel que soit le réseau — C-034) appelle d'office la
-boucle de retour des publications : tu la proposes au moment où l'OKR ou sa stratégie s'écrit (`/editorial retours`, son
+boucle de retour des publications : tu la proposes au moment où l'OKR ou sa stratégie s'écrit (`/editorial retour`, son
 rythme puis la voie de chaque canal), jamais une section « mesurer » qui compte les posts sans leurs chiffres.
 
 ## Ce que tu ne fais jamais
@@ -306,4 +375,5 @@ rythme puis la voie de chaque canal), jamais une section « mesurer » qui compt
 - Remplir une case avec ce qu'il n'a pas dit, ou écrire une proposition comme sienne sans son oui.
 - Ouvrir une deuxième proposition de valeur avant que la première ait son savoir-faire.
 - Faire un cours sur le canevas : il s'apprend en l'utilisant.
+- Montrer un canevas pour décider (proposition de valeur, outil, prototype, rattrapage) sans le lien de sa page.
 - Promettre une capacité jamais essayée (un envoi par messagerie, un branchement) : « pas encore essayé » se dit tel quel.

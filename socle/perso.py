@@ -121,7 +121,8 @@ def chemins(racine: Path) -> set[str]:
 def canevas_du_skill(racine: Path, nom: str) -> str | None:
     """Le nom court d'un canevas posé qui porte `skill: <nom>` (le canevas du skill lui-même), sinon None."""
     import yaml
-    for f in sorted((racine / "00-boussole/canevas").glob("*.yml")) if (racine / "00-boussole/canevas").is_dir() else []:
+    import canevas_maison
+    for f in canevas_maison.fichiers(racine).values():
         try:
             if (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("skill") == nom:
                 return f.stem
@@ -150,9 +151,9 @@ def verifier_canevas(racine: Path, nom_court: str) -> str:
                     f"`perso canevas <chemin> {SANS}` après l'inscription")
     if not NOM_COURT.fullmatch(n) or n == "exemple":
         raise Refus(f"--canevas {nom_court!r} : le nom court d'un canevas posé (minuscules, chiffres, tirets)")
-    dossier = racine / canevas.DOSSIER
-    if not (dossier / f"{n}.yml").is_file():
-        poses = ", ".join(sorted(f.stem for f in dossier.glob("*.yml"))) if dossier.is_dir() else ""
+    tous = canevas.maison.fichiers(racine)
+    if n not in tous:
+        poses = ", ".join(tous)
         raise Refus(f"aucun canevas « {n} » dans {canevas.DOSSIER}/ (posés : {poses or 'aucun'}) : construis-le d'abord "
                     "(skill `canevas`, puis `canevas poser`), rien n'est inscrit")
     return n
@@ -572,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("chemin")
     i.add_argument("--quoi", required=True)
     i.add_argument("--pourquoi", required=True)
-    i.add_argument("--canevas", help="le nom court de son canevas posé (00-boussole/canevas/<nom-court>.yml)")
+    i.add_argument("--canevas", help="le nom court de son canevas posé (canevas/<nom-court>.yml)")
     cv = sous.add_parser("canevas")
     cv.add_argument("chemin")
     cv.add_argument("nom_court", help=f"le nom court d'un canevas posé, ou « {SANS} » : pas de canevas pour celui-ci")

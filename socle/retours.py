@@ -290,7 +290,7 @@ def routine(racine: Path, aujourd: date) -> list[dict]:
     if reglages(racine)["rythme"] != "quotidien" and not revues:
         return []
     avant = f", avant la revue du sprint de l'OKR « {' · '.join(revues)} »" if revues else ""
-    return [{"id": "RETOURS", "titre": f"le relevé des retours ({k} publication(s) à relever{avant})", "commande": "/editorial retours",
+    return [{"id": "RETOURS", "titre": f"le relevé des retours ({k} publication(s) à relever{avant})", "commande": "/editorial retour",
              "source": str(JOURNAL)}]
 
 

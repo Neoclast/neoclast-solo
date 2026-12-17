@@ -36,6 +36,15 @@ class NomsCites(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(p.read_text(encoding="utf-8") + texte if p.is_file() else texte, encoding="utf-8")
 
+    def test_un_ancien_nom_de_produit_dans_un_canevas(self):
+        """C-058 r6 (17/12) : les anciens noms déclarés dans config/liens.yml se cherchent dans canevas/, mot entier."""
+        self.ajouter("canevas/offre.yml", "nom: Atelier Lumen\ncases:\n  apporte: [Lumen pour les écoles]\n")
+        self.ajouter("canevas/autre.yml", "nom: Lumenix\n")
+        self.assertEqual(liens.anciens_noms(self.d), {})                              # rien de déclaré : rien
+        self.ajouter("config/liens.yml", "anciens_noms:\n  Lumen: Clarté\n")
+        self.assertEqual(liens.anciens_noms(self.d), {"Lumen": ["canevas/offre.yml"]})
+        self.assertIn("« Lumen » → « Clarté »", liens.demarrage(self.d))
+
     def test_une_instance_neuve_ne_cite_aucun_ancien_nom(self):
         self.assertEqual(liens.cites(self.d), {})
         self.assertEqual(liens.demarrage(self.d), "")
@@ -62,6 +71,30 @@ class NomsCites(unittest.TestCase):
         os.symlink(cible, self.d / "lien.md")                                 # un lien : pas un texte de l'instance
         self.assertEqual(liens.cites(self.d), {})
         self.assertEqual(liens.demarrage(self.d), "")
+
+    def test_une_mention_historique_ne_relance_pas(self):
+        """C-054 (16/12) : le rappel revenait à chaque session pour des mentions qui disent l'histoire."""
+        self.ajouter("journal/2026-12-01.md", "\nLancé `/courrier`.\n")                       # le journal
+        self.ajouter("docs/plan-2026-11-20.md", "\n`/courrier` d'abord.\n")                   # un fichier daté
+        self.ajouter("CLAUDE.md", "\n`/courrier` n'est plus qu'un renvoi vers `/inbox`.\n")   # la ligne nomme l'héritière
+        self.ajouter("migration/plan.md", "\nPhase 2 : `/courrier`.\n")
+        self.assertEqual(liens.cites(self.d), {"courrier": ["migration/plan.md"]})          # témoin : un chemin non déclaré
+        self.ajouter("config/liens.yml", "historiques: [migration/]\n")
+        self.assertEqual(liens.cites(self.d), {})
+        self.ajouter("CLAUDE.md", "\nLe soir, lance `/courrier`.\n")                          # témoin : un renvoi vivant
+        self.assertEqual(liens.cites(self.d), {"courrier": ["CLAUDE.md"]})
+
+    def test_les_trois_trous_de_c067(self):
+        """C-067 (17/12) : la date compacte d'un chemin, l'héritière sur la ligne d'avant, une ligne datée ou marquée."""
+        self.ajouter("reunions/20261124_point-client.md", "\nOn a lancé `/courrier`.\n")              # 1. AAAAMMJJ
+        self.ajouter("dossiers/preparation-20261116.md", "\n`/courrier` d'abord.\n")
+        self.ajouter("CLAUDE.md", "\nJe propose `/inbox` (le tri de la boîte ;\n`/courrier` en est le renvoi).\n")   # 2. paragraphe
+        self.ajouter("style/exemples.md", "\n- 20/10 : texte de Claude (`/courrier`)\n"                # 3. ligne datée
+                                          "- l'ancien `/courrier` faisait le tri\n")                 #    ligne marquée
+        self.assertEqual(liens.cites(self.d), {})
+        self.ajouter("reunions/notes-2611.md", "\nLance `/courrier` le soir.\n")                      # témoins vivants :
+        self.ajouter("style/exemples.md", "\n\nLe soir, lance `/courrier`.\n")                       # 4 chiffres, sans date
+        self.assertEqual(liens.cites(self.d), {"courrier": ["reunions/notes-2611.md", "style/exemples.md"]})
 
 
 if __name__ == "__main__":

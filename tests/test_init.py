@@ -281,6 +281,20 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class BoitesInbox(unittest.TestCase):
+    """C-054 (16/12) : `/inbox` sans argument passe toutes les boîtes ; chaque boîte a sa porte à elle."""
+
+    def test_chaque_boite_a_sa_commande(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t).resolve() / "ada"
+            init.appliquer(init.plan(REP, d, date(2026, 11, 8)), d)
+            c = yaml.safe_load((d / "config/comptes.yml").read_text(encoding="utf-8"))["comptes"]
+            self.assertEqual((c["pro"]["commande"], c["perso"]["commande"]), ("/inbox pro", "/inbox --compte perso"))
+        texte = (ROOT / ".claude/commands/inbox.md").read_text(encoding="utf-8")
+        self.assertIn('argument-hint: "[vide = toutes les boîtes]', texte)
+        self.assertIn("`pro`, la boîte pro seule", texte)
+
+
 class Ajouter(unittest.TestCase):
     """`solo init <instance> --ajouter` : un module de plus, sans réinstaller, sans rien écraser, deux fois = une fois."""
     BASE = {**REP, "modules": ["pipeline"], "priorites": ["projets"]}

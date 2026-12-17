@@ -66,6 +66,28 @@ def registre(chemin=None):
     return out
 
 
+LANCER = re.compile(r"^([a-z0-9][a-z0-9-]{0,40})\.lancer:\s*([A-Za-z0-9_][A-Za-z0-9_.-]{0,80}\.py)\s+([0-9a-f]{64})$")
+
+
+def lancements(chemin=None):
+    """{skill: (script, empreinte sha256)} : les lignes `<skill>.lancer: <script.py> <empreinte>` du registre de
+    l'utilisateur (C-061, design C de Rex et décision A du fondateur, 16/12/2026). Le script d'un skill ne se lance par
+    `fonds lancer` que si son empreinte est celle-là : la session ne lance jamais une version qu'il n'a pas approuvée."""
+    f = Path(chemin) if chemin else registre_chemin()
+    try:
+        if f.is_symlink() or not f.is_file() or f.stat().st_size > 64 * 1024:
+            return {}
+        texte = f.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {}
+    out = {}
+    for ligne in texte.splitlines():
+        m = LANCER.match(re.sub(r"\s+#.*$", "", ligne).strip())
+        if m:
+            out[m.group(1)] = (m.group(2), m.group(3))
+    return out
+
+
 def couvre(motif, rel):
     """Vrai si le dossier `rel` (relatif, NFC) est exactement celui du motif, ou l'enfant direct d'un motif `x/*`."""
     a, b = n(motif).split("/"), n(rel).strip("/").split("/")

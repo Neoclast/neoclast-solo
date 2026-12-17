@@ -585,7 +585,7 @@ def controler(root: Path) -> dict[str, list[str]]:
         if a.get("fiche") and a.get("status") not in TERMINAL:
             dossiers.setdefault(dossier_de(a["fiche"], par_rel.get(a["fiche"]) or {}), []).append(a.get("id", "?"))
     for cle, ids in sorted(dossiers.items()):
-        if len(ids) > 1:                                   # une seule action ouverte par dossier (/envoye, /rdv apres)
+        if len(ids) > 1:                                   # une seule action ouverte par dossier (/envoye, /rdv next)
             constats.setdefault("plusieurs actions ouvertes pour un même dossier", []).append(f"{cle} : {', '.join(ids)}")
     remerciements = {(str(Path(r).parent.parent), str(f.get("cree") or "")) for r, f in tout
                      if f.get("type") == "echange" and f.get("type_echange") == "remerciement"}

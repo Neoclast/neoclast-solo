@@ -26,6 +26,18 @@ argument-hint: "(vide : la carte) · ce qui compte ou ce qui change, en tes mots
    - « cette semaine, mon livre passe devant mon atelier » → un passage `jusqu_au` (dimanche compris), `devant:` ;
    - « désormais, d'abord mon atelier » → un passage `durable` (l'ordre durable change) ;
    - « les offres passent avant les clients » → `cles:` (les familles du matin).
+   - « ça, c'est du pro / du perso / de la famille / pour mon assistant » → `branche:` sur le projet ; « c'est une
+     partie de mon atelier » → `sous_projet_de: atelier` (il hérite de la branche) ; « ce n'est pas une priorité, c'est
+     un moyen » → `boussole: non` (il garde sa maison, il ne prend plus de rang) — C-049. Une branche de plus : la
+     proposer, puis `config/branches.yml` de l'instance.
+   - « ce projet ne me sert plus » → `retirer_projets: [<id>]` : l'AVANT → APRÈS montre ce qui en dépend (passages,
+     canevas, actions ouvertes du suivi) ; un projet qui a des sous-projets se retire après qu'ils sont rattachés
+     ailleurs. « Freelance avant CDD, puis CDI » pour un métier → `contrats:` sur ce métier ou son savoir ; les publics
+     de ses pitchs → `publics:` (C-057, C-059).
+   - Un rangement se montre toujours en arbre, jamais à plat : `boussole arbre` (branche → savoir → projet). Un
+     **savoir** est un projet hors boussole qui a des sous-projets ; il n'a pas de champ à lui.
+   - Des noms à rallonge (« Pro › Entrepreneur › Contenus ») : `boussole noms-courts` propose le nom court, la branche
+     et le parent qu'il devine ; montré AVANT → APRÈS, appliqué sur son oui seulement (étapes 4 et 5).
    Une **échéance** (« l'école attend ma proposition pour jeudi ») n'est pas un passage : elle se note sur l'action,
    avec sa date ; elle remontera seule.
 3. **Une question à la fois, seulement si elle manque et change le rangement** : quel projet, jusqu'à quand, devant

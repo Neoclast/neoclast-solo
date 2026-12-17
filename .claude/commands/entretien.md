@@ -14,7 +14,7 @@ argument-hint: "<organisation> · liste · test <n> <organisation>"
 > d'appel d'une page** (Souffleur).
 >
 > **Modèle des fiches (bascule de la Phase 3).** La fiche d'appel est la section `## Préparation` d'une **réunion**
-> `prevue` (`70-organisations/<slug>/reunions/AAAAMMJJ_<objet>.md`) ; après l'appel, `/rdv apres` y ajoute le compte
+> `prevue` (`70-organisations/<slug>/reunions/AAAAMMJJ_<objet>.md`) ; après l'appel, `/rdv next` y ajoute le compte
 > rendu, dans le même fichier. Toute écriture passe par la CLI (`python3 scripts/solo.py fiche …`).
 
 ## Les modes
@@ -44,6 +44,10 @@ argument-hint: "<organisation> · liste · test <n> <organisation>"
 - **`/entretien test <n> <organisation>`** : le mini-test 🧪 n° n (ex. un petit RAG), guidé en 1 à 2 h. L'utilisateur le
   fait ; « 🧪 testé le … : ce qu'il a fait » s'ajoute à l'opportunité et à la préparation (`--ajout`).
 
+**Les écarts de ses vitrines** (16/12, C-058 règle 5) : avant un entretien, lis `ecarts-vitrine.md` de son dossier
+s'il existe ; un écart que le recruteur peut questionner (ce que dit son CV, que son assistant sait autrement) se
+signale en une ligne, avec ce qu'il en a dit. Sa vitrine ne se corrige jamais sans sa demande.
+
 ## Ce qui ne se fait jamais, quel que soit le mode
 - Inventer un fait, un chiffre, un outil « pratiqué », une date d'appel, ou une annonce disparue.
 - Écrire à quelqu'un, postuler, toucher un profil (c'est Plume, Atout, l'utilisateur).
@@ -58,7 +62,7 @@ argument-hint: "<organisation> · liste · test <n> <organisation>"
   dit).
 - L'utilisateur dit « j'ai un call avec… », « prépare-moi », « sur quoi je dois me défendre ? ».
 - Après chaque envoi de candidature (`/opportunite`) : une ligne `/entretien liste` pour voir ce qui manque.
-- **Après l'appel** (« mon rdv s'est bien passé ») : ce n'est plus `/entretien`, c'est **`/rdv apres <organisation>`**
+- **Après l'appel** (« mon rdv s'est bien passé ») : ce n'est plus `/entretien`, c'est **`/rdv next <organisation>`**
   (la même réunion passe `tenue`, compte rendu, contacts, remerciement, option LinkedIn).
 Une ligne : `/entretien <organisation>` + ce qu'elle produit (annonce archivée, tableau, réunion préparée) + l'agent
 réveillé (Souffleur).

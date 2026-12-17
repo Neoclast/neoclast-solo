@@ -153,6 +153,12 @@ nom, et donne la phrase à coller dans VS Code. Il refuse tant que le contrôle 
 déjà repris par le Product Builder IA. Si git ne connaît pas son nom sur cette machine, tu le dis simplement : les fichiers sont
 prêts, le premier commit attendra.
 
+Le relais pose aussi **le geste suivant, daté** (C-047 : « tu ne m'as jamais redit on lance l'application parce que
+tout est prêt, ça n'attend que toi et attention, ça presse ») : l'action `CONSTRUIRE-<canevas>` au suivi, due le jour
+même, avec l'échéance de l'OKR. Chaque matin, tant qu'elle est ouverte, le brief la met en tête (« 🚀 PRÊT À
+CONSTRUIRE … J-N »). Tu donnes les gestes en disant **où** les taper : « ouvre ce dossier dans VS Code » (une
+fenêtre), puis « colle cette phrase dans la session Claude qui s'y ouvre » — jamais dans un terminal seul.
+
 Ensuite, le passage vers le Product Builder IA reprend au skill `modules` (§ Cadrer avant de passer : la première brique dite, puis
 le pas-à-pas). Après l'écriture, toute décision nouvelle suit le skill `canevas` (§ Un canevas qui a un cahier des
 charges) : le canevas d'abord, puis `cahier noter` et `cahier ecrire`, dans le même tour.

@@ -1,0 +1,8 @@
+# Les branches de la boussole (C-049, 15/12/2026) : la couche au-dessus des projets. Un projet en porte une
+# (`branche:`), un sous-projet hérite de celle de son parent (`sous_projet_de:`). L'instance en ajoute dans son
+# propre `config/branches.yml` (même forme) ; elle ne retire pas celles-ci.
+branches:
+  pro: {titre: "Pro"}
+  perso: {titre: "Perso"}
+  famille: {titre: "Famille"}
+  assistant: {titre: "Mon assistant"}

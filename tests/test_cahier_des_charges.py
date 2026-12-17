@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "socle"))
 sys.path.insert(0, str(ROOT / "tests"))
 import cahier  # noqa: E402
+import tracking  # noqa: E402
 import canevas  # noqa: E402
 import init  # noqa: E402
 import instance  # noqa: E402
@@ -439,6 +440,32 @@ class LePassageDeRelais(Base):
         code, out = self.cli("relais", "boutique")                              # rejoué : rien de cassé, rien en double
         self.assertIn("dépôt git : déjà là, gardé · premier commit : rien de nouveau à commiter", out)
         self.assertEqual(self.git(d, "rev-list", "--count", "HEAD").strip(), "1")
+
+    def test_le_relais_pose_la_construction_au_suivi_et_le_matin_la_rappelle(self):   # C-047
+        import construire
+        self.pret()
+        code, out = self.cli("relais", "boutique")
+        self.assertEqual(code, 0, out)
+        self.assertIn("action CONSTRUIRE-boutique posée au suivi, due aujourd'hui (échéance de l'objectif : 2027-03-31)", out)
+        etat = tracking.read_json(self.d / "suivi/etat.json")
+        a = next(x for x in etat["actions"] if x["id"] == "CONSTRUIRE-boutique")
+        self.assertEqual((a["project_id"], a["domain"], a["status"], a["review"]["date"]),
+                         ("patisserie", "construction", "prete", J.isoformat()))
+        self.assertEqual(tracking.validate(etat, self.d), [])
+        self.assertIn("existe déjà : gardée", self.cli("relais", "boutique")[1])          # rejoué : jamais en double
+        self.assertEqual(sum(x["id"] == "CONSTRUIRE-boutique" for x in tracking.read_json(self.d / "suivi/etat.json")["actions"]), 1)
+        trois = J.fromordinal(J.toordinal() + 3)
+        data, lignes = {}, ["☀️ MATIN", "📅 AGENDA"]
+        self.assertTrue(construire.reco(data, etat, trois, "la reco du jour").startswith("lancer la construction de "))
+        construire.en_tete(data, lignes, lambda d, l: l.insert(1, "📨 RÉPONSE REÇUE"))
+        self.assertEqual(lignes[1], "📨 RÉPONSE REÇUE")                                   # les réponses d'abord
+        self.assertIn("🚀 PRÊT À CONSTRUIRE", lignes[2])
+        self.assertIn("depuis 3 j, ça n'attend que toi, ça presse · J-", lignes[2])
+        a["status"], a["evidence"] = "terminee", [{"kind": "decision"}]                    # témoin : lancée, plus de rappel
+        data, lignes = {}, ["☀️ MATIN"]
+        self.assertEqual(construire.reco(data, etat, trois, "x"), "x")
+        construire.en_tete(data, lignes, lambda d, l: None)
+        self.assertEqual(lignes, ["☀️ MATIN"])
 
     def test_sans_identite_git_les_fichiers_sont_prets_sans_commit(self):
         """Le compte « essai » : une machine où git ne connaît personne."""

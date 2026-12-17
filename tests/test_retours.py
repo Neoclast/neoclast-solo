@@ -123,8 +123,8 @@ class LExportDuReseau(Base):
 
 class LaBoucleEstPosee(unittest.TestCase):
     def test_editorial_hebdo_et_le_module_y_menent(self):
-        self.assertIn("/editorial retours", (ROOT / ".claude/commands/editorial.md").read_text(encoding="utf-8"))
-        self.assertIn("/editorial retours", (ROOT / ".claude/commands/hebdo.md").read_text(encoding="utf-8"))
+        self.assertIn("/editorial retour", (ROOT / ".claude/commands/editorial.md").read_text(encoding="utf-8"))
+        self.assertIn("/editorial retour", (ROOT / ".claude/commands/hebdo.md").read_text(encoding="utf-8"))
         m = yaml.safe_load((ROOT / "modules.yml").read_text(encoding="utf-8"))
         self.assertIn("retours", json.dumps(m, ensure_ascii=False))
 
@@ -190,7 +190,7 @@ class LaBouclePoseeUneFois(Base):
             self.assertEqual(brief.routines_dues(self.d, J, None), [])              # hebdomadaire : c'est /hebdo
             self.cli("--rythme", "quotidien")
             r = brief.routines_dues(self.d, J, None)
-        self.assertEqual([(x["id"], x["commande"]) for x in r], [("RETOURS", "/editorial retours")])
+        self.assertEqual([(x["id"], x["commande"]) for x in r], [("RETOURS", "/editorial retour")])
         self.assertIn("2 publication(s) à relever", r[0]["titre"])
 
     def test_un_journal_abime_ne_fait_jamais_tomber_le_matin(self):
@@ -246,7 +246,7 @@ class LaDocumentationAvantLaVoie(Base):
         self.assertIn("reseau.exemple — voie : export du réseau — 📖", self.cli()[1])      # sans publication aussi
 
     def test_la_commande_dit_le_plus_sur_d_abord(self):
-        t = (ROOT / ".claude/commands/editorial.md").read_text(encoding="utf-8")    # 10/12 : `/editorial retours`
+        t = (ROOT / ".claude/commands/editorial.md").read_text(encoding="utf-8")    # 10/12 : `/editorial retour`
         self.assertIn("tu lis sa documentation officielle", t)
         self.assertIn("Ta reco nomme d'abord le plus sûr", t)
 
@@ -382,7 +382,7 @@ class LesTextesPosentLaBoucle(unittest.TestCase):
     def test_objectif_canevas_et_editorial_le_disent(self):
         lire = lambda r: (ROOT / r).read_text(encoding="utf-8")
         self.assertIn("Une stratégie qui publie pose sa boucle de retour dans le même tour", lire(".claude/commands/objectif.md"))
-        self.assertIn("Une revue d'un OKR qui\n    publie passe d'abord par `/editorial retours`", lire(".claude/commands/objectif.md"))
+        self.assertIn("Une revue d'un OKR qui\n    publie passe d'abord par `/editorial retour`", lire(".claude/commands/objectif.md"))
         self.assertIn("Un OKR qui se joue en publiant", lire(".claude/skills/canevas/SKILL.md"))
         self.assertIn("API ou MCP · export · navigateur · copie, dans cet ordre", lire(".claude/commands/editorial.md"))
         self.assertIn("### Poser la boucle", lire(".claude/commands/editorial.md"))

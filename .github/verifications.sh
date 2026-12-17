@@ -139,7 +139,7 @@ retard() { # n'échoue jamais : un avertissement, l'arrêt se fait à la reprise
     return 0
   fi
   local k; k="$("${GITC[@]}" rev-list --count "$HEAD_REF..$REF_BASE" 2>/dev/null || echo "?")"
-  local m="Branche en retard : $k commit(s) de la base qu'elle n'a pas. Ramène la dernière version (git merge origin/main), rejoue ton essai, puis fusionne — sinon la reprise dans la source arrêtera cette fusion (ATELIER.md, « Avant de fusionner »)."
+  local m="Branche en retard : $k commit(s) de la base qu'elle n'a pas. Ramène la dernière version (git merge origin/main), rejoue ton essai, puis fusionne — sinon la reprise dans la source arrêtera cette fusion (ATELIER.md de neoclast-atelier, « Avant de fusionner »)."
   echo "⚠️  $m"
   [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=Branche en retard::$m"
   [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "⚠️ $m" >> "$GITHUB_STEP_SUMMARY"

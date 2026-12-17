@@ -13,6 +13,8 @@ disparaît, et l'action du suivi qu'il servait se ferme avec lui.
     solo brouillon                    ceux qui attendent un envoi
     solo brouillon envoye <fichier>   l'utilisateur l'a envoyé (ferme l'action liée)
     solo brouillon retirer <fichier>  il y renonce : plus de rappel
+    solo brouillon lien --compte <adresse> (--message <id> | --fil <id>) [--fiche <échange>]
+                                      le lien qui ouvre un brouillon Gmail déposé (C-046), noté dans l'échange
 
 Réécrire le même message (même destinataire, même objet) remplace la version qui attendait.
 
@@ -196,9 +198,38 @@ def ligne_du_matin(racine: Path, aujourd: date) -> str:
             + (" …" if len(att) > 3 else ""))
 
 
+ID_GMAIL = re.compile(r"[A-Za-z0-9]+")
+
+
+def lien_gmail(compte: str, message: str | None = None, fil: str | None = None) -> str:
+    """C-046 : le lien cliquable d'un brouillon Gmail déposé — en écriture par l'id de SON MESSAGE (une recherche
+    `in:drafts to:<destinataire> subject:"<objet>"` le rend ; l'outil de dépôt ne rend que l'id du brouillon), ou par
+    le fil où il a été déposé. Jamais « il est dans ta boîte » seul."""
+    if not re.fullmatch(r"[^@\s/#?&]+@[^@\s/#?&]+", str(compte or "")):
+        raise Refus("--compte <adresse de la boîte> (config/comptes.yml)")
+    if (message is None) == (fil is None):
+        raise Refus("--message <id du message du brouillon> ou --fil <id du fil> : l'un des deux")
+    i = message or fil
+    if not ID_GMAIL.fullmatch(i):
+        raise Refus(f"« {i} » n'est pas un identifiant Gmail (lettres et chiffres)")
+    return f"https://mail.google.com/mail/?authuser={compte}#" + (f"drafts?compose={i}" if message else f"all/{i}")
+
+
+def noter_lien(racine: Path, fiche: str, lien: str) -> Path:
+    """Le lien écrit dans l'échange (`brouillon_lien:`), pour que /envoye et les rapports le redonnent."""
+    rel = Path(fiche)
+    if rel.is_absolute() or ".." in rel.parts or rel.suffix != ".md" or not (racine / rel).is_file() \
+            or not (racine / rel).resolve().is_relative_to(racine.resolve()):
+        raise Refus(f"{fiche} : pas une fiche .md de l'instance")
+    fm, corps = _lire(racine / rel)
+    fm["brouillon_lien"] = lien
+    tracking.atomic_write(racine / rel, _rendre(fm, corps))
+    return racine / rel
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("action", nargs="?", choices=["liste", "ecrire", "envoye", "retirer"], default="liste")
+    p.add_argument("action", nargs="?", choices=["liste", "ecrire", "envoye", "retirer", "lien"], default="liste")
     p.add_argument("fichier", nargs="?")
     p.add_argument("--a", help="à qui (un nom, un rôle)")
     p.add_argument("--objet")
@@ -208,6 +239,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--projet", help="le projet servi (boussole, venture) ou « moi »")
     p.add_argument("--public", help="le persona de /promoter")
     p.add_argument("--action-id", dest="action_id", help="l'action du suivi que ce message sert")
+    p.add_argument("--compte", help="lien : l'adresse de la boîte du brouillon")
+    p.add_argument("--message", help="lien : l'id du message du brouillon")
+    p.add_argument("--fil", help="lien : l'id du fil où il a été déposé")
+    p.add_argument("--fiche", help="lien : l'échange où le noter (brouillon_lien)")
     p.add_argument("--racine", type=Path, default=None)
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     a = p.parse_args(argv)
@@ -232,6 +267,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"✅ envoyé : « {fm['objet']} »" + (f" · action {fm['action']} terminée" if fm["_action_terminee"]
                                                      else f" · action {fm['action']} déjà close ou introuvable, rien n'a changé"
                                                      if fm.get("action") else ""))
+        elif a.action == "lien":
+            lien = lien_gmail(a.compte, a.message, a.fil)
+            if a.fiche:
+                noter_lien(racine, a.fiche, lien)
+            print(lien + (f"\n✅ noté dans {a.fiche} (brouillon_lien)" if a.fiche else ""))
         elif a.action == "retirer":
             if not a.fichier:
                 raise Refus("retirer <fichier>")

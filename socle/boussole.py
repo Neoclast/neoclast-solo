@@ -40,6 +40,8 @@ rien n'est écrit sans `issue: appliquer`, chaque changement laisse une ligne da
     solo boussole                      la carte : projet, pourquoi il remonte, prochain geste
     solo boussole --detail             + familles, ce qui sert chaque projet, ce qui manque
     solo boussole --issues f.yml       AVANT → APRÈS, puis l'écriture si `issue: appliquer` (format : --aide-issues)
+    solo boussole arbre                branche → savoir → projet (C-059), lecture seule
+    solo boussole noms-courts          la migration des noms préfixés « Branche › … › Nom » (C-049), proposée, rien d'écrit
     solo boussole favoris              ce que l'assistant préfère maintenant : la table, et ses skills personnels
 """
 from __future__ import annotations
@@ -57,6 +59,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frontmatter  # noqa: E402  (ne lit que yaml : sûr à l'import)
+import boussole_arbre as arbre  # noqa: E402  (C-057, C-059 : savoirs, arbre, retrait)
 
 
 class _Tardif:
@@ -92,7 +95,13 @@ projets:                             # un projet nouveau, ou ses mots mis à jou
     description: "…"                 # ses mots, mot pour mot
     famille: connaissances           # facultatif : modules.yml § boussole
     sous: ecrire
+    branche: pro                     # facultatif : pro · perso · famille · assistant (config/branches.yml, C-049)
+    sous_projet_de: atelier          # facultatif : un projet de second niveau (il hérite de la branche)
+    boussole: non                    # facultatif : « non » = un moyen, pas une fin ; il ne prend pas de rang
+    contrats: [freelance, cdd, cdi]  # facultatif (C-057) : l'ordre des contrats d'un métier ou d'un savoir
+    publics: [recruteur-rh]          # facultatif (C-057) : les publics de /promoter du 🎤 de sa référence
     skills: [revision-manuscrit]     # un skill personnel qu'il a accepté pour ce projet (déjà dans config/perso.yml)
+retirer_projets: [ancien]            # facultatif (C-059) : il quitte la boussole ; ce qui en dépend est montré avant
 ordre: [livre, atelier]              # facultatif : l'ordre durable des projets, complet
 passages:                            # ce qui passe devant
   - projet: livre
@@ -169,6 +178,43 @@ def coherence(t: dict, moteur: Path = MOTEUR) -> list[str]:
 
 # ─────────────────────────────── le cap (instance) ───────────────────────────────
 
+def branches(racine: Path) -> dict[str, str]:
+    """{id: titre} des branches (C-049) : celles du moteur, puis celles que l'instance ajoute dans config/branches.yml."""
+    out = {}
+    for f in (MOTEUR / "templates/config/branches.yml", racine / "config/branches.yml"):
+        try:
+            d = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("branches") or {} if f.is_file() else {}
+        except (yaml.YAMLError, AttributeError) as e:
+            raise Refus(f"{f.name} illisible : {e}")
+        out |= {str(k): str((v or {}).get("titre") or k) for k, v in d.items() if ID.fullmatch(str(k))}
+    return out
+
+
+branche_de = arbre.branche_de   # la branche d'un projet, héritée de son parent quand il n'en dit pas (C-049)
+
+
+def noms_courts(cap: dict, racine: Path) -> list[dict]:
+    """La migration des noms préfixés (C-049) : « Branche › Sous › Nom » redevient « Nom » ; la branche et le parent
+    devinés quand un morceau du préfixe les nomme. Une proposition à montrer, jamais écrite d'ici (`--issues` l'écrit)."""
+    br = {t.lower(): k for k, t in branches(racine).items()} | {k: k for k in branches(racine)}
+    out = []
+    for p in cap.get("projets") or []:
+        morceaux = [x.strip() for x in str(p.get("nom") or "").split("›")]
+        if len(morceaux) < 2:
+            continue
+        prefixe = [re.sub(r"^\d+\s*·\s*", "", x) for x in morceaux[:-1]]
+        court = {"id": p["id"], "nom": morceaux[-1], "avant": p["nom"]}
+        b = next((br[x.lower()] for x in prefixe if x.lower() in br), None)
+        if b and not p.get("branche"):
+            court["branche"] = b
+        parent = next((q["id"] for x in reversed(prefixe) for q in cap["projets"] if q["id"] != p["id"]
+                       and x.lower() in (str(q.get("nom") or "").split("›")[-1].strip().lower(), q["id"])), None)
+        if parent and not p.get("sous_projet_de"):
+            court["sous_projet_de"] = parent
+        out.append(court)
+    return out
+
+
 def lire_cap(racine: Path) -> dict | None:
     """Le frontmatter de `00-boussole/cap.md` ; None quand l'instance n'a pas (encore) de cap."""
     p = racine / CAP
@@ -177,7 +223,8 @@ def lire_cap(racine: Path) -> dict | None:
     return _cap_du_texte(p.read_text(encoding="utf-8"))
 
 
-TEXTES = ("id", "nom", "description", "rythme", "famille", "sous", "pourquoi", "projet", "portee", "moment", "devant", "par", "quoi")
+TEXTES = ("id", "nom", "description", "rythme", "famille", "sous", "pourquoi", "projet", "portee", "moment", "devant", "par", "quoi",
+          "branche", "sous_projet_de", "boussole")
 
 
 def _cap_du_texte(texte: str) -> dict:
@@ -234,6 +281,21 @@ def valider(cap: dict, t: dict | None = None) -> None:
                 raise Refus(f"{ou} ({pid}) : famille {p.get('famille')!r} / sous-priorité {p.get('sous')!r} inconnue (modules.yml § boussole)")
         if not isinstance(p.get("skills") or [], list):
             raise Refus(f"{ou} ({pid}) : skills attend une liste")
+        if p.get("branche") is not None and not ID.fullmatch(p["branche"]):
+            raise Refus(f"{ou} ({pid}) : branche {p['branche']!r} (minuscules, chiffres, tirets)")
+        if p.get("boussole") is not None and p["boussole"] not in ("oui", "non"):
+            raise Refus(f"{ou} ({pid}) : boussole {p['boussole']!r} (oui · non)")
+        arbre.valider_listes(p, f"{ou} ({pid})", Refus)
+    parents = {str(p.get("id")): p.get("sous_projet_de") for p in cap.get("projets") or []}
+    for pid, parent in parents.items():                   # C-049 : un parent qui existe, jamais une boucle
+        vus = {pid}
+        while parent is not None:
+            if parent not in parents:
+                raise Refus(f"projet {pid} : sous_projet_de {parent!r} n'est pas un projet")
+            if parent in vus:
+                raise Refus(f"projet {pid} : sous_projet_de forme une boucle ({' › '.join(vus)})")
+            vus.add(parent)
+            parent = parents[parent]
     for k, e in enumerate(cap.get("cap") or [], 1):
         ou = f"cap[{k}]"
         if e.get("projet") not in ids:
@@ -271,7 +333,7 @@ def ordre_projets(cap: dict, quand: datetime) -> list[dict]:
     """Les projets dans l'ordre qui vaut à cet instant : l'ordre durable (la liste), puis chaque passage devant en
     vigueur, du plus large au plus précis (durable, jusqu'à une date, un jour) : le plus précis a le dernier mot.
     Chaque projet rend `raison` : pourquoi il est là où il est (None = son rang durable)."""
-    rangs = [dict(p, raison=None) for p in cap.get("projets") or []]
+    rangs = [dict(p, raison=None) for p in cap.get("projets") or [] if p.get("boussole") != "non"]   # C-049 : un moyen, pas de rang
     poids = {"durable": 0, "jusqu_au": 1, "jour": 2}
     for e in sorted((x for x in cap.get("cap") or [] if en_vigueur(x, quand)), key=lambda x: poids[x["portee"]]):
         k = next((i for i, p in enumerate(rangs) if p["id"] == e["projet"]), None)
@@ -514,7 +576,11 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
 
     for brut in donnees.get("projets") or []:
         pid = str(brut.get("id") or "")
-        champs = {k: brut[k] for k in ("nom", "description", "rythme", "famille", "sous", "skills") if brut.get(k) is not None}
+        champs = {k: brut[k] for k in ("nom", "description", "rythme", "famille", "sous", "skills", "branche", "sous_projet_de",
+                                       "boussole", *arbre.LISTES) if brut.get(k) is not None}
+        if champs.get("branche") is not None and champs["branche"] not in branches(racine):
+            raise Refus(f"projet {pid!r} : branche {champs['branche']!r} inconnue ({' · '.join(branches(racine))} ; "
+                        "une de plus : config/branches.yml)")
         if pid in par_id:
             if champs:
                 par_id[pid].update(champs)
@@ -532,6 +598,10 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
             lignes.append(f"nouveau projet : {p.get('nom') or pid}")
         if etat is not None and brut.get("contexte") and pid not in {x["id"] for x in etat["projects"]}:
             etat["projects"].append({"id": pid, "name": str(par_id[pid].get("nom") or pid), "context": brut["contexte"]})
+
+    for pid in donnees.get("retirer_projets") or []:      # C-059 : il quitte la boussole, ce qui en dépend est montré
+        lignes += arbre.retirer(cap, str(pid), racine, etat, Refus)
+        par_id.pop(str(pid), None)
 
     if donnees.get("ordre") is not None:
         voulu = [str(x) for x in donnees["ordre"]]
@@ -561,7 +631,7 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
         ecritures[PRIORITES] = _priorites_reordonnees(racine, [str(x) for x in donnees["cles"]], t, jour)
         lignes.append("ordre du matin : " + " › ".join(str(x) for x in donnees["cles"]))
     if not lignes:
-        raise Refus("rien à changer : ni projet, ni ordre, ni passage, ni cles")
+        raise Refus("rien à changer : ni projet, ni ordre, ni passage, ni cles, ni projet retiré")
     valider(cap, t)
     cap["historique"] = list(cap["historique"]) + [{"date": jour.isoformat(), "par": par, "quoi": x} for x in lignes]
     ecritures[CAP] = rendre_cap(cap)
@@ -616,7 +686,7 @@ def verifier(racine: Path, aujourd: date) -> tuple[list[str], list[str], dict]:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("action", nargs="?", choices=["carte", "favoris"], default="carte")
+    p.add_argument("action", nargs="?", choices=["carte", "favoris", "noms-courts", "arbre"], default="carte")
     p.add_argument("--detail", action="store_true")
     p.add_argument("--issues", type=Path)
     p.add_argument("--aide-issues", action="store_true")
@@ -643,6 +713,20 @@ def main(argv: list[str] | None = None) -> int:
             plan = appliquer(racine, donnees, quand, a.par)
             print(avant_apres(plan))
             print("✅ écrit : " + " · ".join(plan["ecrits"]))
+            return 0
+        if a.action == "arbre":                             # C-059 : branche → savoir → projet, jamais à plat
+            print(arbre.ecran_arbre(lire_cap(racine) or {}, branches(racine)))
+            return 0
+        if a.action == "noms-courts":                       # C-049 : la migration des noms préfixés, proposée
+            props = noms_courts(lire_cap(racine) or {}, racine)
+            if not props:
+                print("✅ aucun nom préfixé (« … › … ») : rien à migrer")
+                return 0
+            print("\n".join(f"- {x['avant']}  →  {x['nom']}" + (f" · branche {x['branche']}" if "branche" in x else "")
+                            + (f" · sous {x['sous_projet_de']}" if "sous_projet_de" in x else "") for x in props))
+            print("→ montre-le avant → après ; sur son oui, ce fichier (complété de ce qui manque) par `boussole --issues` :\n"
+                  + yaml.safe_dump({"issue": "appliquer", "projets": [{k: v for k, v in x.items() if k != "avant"} for x in props]},
+                                   allow_unicode=True, sort_keys=False))
             return 0
         if a.action == "favoris":
             print(json.dumps(favoris(racine, quand), ensure_ascii=False, indent=1))

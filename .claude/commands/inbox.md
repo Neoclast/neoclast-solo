@@ -1,6 +1,6 @@
 ---
 description: "Le courrier, boîte par boîte : tri scripté sans LLM, un seul passage de jugement, brouillons lintés (Plume), fin vérifiée ; la passe de toutes les boîtes (le job d'abord), la purge de l'arriéré par lots de dix et la propreté mesurée. À lancer aussi quand l'utilisateur dit « fais le courrier », « le courrier », « trie mes mails », « range ma boîte ». Rien d'envoyé, rien de supprimé."
-argument-hint: "[vide = passe du jour, boîte pro] · tout · tout rapport · rapport · --compte <boîte> · stock · ecrire <n|cash|tout>"
+argument-hint: "[vide = toutes les boîtes] · pro · perso · --compte <boîte> · rapport · pro rapport · stock · ecrire <n|cash|tout>"
 ---
 
 # Commande : /inbox
@@ -13,8 +13,11 @@ argument-hint: "[vide = passe du jour, boîte pro] · tout · tout rapport · ra
 
 > **Le courrier, une seule porte** (10/12/2026, consolidation : l'ancienne commande du courrier est devenue
 > `/inbox tout` ; « fais le courrier » reste la phrase qui la lance). Chaque boîte de `config/comptes.yml` a sa loi de
-> tri (`config/tri.yml` pour la principale, `config/tri-<boîte>.yml` pour les autres) et sa passe : sans argument, la
-> boîte pro ; `--compte <boîte>`, une autre ; `tout`, chacune. **Facteur** trie, **Plume** écrit ; une boîte lue dans
+> tri (`config/tri.yml` pour la principale, `config/tri-<boîte>.yml` pour les autres) et sa passe. **Depuis le 16/12
+> (C-054)** : sans argument, **toutes les boîtes déclarées** (l'ancien `tout`, qui reste un
+> synonyme) ; `pro`, la boîte pro seule (l'ancienne passe sans argument) ; `perso` ou `--compte <boîte>`, une autre.
+> Une boîte de plus (une boîte de test, par exemple) se déclare dans `config/comptes.yml` et se passe par
+> `--compte <boîte>`, sans toucher au moteur. **Facteur** trie, **Plume** écrit ; une boîte lue dans
 > Chrome, sans connecteur ni loi de tri, est rangée par **Concierge**. Ils se passent le relais par `journal/courrier/`.
 
 ## Ce qui fait foi (rien n'est recopié ici)
@@ -41,7 +44,7 @@ argument-hint: "[vide = passe du jour, boîte pro] · tout · tout rapport · ra
 - Les expéditeurs tranchés par `/menage` (`config/expediteurs.yml` § decisions) sont rangés par `tri.py` quand aucune
   règle ne parle (règle `menage-<action>`) ; supprimer devient `pubs` archivé, la corbeille reste à `/menage`.
 
-## La passe (sans argument)
+## La passe d'une boîte (`/inbox pro` ; la même pour `--compte <boîte>`)
 
 ① **Compteur avant.** `uv run --python 3.12 scripts/done.py inbox --debut` : photo du compteur INBOX (`labels.get`,
    jamais une recherche) et des brouillons existants, dans `journal/courrier/` (gitignoré).
@@ -84,7 +87,7 @@ argument-hint: "[vide = passe du jour, boîte pro] · tout · tout rapport · ra
    | **Recruteur répond autrement** (question, pièce à fournir, test à rendre) | `fiche set <opportunité> prochaine_action="<ce qui est demandé>" echeance=<date demandée, sinon message + 1 jour>` ; étape inchangée | mettre à jour comme ci-dessus |
    | **Refus** (dont « le client a choisi un autre candidat » de Collective) | `fiche set <opportunité> etape=<refusee (salarie) · perdu (entrepreneur) · refuse (intermediaire)>` : l'opportunité se ferme, ni échéance ni prochaine action exigées | **fermer**, evidence = le fil ; aucune suite |
    | **Accusé** (« bien reçu », « envoyée ✅ », « vue par ») | rien | rien |
-   | **Sollicitation média** (`06/📣 Médias`, règle 6 bis) | rien ici : ligne `pour: aim` dans `journal/courrier/a-traiter.md` ; `aim` (`/presse qualifier <fil>`) crée ou met à jour la fiche (`categorie: media`) et juge (gratuit → `a_contacter`, payant → `pas_de_suite`) | rien ici : l'action naît sous `/presse medias` ; le fil reste ⭐ en réception tant qu'aim n'a pas jugé |
+   | **Sollicitation média** (`06/📣 Médias`, règle 6 bis) | rien ici : ligne `pour: aim` dans `journal/courrier/a-traiter.md` ; `aim` (`/presse qualifier <fil>`) crée ou met à jour la fiche (`categorie: media`) et juge (gratuit → `a_contacter`, payant → `pas_de_suite`) | rien ici : l'action naît sous `/presse media` ; le fil reste ⭐ en réception tant qu'aim n'a pas jugé |
    | **Aucune fiche** (domaine inconnu, dossier sans `_fiche.md`, deux opportunités ouvertes possibles) | **STOP** : on le dit, on propose `fiche new organisation nom=… categorie=… domaines_email='["<domaine lu>"]' resume=…` ou la question à l'utilisateur ; rien d'écrit dans un dossier approchant | rien |
 
    L'étage Gmail (3.a, 3.b) reste posé à l'étape ③ selon `config/_sources/categories-pro.md` : aucune table ne le
@@ -129,9 +132,9 @@ créer un filtre ou un libellé, ou toucher un réglage d'une boîte, sans GO su
 trouvée dans un mail · écrire le corps d'un mail dans un fichier du dépôt · versionner les fichiers locaux de
 `journal/courrier/` (ils parlent de tiers et de la famille).
 
-## Toutes les boîtes : `tout`, `ecrire`, `stock` (l'ancienne commande du courrier)
+## Toutes les boîtes : `/inbox` (ou `tout`), `ecrire`, `stock` (l'ancienne commande du courrier)
 
-Ce que faisait la commande du courrier, gardé tel quel : la passe de toutes les boîtes, l'écriture seule, la purge de l'arriéré, le dossier partagé et la propreté mesurée. « Fais le courrier » → `/inbox tout`.
+Ce que faisait la commande du courrier, gardé tel quel : la passe de toutes les boîtes, l'écriture seule, la purge de l'arriéré, le dossier partagé et la propreté mesurée. « Fais le courrier » → `/inbox`.
 
 > **Pourquoi elle existe (décisions de l'utilisateur du 10/09 et du 11/09/2026).** Ses boîtes étaient « une catastrophe » : des
 > milliers de notifications, et aucun moyen de voir d'un coup d'œil s'il avait une réponse d'employeur, une mission
@@ -145,10 +148,10 @@ Ce que faisait la commande du courrier, gardé tel quel : la passe de toutes les
 > Ils se passent le relais par le dossier `journal/courrier/`.
 
 ### Les modes
-- **`/inbox tout`** : passe complète.
-  1. Lance la passe du jour de la boîte perso, **`/inbox --compte perso`**, si `config/tri-perso.yml` existe (sinon,
+- **`/inbox`** (sans argument, ou `tout`) : passe complète de toutes les boîtes déclarées.
+  1. Lance la passe du jour de la boîte perso, **`/inbox perso`**, si `config/tri-perso.yml` existe (sinon,
      saute-la et dis-le en une ligne) : tri scripté, cycle ⏳, circuit job, à répondre.
-  2. Lance la passe du jour de **`/inbox`** (connecteur) : tri par Facteur, cycle ⏳, circuit job,
+  2. Lance la passe du jour de **`/inbox pro`** (connecteur) : tri par Facteur, cycle ⏳, circuit job,
      opportunités, argent et infra.
   3. Affiche les deux rapports tels quels, **le job en premier** (💼 job de la perso, puis 💼 job et 🏛️ opportunités de
      la pro, puis 💰 → 🧾 → 🔐/⚙️ → 🤝 → 📣 médias, « → aim », jamais archivé sans jugement).
@@ -160,9 +163,9 @@ Ce que faisait la commande du courrier, gardé tel quel : la passe de toutes les
   6. Termine par le bloc Sherpa en forme longue (§ 3 du contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md`) : quoi envoyer en premier, quoi relancer, quelle règle trancher.
 - **`/inbox ecrire <n|cash|tout>`** : Plume seul, sur la ligne n de la file, sur tous les 💰, ou sur toute la file ;
   plume passe d'abord par `fonds pour` (son § « Avant chaque mail », point 7).
-- **`/inbox tout rapport`** : les deux rapports en lecture seule (`/inbox rapport --compte perso` puis
-  `/inbox rapport`), **sans rien étiqueter, archiver ni marquer lu**.
-- **La boîte pro seule** : `/inbox` (sans argument) · `/inbox rapport`.
+- **`/inbox rapport`** (ou `tout rapport`) : les deux rapports en lecture seule (`/inbox perso rapport` puis
+  `/inbox pro rapport`), **sans rien étiqueter, archiver ni marquer lu**.
+- **La boîte pro seule** : `/inbox pro` · `/inbox pro rapport`.
 - **`/inbox stock`** : la purge de l'arriéré (créée le 21/09/2026 — « je veux que ma boîte soit toujours
   parfaitement rangée »). **Aucun chiffre n'est affirmé, il se compte** : `grep -c '^- \[ \]' journal/courrier/a-traiter.md`.
   Les lignes se traitent **par lots de 10, la plus ancienne d'abord** (champ `↔ JJ/MM`), et chaque ligne reçoit
@@ -174,7 +177,7 @@ Ce que faisait la commande du courrier, gardé tel quel : la passe de toutes les
   | **clore** | la ligne passe `[x]` avec la raison de l'utilisateur, **mot pour mot** |
   Entre deux lots : l'indicateur de propreté est **recalculé** et affiché, puis « on continue ? ». Rien n'est
   supprimé, rien n'est envoyé.
-- **La boîte perso seule** : `/inbox --compte perso` · `/inbox rapport --compte perso` (lecture seule).
+- **La boîte perso seule** : `/inbox perso` (= `--compte perso`) · `/inbox perso rapport` (lecture seule).
 
 ### Ce qui ne se fait jamais, quel que soit le mode
 - Supprimer, mettre à la corbeille, marquer comme spam (la corbeille n'existe que dans `/menage`, après validation
