@@ -24,7 +24,8 @@ argument-hint: "<objectif en une phrase> · point <slug> · oublier <slug> · (v
   chaque semaine dans `/hebdo`), jamais de valeur courante — les relevés vivent
   au journal (`objectif mesure <slug> --rc RC-… --valeur N --source S`), le dernier fait foi ; une `condition` s'il
   dépend d'un autre chantier. Un OKR est **rattaché à une seule case de son canevas** (`ancre: {canevas, case}`, case :
-  apporte · fais · appui · rapporte) : les deux sont toujours liés, et ses cibles ne s'écrivent nulle part ailleurs (ni le
+  apporte · fais · appui · rapporte ; `aussi: [lien, par_ou]` dit les autres cases du même canevas qu'il sert, sans
+  rouvrir son critère) : les deux sont toujours liés, et ses cibles ne s'écrivent nulle part ailleurs (ni le
   cahier des charges, ni le canevas). Son jalon final se prouve par ses relevés : `objectif prouver <slug> J-final`,
   sans rien d'autre, refuse tant qu'un résultat clé n'a pas de relevé ou reste sous sa cible. Une observation datée qui dit qui a réalisé le test suffit si c'est ce qui a été
   convenu. **Qui = un rôle, jamais un nom** (« un entraîneur du club », « la cliente pilote ») : dans le critère, `--par`,
@@ -130,6 +131,12 @@ d'avant : le dire. Rectifier le plan, c'est une trajectoire ; effacer un texte, 
 - Laisser les activités voisines prendre la place du résultat attendu : le prochain geste sert l'objectif.
 - Écrire dans une note qui sort de l'instance un secret, un téléphone ou l'identité d'un tiers.
 - Nommer une personne là où un rôle suffit (critère, `--par`, observation, détour, source, raison).
+
+## Retirer, rouvrir, renommer
+- « créé par erreur » → `objectif retirer <slug> --raison "…"` ; un jalon abandonné à tort → `objectif rouvrir <slug>
+  <jalon>` ; « il s'appelle autrement » → `objectif renommer <slug> --vers <nouveau>` (dossier, plan, journal, ids du
+  suivi, lignes `okr:` des canevas ; refusé si un de ses jalons est déjà archivé, ou pendant une validation commencée).
+  Chacun montre l'AVANT → APRÈS ; `--appliquer` sur son oui.
 
 ## Pannes
 - `⛔ … validation … interrompue` : `objectif valider <slug> --reprendre`.

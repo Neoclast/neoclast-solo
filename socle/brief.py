@@ -52,7 +52,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boussole, brief_accueil, connecteur_google  # noqa: E401,E402  (premier matin F4, phrase du courrier F3)
-import construire, fiches, fils_attente, infra, instance, retours, tracking  # noqa: E401,E402  (retours : C-034 ; infra : C-036 F)
+import cloture, construire, fiches, fils_attente, infra, instance, retours, tracking  # noqa: E401,E402  (C-034, C-036 F, C-066)
 
 VUE = Path("_vues/brief-du-jour.md")
 FERIES = "fr.french#holiday@group.v.calendar.google.com"
@@ -563,7 +563,7 @@ def calculer(root: Path, aujourd: date, src: dict, maintenant: datetime | None =
         "candidates": candidates(root, aujourd, etat, file_, tout, sortant, routines, maintenant),
         "routines": routines,
         "priorites": [], "reco": None,
-        "alertes": infra.au_matin(root, aujourd, alertes(root, aujourd, src, file_, maintenant)),   # C-036, lot F
+        "alertes": cloture.au_matin(root, aujourd, infra.au_matin(root, aujourd, alertes(root, aujourd, src, file_, maintenant))),
         "relances": relances(root, aujourd, etat, tout),
         "attente": {"revues_dues": st["revues_dues"], "liaisons_ouvertes": st["liaisons_ouvertes"],
                     "demandes_a_traiter": sum(l["status"] == "a_traiter" for l in etat["liaisons"]),

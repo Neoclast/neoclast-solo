@@ -26,6 +26,9 @@ ID_RC = re.compile(r"(RC|KR)-[a-z0-9]+(-[a-z0-9]+)*")      # 09/12 : KR (key res
 # C-031 (08/12/2026) : l'OKR rattaché à UN élément du canevas, comme dans NeoClast App (proposition de valeur, activité
 # clé, ressource clé ; le « positionnement » n'y a pas de case). Liste fermée : l'élargir ne coûte rien, la resserrer si.
 ANCRES = ("apporte", "fais", "appui", "rapporte")          # 09/12 : « dans le revenu stream […] tu mettes mon premier OKR »
+CASES_CANEVAS = (("apporte", "Ce que j'apporte"), ("pour_qui", "Pour qui"), ("par_ou", "Par où"), ("lien", "Le lien"),
+                 ("fais", "Ce que je fais"), ("appui", "Ce sur quoi je m'appuie"), ("avec_qui", "Avec qui"),
+                 ("coute", "Ce que ça me coûte"), ("rapporte", "Ce que ça rapporte"))   # comme canevas.CASES (épinglé)
 CHAMPS_RC = ("id", "mesure", "depart", "valeur", "sens", "echeance", "source", "unite", "compte")   # 09/12 : unité, ce qui compte
 CHAMPS_JALON = ("id", "titre", "qui", "preuve_attendue", "depend_de", "echeance", "final")
 FOND = ("qui", "preuve_attendue", "depend_de", "final")   # Q1 = B (21/11) : ce qui remet un jalon en cause
@@ -195,7 +198,7 @@ def controler(brut, slug: str, projets: set[str]) -> dict:
 
 def ancre(a) -> dict:
     """L'élément du canevas auquel l'objectif est rattaché : un OKR l'est toujours (« les deux sont toujours liés »)."""
-    if not isinstance(a, dict) or set(a) - {"canevas", "case"}:
+    if not isinstance(a, dict) or set(a) - {"canevas", "case", "aussi"}:
         raise Refus(f"{PLAN}.ancre : {{canevas: <nom court du canevas>, case: {' | '.join(ANCRES)}}} — un OKR est rattaché "
                     "à un seul élément de son canevas")
     cid = _texte(a.get("canevas"), f"{PLAN}.ancre.canevas")
@@ -204,7 +207,17 @@ def ancre(a) -> dict:
     if a.get("case") not in ANCRES:
         raise Refus(f"{PLAN}.ancre.case : {' · '.join(ANCRES)} (ce que j'apporte · ce que je fais · ce sur quoi je "
                     "m'appuie · ce que ça rapporte)")
-    return {"canevas": cid, "case": a["case"]}
+    aussi = a.get("aussi") or []                       # v0.1.7 (C-065 point 2) : d'autres cases du même canevas qu'il sert
+    toutes = [c for c, *_ in CASES_CANEVAS]
+    if not isinstance(aussi, list) or len(set(aussi)) != len(aussi) \
+            or any(x not in toutes or x == a["case"] for x in aussi):
+        raise Refus(f"{PLAN}.ancre.aussi : d'autres cases du même canevas, sans la sienne ni doublon ({' · '.join(toutes)})")
+    return {"canevas": cid, "case": a["case"], **({"aussi": list(aussi)} if aussi else {})}
+
+
+def lieu(a: dict | None) -> tuple | None:
+    """L'ancre qui compte pour le critère : son canevas et sa case (`aussi` dit où il sert, il ne rouvre rien)."""
+    return (a["canevas"], a["case"]) if a else None
 
 
 def _sans_cycle(deps: dict[str, list[str]]) -> None:
@@ -285,7 +298,7 @@ def ecart(avant: dict, apres: dict) -> dict:
             "modifies_fond": [k for k in b if k in a and any(a[k][c] != b[k][c] for c in FOND)],
             "deplaces": [k for k in pos_b if k not in en_place],
             "critere_change": (avant["critere"] != apres["critere"] or avant["objectif"] != apres["objectif"]
-                               or avant.get("ancre") != apres.get("ancre"))}
+                               or lieu(avant.get("ancre")) != lieu(apres.get("ancre")))}
 
 
 def touches(e: dict, finals=()) -> set[str]:

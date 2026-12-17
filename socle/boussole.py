@@ -8,7 +8,7 @@
 Deux choses, tenues à part :
 
 - **la table des familles** (`modules.yml` § boussole, dans le moteur) : pour chaque sous-priorité, les modules
-  qu'elle demande, ce qui la sert, les publics de /promoter utiles. Aucune donnée de personne.
+  qu'elle demande et ce qui la sert. Aucune donnée de personne.
 - **le cap** (`00-boussole/cap.md`, dans l'instance) : les projets de l'utilisateur dans son ordre durable, avec ses
   mots, et les passages devant qu'il a dits pour un jour, jusqu'à une date, ou durablement.
 
@@ -49,6 +49,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import re
 import sys
 from datetime import date, datetime, time
@@ -60,6 +61,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frontmatter  # noqa: E402  (ne lit que yaml : sûr à l'import)
 import boussole_arbre as arbre  # noqa: E402  (C-057, C-059 : savoirs, arbre, retrait)
+import boussole_historique as hist  # noqa: E402  (C-066 C : l'historique hors du cap, un fichier par mois)
 
 
 class _Tardif:
@@ -100,8 +102,10 @@ projets:                             # un projet nouveau, ou ses mots mis à jou
     boussole: non                    # facultatif : « non » = un moyen, pas une fin ; il ne prend pas de rang
     contrats: [freelance, cdd, cdi]  # facultatif (C-057) : l'ordre des contrats d'un métier ou d'un savoir
     publics: [recruteur-rh]          # facultatif (C-057) : les publics de /promoter du 🎤 de sa référence
+    maison: atelier                  # facultatif (v0.1.7) : le dossier de l'instance où il vit
     skills: [revision-manuscrit]     # un skill personnel qu'il a accepté pour ce projet (déjà dans config/perso.yml)
 retirer_projets: [ancien]            # facultatif (C-059) : il quitte la boussole ; ce qui en dépend est montré avant
+clore_projets: [fini]                # facultatif (v0.1.7) : retiré ET sa maison (`maison:`) rangée dans un _archive/ voisin
 ordre: [livre, atelier]              # facultatif : l'ordre durable des projets, complet
 passages:                            # ce qui passe devant
   - projet: livre
@@ -142,11 +146,10 @@ def outillee(sp: dict) -> bool:
 
 
 def coherence(t: dict, moteur: Path = MOTEUR) -> list[str]:
-    """Ce que la table nomme existe : module, commande, agent, skill, persona, clé de priorité. Une commande ou un
-    agent appartient à l'un des modules demandés (ou à un module pour tous) ; une sous-priorité non outillée ne
-    demande rien et ne fait monter aucune clé."""
+    """Ce que la table nomme existe : module, commande, agent, skill. Une commande ou un agent appartient à l'un des
+    modules demandés (ou à un module pour tous) ; une sous-priorité non outillée ne demande rien."""
     erreurs = []
-    modules, priorites = t.get("modules") or {}, t.get("priorites") or {}
+    modules = t.get("modules") or {}
     pour_tous = [m for m, d in modules.items() if d.get("toujours")]
     for (f, s), sp in sous_priorites(t).items():
         ou = f"boussole.{f}.{s}"
@@ -163,16 +166,9 @@ def coherence(t: dict, moteur: Path = MOTEUR) -> list[str]:
                     erreurs.append(f"{ou} : {genre[:-1]} {nom!r} absent de {dossier}")
                 elif not any(nom in (modules[m].get(genre) or []) for m in portee):
                     erreurs.append(f"{ou} : {genre[:-1]} {nom!r} n'est installé par aucun des modules demandés ({', '.join(demandes) or 'aucun'})")
-        for pub in sp.get("publics") or []:
-            if not (moteur / "templates/discours/publics" / f"{pub}.md").is_file():
-                erreurs.append(f"{ou} : public {pub!r} sans persona (templates/discours/publics/)")
-        for cle in sp.get("cles") or []:
-            if cle not in priorites:
-                erreurs.append(f"{ou} : clé de priorité {cle!r} inconnue")
-            elif priorites[cle]["module"] not in portee:
-                erreurs.append(f"{ou} : la clé {cle!r} demande le module {priorites[cle]['module']}, que la sous-priorité ne demande pas")
-        if not outillee(sp) and (demandes or sp.get("cles")):
-            erreurs.append(f"{ou} : {PAS_OUTILLEE}, elle ne demande aucun module et ne fait monter aucune clé")
+        erreurs += [f"{ou} : colonne {k!r} retirée (C-068 A7, 17/12 : lue par aucun calcul)" for k in ("cles", "publics") if k in sp]
+        if not outillee(sp) and demandes:
+            erreurs.append(f"{ou} : {PAS_OUTILLEE}, elle ne demande aucun module")
     return erreurs
 
 
@@ -329,6 +325,16 @@ def en_vigueur(e: dict, quand: datetime) -> bool:
     return quand.date() == d and not (e.get("moment") == "matin" and quand.time() >= MIDI)
 
 
+def premiers(racine: Path, quand: datetime | None = None) -> list[dict]:
+    """C-068 A6 (17/12) : LE calcul du « premier projet », appelé par le brief d'accueil, la page des canevas et le
+    matin — l'ordre durable, les passages devant en vigueur, sans les moyens. [] sans cap ou sur un cap illisible."""
+    try:
+        cap = lire_cap(racine)
+        return ordre_projets(cap, quand or datetime.now()) if cap else []
+    except Exception:                                   # l'appelant garde son repli (le brief d'accueil : ses réponses)
+        return []
+
+
 def ordre_projets(cap: dict, quand: datetime) -> list[dict]:
     """Les projets dans l'ordre qui vaut à cet instant : l'ordre durable (la liste), puis chaque passage devant en
     vigueur, du plus large au plus précis (durable, jusqu'à une date, un jour) : le plus précis a le dernier mot.
@@ -374,6 +380,10 @@ def cles_du_matin(racine: Path) -> list[dict]:
     return sorted((fiches.lire(p)[0] or {}).get("ordre") or [], key=lambda x: x["rang"]) if p.is_file() else []
 
 
+FAIT_FOI = ("> 🔢 L'ordre qui fait foi est la liste `ordre:` ci-dessus, écrite par /boussole ; le texte qui suit "
+            "l'explique, il ne la recopie pas.")
+
+
 def _priorites_reordonnees(racine: Path, cles: list[str], t: dict, jour: date) -> str:
     """Le texte de `priorites.md` avec son bloc `ordre:` dans le nouvel ordre : mêmes titres, mêmes sources, rangs
     refaits. Une clé nouvelle vient de `modules.yml § priorites` si son module est actif ; une clé oubliée est refusée
@@ -411,7 +421,12 @@ def _priorites_reordonnees(racine: Path, cles: list[str], t: dict, jour: date) -
         raise Refus(f"{PRIORITES} : bloc `ordre:` introuvable dans le frontmatter")
     tete = re.sub(r"(?m)^maj: .*$", f"maj: {jour.isoformat()}", tete.rstrip("\n"), count=1)
     liste = "\n".join(f"{k}. **{x}**" for k, x in enumerate(titres, 1))
-    corps, n = re.subn(r"(?m)(^\d+\. \*\*.*\*\*\n?)+", liste + "\n", corps, count=1)
+    n = 0                                             # une liste dont une ligne est commentée ne se réécrit pas du tout
+    if not re.search(r"(?m)^\d+\. \*\*.*\*\*\S.*$|^\d+\. \*\*.*\*\* +\S.*$", corps):
+        corps, n = re.subn(r"(?m)(^\d+\. \*\*[^\n]*\*\*$\n?)+", liste + "\n", corps, count=1)   # ligne entière (17/12)
+    if n == 0 and FAIT_FOI not in corps:              # C-068 A3 (17/12) : une liste commentée ne se réécrit pas ; elle cite
+        corps = re.sub(r"(?m)^(# .*\n)", lambda m: m.group(1) + "\n" + FAIT_FOI + "\n", corps, count=1) \
+            if re.search(r"(?m)^# ", corps) else FAIT_FOI + "\n\n" + corps.lstrip("\n")
     return tete + corps
 
 
@@ -488,13 +503,24 @@ def carte(racine: Path, quand: datetime, cap: dict | None = None, etat: dict | N
             "modules_manquants": [m for m in (sp or {}).get("modules") or [] if actifs and m not in actifs],
             "skills": list(p.get("skills") or [])})
     faits = [x for p in projets for x in (p["description"], p["geste"] is not None, not p["modules_manquants"])]
-    return {"quand": quand.isoformat(timespec="minutes"), "cap": cap is not None, "projets": projets,
-            "matin": [{"rang": o["rang"], "titre": o["titre"]} for o in cles_du_matin(racine)],
+    connus, hors = {p.get("id") for p in (cap or {}).get("projets") or []}, {}
+    for x in (etat or {}).get("actions") or []:       # C-068 A2 (17/12) : un second registre, proposé, jamais refusé
+        if cap and x.get("status") not in tracking.TERMINAL and x.get("project_id") not in connus:
+            k = str(x.get("project_id") or "sans projet")
+            hors[k] = hors.get(k, 0) + 1
+    return {"quand": quand.isoformat(timespec="minutes"), "cap": cap is not None, "projets": projets, "hors": hors,
+            "matin": [{"rang": o["rang"], "titre": o["titre"], "sans_source": not o.get("sources"),   # C-068 A8
+                       "inconnue": o.get("cle") not in (t.get("priorites") or {})} for o in cles_du_matin(racine)],
             "complet": {"n": sum(bool(x) for x in faits), "m": len(faits)}}
 
 
 def _date_en_mots(quand: datetime) -> str:
     return f"{JOURS[quand.weekday()]} {quand.day} {MOIS[quand.month - 1]} {quand.year}, {quand:%H:%M}"
+
+
+DEPARTAGE = ("🔀 Le rang d'un projet départage seulement : le matin trie d'abord ce qui passe devant, les échéances "
+             "proches, puis les familles du matin ; entre deux actions d'une même famille, le projet le mieux classé "
+             "passe le premier. Pour peser sur ta journée : un passage devant (un jour, jusqu'à une date, durablement).")
 
 
 def ecran_carte(c: dict, detail: bool = False) -> str:
@@ -515,8 +541,17 @@ def ecran_carte(c: dict, detail: bool = False) -> str:
                 l.append("   · à activer : " + ", ".join(p["modules_manquants"]))
             if not p["description"]:
                 l.append("   · sa description manque (tes mots)")
+    if c["projets"]:                                  # C-068 A1 (17/12) : il croyait que classer pesait sur sa journée
+        l.append(DEPARTAGE)
+    if c.get("hors"):
+        l.append("🧩 Hors de la boussole : " + " · ".join(f"{k} ({n} action(s) ouverte(s))" for k, n in sorted(c["hors"].items()))
+                 + " — à classer (un projet de plus) ou à rattacher à un projet classé ; je te propose, tu choisis.")
     if c["matin"]:
         l.append("📐 Ordre du matin (familles) : " + " · ".join(f"{o['rang']}. {o['titre']}" for o in c["matin"]))
+    if detail and (sans := [o["titre"] for o in c["matin"] if o.get("sans_source")]):
+        l.append("⚠️ Famille(s) du matin sans source (elles n'amènent rien au matin, elles se lisent) : " + " · ".join(sans))
+    if detail and (inc := [o["titre"] for o in c["matin"] if o.get("inconnue")]):
+        l.append("⚠️ Famille(s) au nom inconnu du moteur (ses sources ne s'y ajoutent pas) : " + " · ".join(inc))
     if detail and c["projets"]:
         l.append(f"📊 Renseigné : {c['complet']['n']}/{c['complet']['m']} (description, prochain geste, modules actifs — par projet)")
     elif c["projets"]:
@@ -528,7 +563,7 @@ def ecran_carte(c: dict, detail: bool = False) -> str:
 
 def rendre_cap(cap: dict) -> str:
     fm = {"type": "boussole-cap", "resume": "Les projets de l'utilisateur dans son ordre, et ce qui passe devant",
-          "projets": cap["projets"], "cap": cap["cap"], "historique": cap["historique"]}
+          "projets": cap["projets"], "cap": cap["cap"]} | ({"historique": cap["historique"]} if cap.get("historique") else {})
     corps = ["# Le cap", "", "> Écrit par `boussole --issues` (depuis /boussole ou /hebdo). Ne pas éditer : dis-le, c'est rangé.", ""]
     corps += [f"{k}. **{p['nom']}**" + (f" — {str(p['description']).strip()}" if str(p.get("description") or "").strip() else "")
               + (f" · rythme : {str(p['rythme']).strip()}" if str(p.get("rythme") or "").strip() else "")
@@ -577,7 +612,8 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
     for brut in donnees.get("projets") or []:
         pid = str(brut.get("id") or "")
         champs = {k: brut[k] for k in ("nom", "description", "rythme", "famille", "sous", "skills", "branche", "sous_projet_de",
-                                       "boussole", *arbre.LISTES) if brut.get(k) is not None}
+                                       "boussole", "maison", *arbre.LISTES) if brut.get(k) is not None}
+        arbre.maison_valide(racine, champs.get("maison"), Refus)      # v0.1.7 : où il vit (C-050, C-052 R8)
         if champs.get("branche") is not None and champs["branche"] not in branches(racine):
             raise Refus(f"projet {pid!r} : branche {champs['branche']!r} inconnue ({' · '.join(branches(racine))} ; "
                         "une de plus : config/branches.yml)")
@@ -602,6 +638,10 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
     for pid in donnees.get("retirer_projets") or []:      # C-059 : il quitte la boussole, ce qui en dépend est montré
         lignes += arbre.retirer(cap, str(pid), racine, etat, Refus)
         par_id.pop(str(pid), None)
+    deplacements = []
+    for pid in donnees.get("clore_projets") or []:        # v0.1.7 : clore = retirer + ranger sa maison dans `_archive/`
+        l, d = arbre.clore(cap, str(pid), racine, jour, etat, Refus)
+        lignes, deplacements, _ = lignes + l, deplacements + ([d] if d else []), par_id.pop(str(pid), None)
 
     if donnees.get("ordre") is not None:
         voulu = [str(x) for x in donnees["ordre"]]
@@ -633,7 +673,9 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
     if not lignes:
         raise Refus("rien à changer : ni projet, ni ordre, ni passage, ni cles, ni projet retiré")
     valider(cap, t)
-    cap["historique"] = list(cap["historique"]) + [{"date": jour.isoformat(), "par": par, "quoi": x} for x in lignes]
+    ecritures.update(hist.ecritures(racine, cap["historique"], [{"date": jour.isoformat(), "par": par, "quoi": x}
+                                                                for x in lignes]))     # C-066 C : un fichier par mois
+    cap["historique"] = []
     ecritures[CAP] = rendre_cap(cap)
     relu = _cap_du_texte(ecritures[CAP])              # aller-retour : ce qui s'écrit se relit à l'identique
     if relu != {k: cap[k] for k in ("projets", "cap", "historique")}:
@@ -642,12 +684,15 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
         erreurs = [x for x in tracking.check(etat, racine, views=False) if not x.startswith("Note non indexée :")]
         if erreurs:
             raise Refus("suivi refusé : " + " · ".join(erreurs))
-    return {"ecritures": ecritures, "etat": etat if etat != etat0 else None, "lignes": lignes, "avant": avant,
+    return {"ecritures": ecritures, "etat": etat if etat != etat0 else None, "lignes": lignes, "avant": avant, "deplacements": deplacements,
             "apres": carte(racine, quand, cap, etat)}
 
 
 def poser(racine: Path, plan: dict, quand: datetime) -> list[str]:
     """Écrit ce que `preparer` a rendu. Le verrou d'écriture est pris par l'appelant (`appliquer`, ou /hebdo)."""
+    for src, dst in plan.get("deplacements") or []:   # la maison d'un projet clos d'abord : un refus du disque n'écrit rien
+        (racine / dst).parent.mkdir(parents=True, exist_ok=True)
+        os.rename(racine / src, racine / dst)
     for rel, texte in plan["ecritures"].items():
         tracking.atomic_write(racine / rel, texte)
     if plan["etat"] is not None:

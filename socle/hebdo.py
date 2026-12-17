@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "socle"))
 import fiches  # noqa: E402
 import instance  # noqa: E402
 import connecteur_google  # noqa: E402
-import tracking  # noqa: E402
+import cloture, tracking  # noqa: E401,E402  (cloture : C-066)
 
 JOURNAL = Path("journal/hebdo")
 ROUTINE = Path("journal/routine.md")
@@ -251,6 +251,7 @@ def releve(racine: Path, aujourd: date, avec_agenda: bool = True) -> dict:
         "ordre": ordre(racine, aujourd),
         "menage": menage(racine, sem),
         "ordinateur": ordinateur(racine, aujourd),
+        "cloture": cloture.rappel(racine, aujourd),        # C-066 : le mois d'avant à clore, au premier /hebdo du mois
         "weekend": {"jours": [d.isoformat() for d in jours],
                     "agenda": agenda_weekend(racine, jours) if avec_agenda else {"repli": "agenda non lu (--sans-agenda)"},
                     "dates": perso_dates(racine, aujourd)},
@@ -514,6 +515,8 @@ def ecran(r: dict) -> str:
                    + ("" if frais else f" — à relancer : `{instance.commande()} scan`")
                    + (f" · {o_['a_revenir']} dossier(s) à revoir → /clean-ordinateur scan" if o_["a_revenir"] else "")
                    + ("".join(f" · ⚠️ {a}" for a in o_["alertes"])))
+    if r.get("cloture"):
+        out.append(f"📦 MOIS       {r['cloture']}")
     w = r["weekend"]
     ag = w["agenda"]
     out.append("🏡 WEEK-END   " + " · ".join(f"{JOURS[date.fromisoformat(d).weekday()]} {date.fromisoformat(d):%d/%m}"

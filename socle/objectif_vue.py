@@ -101,7 +101,8 @@ def ecran(p: dict) -> str:
         l.append(f"Objectif : {p['objectif']}")
         c = p["critere"]
         if p.get("ancre"):
-            l.append(f"Rattaché au canevas « {p['ancre']['canevas']} », case {p['ancre']['case']}")
+            l.append(f"Rattaché au canevas « {p['ancre']['canevas']} », case {p['ancre']['case']}"
+                     + (f" (sert aussi : {', '.join(p['ancre']['aussi'])})" if p["ancre"].get("aussi") else ""))
         if c["forme"] == "chiffre":
             obs = p["mesures"][-1]["valeur"] if p["mesures"] else "—"
             l.append(f"Critère : {c['mesure']} — départ {c.get('depart', '—')} → observé {obs} → visé {c['valeur']}")

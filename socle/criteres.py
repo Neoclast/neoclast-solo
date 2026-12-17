@@ -71,6 +71,22 @@ def seuils(racine: Path) -> dict:
     return d if isinstance(d, dict) else {}
 
 
+def deux_sources(racine: Path) -> str:
+    """C-069 G (17/12) : la grille fait foi, mais une ligne `cdi_salaire_min` restée dans `config/jobs.yml` laisse deux
+    sources. Le démarrage le dit une fois par session, jusqu'au retrait de la ligne, sur le oui de l'utilisateur."""
+    s = seuils(racine)
+    try:
+        ancien = ((yaml.safe_load((racine / "config/jobs.yml").read_text(encoding="utf-8")) or {}).get("passe_mecanique")
+                  or {}).get("cdi_salaire_min")
+    except (OSError, yaml.YAMLError, AttributeError):
+        return ""
+    if "cdi_salaire_min" not in s or ancien is None:
+        return ""
+    ecart = "" if ancien == s["cdi_salaire_min"] else f" (elle dit {ancien}, la grille dit {s['cdi_salaire_min']})"
+    return (f"🧹 DEUX SOURCES — le plancher CDI se lit dans la grille (`{CRITERES}`, bloc `seuils`) ; `config/jobs.yml` "
+            f"porte encore `cdi_salaire_min`{ecart}. Propose de retirer cette ligne (sur son oui) : une seule source.")
+
+
 def regles(racine: Path, base: dict) -> dict:
     """Les règles de la passe mécanique, complétées : le plancher CDI de la grille, et les outils « pas mon métier »
     validés de l'inventaire, écartés au titre (C-057 d11)."""

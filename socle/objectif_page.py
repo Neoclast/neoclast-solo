@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 import objectif_strategie
-from objectif_plan import PROPOSEE, Refus, satisfait
+from objectif_plan import CASES_CANEVAS, PROPOSEE, Refus, satisfait
 
 ROOT = Path(__file__).resolve().parents[1]
 RESSOURCES = ROOT / "templates/objectif"
@@ -94,11 +94,17 @@ def du_canevas(racine: Path, ident: str, lien: bool = False) -> list[dict]:
         adresse = lien_publie(racine, slug) if lien else f"okr-{slug}.html"
         s = objectif_strategie.rattachee(racine, slug)
         strat = (s["url"] if lien else f"strategie-{slug}.html") if s["fichier"] else ""
-        out.append({"slug": slug, "objectif": p["objectif"], "case": CASES_FR[p["ancre"]["case"]],
+        out.append({"slug": slug, "objectif": p["objectif"], "case": ou(p["ancre"]),
                     "condition": p["critere"].get("condition", ""), "valide": x["valide"],
                     "resultats": resultats(p["critere"], x["mesures"]), "page": adresse,
                     "strategie": strat})
     return out
+
+
+def ou(a: dict) -> str:
+    """« Ce que ça rapporte » — et, s'il sert d'autres cases (C-065 point 2), « · sert aussi : Le lien, Par où »."""
+    noms = dict(CASES_CANEVAS)
+    return CASES_FR[a["case"]] + (f" · sert aussi : {', '.join(noms[x] for x in a['aussi'])}" if a.get("aussi") else "")
 
 
 def _n(v) -> str:
@@ -159,7 +165,7 @@ def page(racine: Path, slug: str, aujourd: date, lien: bool = False) -> Path:
            + ("" if lien else "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">")
            + f'<title>OKR — {h(p["objectif"])}</title><style>{css}</style></head><body><main class="page">'
            + objectif_strategie.fil(racine, slug, lien, "okr", nom)
-           + f'<header class="tete"><div><p class="origine">Ton OKR · rattaché à <b>{h(CASES_FR[p["ancre"]["case"]])}</b> de ton canevas '
+           + f'<header class="tete"><div><p class="origine">Ton OKR · rattaché à <b>{h(ou(p["ancre"]))}</b> de ton canevas '
            f'<b>{h(nom)}</b></p><h1>{h(p["objectif"])}</h1></div><div class="pret"><div class="etat{" ok" if pt.get("atteint") else " valide" if x["valide"] else ""}">{h(etat)}</div>'
            f'<small>les cibles vivent ici, une seule fois</small></div></header>'
            + (f'<p class="condition">À condition que : {h(p["critere"]["condition"])}</p>' if p["critere"].get("condition") else "")

@@ -22,6 +22,8 @@ masquerait la commande, le skill ou l'agent du moteur (sous Codex, une commande 
                                                 entrée sans canevas y est signalée une fois (C-039)
     solo perso inscrire <chemin> [--canevas <nom-court>] --quoi "…" --pourquoi "…"
                                                 sans canevas rattaché : inscrit, et averti (jamais un refus)
+    solo perso inscrire <chemin> --depuis <brouillon> …   C-063 E : copie le brouillon à sa place, inscrit, commite
+                                                (une seule ligne `!` quand le bac à sable refuse l'écriture dans .claude/)
     solo perso canevas <chemin> <nom-court|non> rattache son canevas après coup (« non » : pas de canevas, tu)
     solo perso retirer <chemin>                 retire l'entrée (le fichier, lui, reste)
     solo perso garder <chemin> [<commande:nom>] « je garde le mien » face à ce que la mise à jour a signalé
@@ -256,6 +258,34 @@ def inscrire(racine: Path, chemin: str, quoi: str, pourquoi: str, jour: date | N
     entrees.append(e)
     ecrire(racine, entrees)
     return e
+
+
+PRIVES = ("famille", "compta", "experts")                 # comme PRIVES du verrou (scripts/hooks/contrat_solo.py)
+
+
+def poser_depuis(racine: Path, chemin: str, depuis: str) -> Path:
+    """C-063 E (v0.1.7, décision du fondateur) : le bac à sable refuse l'écriture dans `.claude/`, l'utilisateur colle
+    UNE ligne `!` qui copie le brouillon à sa place ; inscription et commit suivent. Rend la cible posée. Refus sans
+    rien écrire : brouillon absent, lien, dans `.claude/` ou une zone privée ; cible déjà là ; forme qui ne colle pas."""
+    import shutil
+    src, c = Path(depuis.strip().rstrip("/")), chemin.strip().rstrip("/")
+    t, _ = forme(c)
+    if src.is_absolute() or ".." in src.parts or not src.parts or src.parts[0] in (".claude", ".agents", *PRIVES):
+        raise Refus(f"--depuis {depuis} : un brouillon dans l'instance, hors de .claude/, .agents/ et des zones privées "
+                    f"({', '.join(PRIVES)} : rien de privé ne part dans git)")
+    s_, cible = racine / src, racine / c
+    if s_.is_symlink() or not s_.exists():
+        raise Refus(f"--depuis {depuis} : brouillon absent (ou un lien)")
+    if (t == "skill") != s_.is_dir() or (t == "skill" and not (s_ / "SKILL.md").is_file()):
+        raise Refus(f"--depuis {depuis} : un skill se pose depuis un dossier qui porte son SKILL.md, une commande ou un "
+                    "agent depuis un fichier .md")
+    if cible.exists() or cible.is_symlink():
+        raise Refus(f"{c} existe déjà : rien n'est écrasé (retire-le ou choisis un autre nom)")
+    if any(p.is_symlink() for p in s_.rglob("*")) if s_.is_dir() else False:
+        raise Refus(f"--depuis {depuis} : un lien dans le brouillon — seuls de vrais fichiers se posent")
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    (shutil.copytree if s_.is_dir() else shutil.copy2)(s_, cible)
+    return cible
 
 
 def retirer(racine: Path, chemin: str) -> bool:
@@ -523,7 +553,7 @@ def _sous_codex(racine: Path) -> bool:
         return False
 
 
-def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR) -> list[str]:
+def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR, poses: list | None = None) -> list[str]:
     """Pose le miroir Codex d'une entrée (si l'instance tourne sous Codex). Un chemin déjà occupé par autre chose que
     notre miroir (fichier sans la marque, autre lien) est gardé et rendu dans la liste ; rien n'est écrasé."""
     if not _sous_codex(racine):
@@ -539,6 +569,8 @@ def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR) -> list[str]
                 continue
             p.parent.mkdir(parents=True, exist_ok=True)
             os.symlink(os.path.relpath(op[2], p.parent), p)
+            if poses is not None:                          # C-068 B8 : le lien posé est dit, plus jamais créé en silence
+                poses.append(op[1])
         else:
             if p.exists() and codex.MARQUE not in p.read_text(encoding="utf-8"):
                 gardes.append(op[1])
@@ -574,6 +606,7 @@ def main(argv: list[str] | None = None) -> int:
     i.add_argument("--quoi", required=True)
     i.add_argument("--pourquoi", required=True)
     i.add_argument("--canevas", help="le nom court de son canevas posé (canevas/<nom-court>.yml)")
+    i.add_argument("--depuis", help="C-063 E : le brouillon à poser d'abord (copie, inscription, commit, une ligne `!`)")
     cv = sous.add_parser("canevas")
     cv.add_argument("chemin")
     cv.add_argument("nom_court", help=f"le nom court d'un canevas posé, ou « {SANS} » : pas de canevas pour celui-ci")
@@ -601,8 +634,11 @@ def main(argv: list[str] | None = None) -> int:
             nom = Path(e["chemin"]).stem
             print(f"✅ {e['chemin']} détaché du moteur : un vrai fichier de l'instance, inscrit dans {REGISTRE}. Il prend la "
                   f"place de /{nom} du moteur : ses changements ne t'arrivent plus, et la mise à jour n'y touchera pas")
-            for g in miroir_poser(racine, e):
+            poses: list = []
+            for g in miroir_poser(racine, e, poses=poses):
                 print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
+            for p_ in poses:
+                print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")
             import suivi
             print(suivi.ligne(racine, e, REGISTRE))
             if (info := sans_canevas(racine, e, detache=True)):
@@ -616,14 +652,24 @@ def main(argv: list[str] | None = None) -> int:
             print(suivi.ligne(racine, e, REGISTRE))
             return 0
         if x.action == "inscrire":
-            e = inscrire(racine, x.chemin, x.quoi, x.pourquoi, canevas=x.canevas)
+            pose = poser_depuis(racine, x.chemin, x.depuis) if x.depuis else None
+            try:
+                e = inscrire(racine, x.chemin, x.quoi, x.pourquoi, canevas=x.canevas)
+            except Refus:
+                if pose is not None:                  # une inscription refusée ne laisse pas la copie derrière elle
+                    import shutil
+                    shutil.rmtree(pose) if pose.is_dir() else pose.unlink()
+                raise
             print(f"✅ {e['chemin']} inscrit ({e['type']}) dans {REGISTRE} : la mise à jour du moteur n'y touchera pas")
-            for g in miroir_poser(racine, e):
+            poses: list = []
+            for g in miroir_poser(racine, e, poses=poses):
                 print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
+            for p_ in poses:
+                print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")
             # 27/11 (contribution C-005) : les fichiers créés restaient hors git — l'assistant les commite lui-même, sans geste
             # de l'utilisateur ; et un skill personnel déclare sa fin comme une commande du moteur.
             import suivi
-            print(suivi.ligne(racine, e, REGISTRE))
+            print(suivi.commiter(racine, e, REGISTRE) if pose is not None else suivi.ligne(racine, e, REGISTRE))
             nom = Path(e["chemin"]).stem
             print(f"→ fin : `done {nom}` — vérifiée si le dossier porte un fin.py, sinon `done {nom} --resultat \"…\"`.")
             if (avert := sans_canevas(racine, e)):

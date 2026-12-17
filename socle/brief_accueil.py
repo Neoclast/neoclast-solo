@@ -49,11 +49,17 @@ def _reponses(root: Path) -> dict:
         return {}
 
 
-def gestes(rep: dict, pitch: dict | None) -> list[str]:
+def _projets(root: Path | None, rep: dict) -> list[dict]:
+    """C-068 A6 : l'ordre calculé de la boussole (celui du matin) ; ses réponses d'installation en repli seulement."""
+    import boussole
+    return (boussole.premiers(root) if root is not None else []) or (rep.get("cap") or {}).get("projets") or []
+
+
+def gestes(rep: dict, pitch: dict | None, root: Path | None = None) -> list[str]:
     """Trois gestes au plus, qui marchent sans boîte ni agenda branchés, dans l'ordre où ils servent."""
     mods = set(rep.get("modules") or [])
     out = []
-    projets = (rep.get("cap") or {}).get("projets") or []
+    projets = _projets(root, rep)
     sert = ("jobs" in mods and en_recherche(rep)) or "pipeline" in mods      # le pitch sert tout de suite à qui cherche ou vend
     if projets and not sert:                            # séance d'essai du 04/12 : « pourquoi est-ce que je dois faire ce pitch »
         nom = _une_ligne(projets[0].get("nom") or projets[0].get("id"))
@@ -79,7 +85,7 @@ def avant_le_matin(root: Path, rep: dict) -> str:
     """La ligne du premier lancement (lot 1 du canevas, 04/12/2026) : tant que sa priorité n° 1 n'a pas son savoir-faire
     (aucun skill à lui au registre), le canevas passe avant le matin (skill natif `canevas`). "" sinon : sans projet
     dit, ou dès qu'un skill à lui existe (une instance installée avant garde son matin)."""
-    projets = (rep.get("cap") or {}).get("projets") or []
+    projets = _projets(root, rep)
     if not projets:
         return ""
     try:
@@ -182,7 +188,7 @@ def accueil(root: Path) -> str:
         l.append(f"  · Ce que tu attends de moi : « {_une_ligne(rep['raison'])} »")
     l += remarques(rep)
     l += ["", "Ce que je peux faire dès maintenant, sans rien brancher"]
-    gs = gestes(rep, pitch)
+    gs = gestes(rep, pitch, root)
     l += [f"  {i}. {x}" for i, x in enumerate(gs, 1)]
     if "email" in set(rep.get("modules") or []):
         l += ["", "Ce qui viendra quand tu le voudras",

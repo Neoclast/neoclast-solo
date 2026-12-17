@@ -38,7 +38,8 @@ class Frontmatter(Base):
         c = self.cap()
         self.assertEqual([p["id"] for p in c["projets"]], ["atelier", "livre"])
         self.assertEqual(c["projets"][0]["description"], "former des équipes ---")
-        self.assertEqual(len(c["historique"]), 3)
+        h = [x for f in sorted((self.d / "00-boussole/historique").glob("*.yml")) for x in yaml.safe_load(f.read_text("utf-8"))]
+        self.assertEqual((len(h), c.get("historique")), (3, None))                       # C-066 C : hors du cap, un fichier par mois
 
     def test_un_tiret_triple_sur_sa_ligne_garde_l_instance_lisible(self):
         self.poser(dict(ATELIER, description="mon plan :\n---\nchapitre 1"))

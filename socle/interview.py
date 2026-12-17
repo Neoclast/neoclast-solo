@@ -240,6 +240,9 @@ def preparer(racine: Path, donnees: dict, aujourd: date) -> tuple[dict, dict[str
                 raise Refus(f"{cle} : cible hors de l'ADN et des fiches ({cible})")
             if not (racine / cible).is_file():
                 raise Refus(f"{cle} : {cible} introuvable")
+            if cible in ("00-boussole/cap.md", "00-boussole/priorites.md"):   # C-068 A5 (17/12) : une seule porte d'écriture
+                raise Refus(f"{cle} : {cible} s'écrit par /boussole (contrôle et historique) — l'interview prépare : "
+                            "garde sa réponse, puis propose `boussole --issues` avec ses mots, AVANT → APRÈS")
             if not _texte(p.get("apres")):
                 raise Refus(f"{cle} : proposition sur {cible} sans `apres`")
             if issue == "plus_tard":

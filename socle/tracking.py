@@ -95,11 +95,20 @@ def dependency_met(dependency, active, archived):
     requirement = dependency.get("requirement", "terminee")
     if requirement == "terminee":
         return True
-    return any(
+    return requirement in target.get("proof_kinds", []) or any(   # schéma 2 : types de preuves figés à l'archivage
         proof.get("kind") == requirement and proof.get("reference")
         and proof.get("verified_at") and proof.get("verified_by")
         for proof in target.get("evidence", [])
     )
+
+
+def archive_mois(root, state, record):
+    """Schéma 2 (C-066) : l'objet archivé, lu dans le fichier de son mois vérifié AVANT d'en extraire quoi que ce soit."""
+    attendu = {f["path"]: f["sha256"] for f in state.get("archive_files", [])}.get(record["path"])
+    path = local(root, record["path"])
+    if not attendu or not path.is_file() or digest(path) != attendu:
+        raise Invalid(f"Archive absente ou modifiée : {record['path']}")
+    return read_json(path)["objets"][record["id"]]
 
 
 def unresolved(action, state):
@@ -113,8 +122,11 @@ def validate(state, root):
     errors = []
     if not isinstance(state, dict):
         return ["Objet JSON attendu à la racine."]
-    if state.get("schema_version") != 1:
+    if state.get("schema_version") not in (1, 2):
         return ["Version de schéma inconnue."]
+    if state["schema_version"] == 2 and (not isinstance(state.get("archive_files"), list)
+                                         or any(not isinstance(x, dict) for x in state["archive_files"])):
+        return ["Liste d'objets attendue : archive_files (schéma 2)."]
     for group in (*GROUPS, "archives"):
         if not isinstance(state.get(group), list) or any(not isinstance(x, dict) for x in state[group]):
             errors.append(f"Liste d'objets attendue : {group}")
@@ -293,11 +305,16 @@ def validate(state, root):
                      for proof in decision.get("evidence", [])):
             errors.append(f"{key} : décision levée sans preuve de décision de la personne responsable.")
 
+    fichiers_mois = {x.get("path") for x in state.get("archive_files", [])}
     for record in state["archives"]:
         if record.get("kind") not in {"action", "liaison", "decision"} or record.get("status") not in TERMINAL:
             errors.append(f"{record['id']} : archive non terminale ou type invalide.")
-        if not record.get("path") or not record.get("sha256"):
-            errors.append(f"{record['id']} : métadonnées d'archive incomplètes.")
+        if state["schema_version"] == 1 and (not record.get("path") or not record.get("sha256")
+                                             or "closed_on_source" in record):
+            errors.append(f"{record['id']} : métadonnées d'archive incomplètes (ou état mixte : migrer d'abord).")
+        if state["schema_version"] == 2 and (record.get("path") not in fichiers_mois or "sha256" in record
+                                             or record.get("closed_on_source") not in {"preuve", "decision", "reglement", "inconnu"}):
+            errors.append(f"{record['id']} : archive du schéma 2 invalide (fichier du mois, date de clôture).")
     return errors
 
 
@@ -331,16 +348,19 @@ def check(state, root, integrity=False, views=True):
             path = local(root, snapshot["path"])
             if not path.is_file() or digest(path) != snapshot["sha256"]:
                 errors.append(f"Copie de migration absente/modifiée : {snapshot['path']}")
-        for item in state["archives"]:
+        controles = state.get("archive_files") if state["schema_version"] == 2 else state["archives"]
+        for item in controles:
             path = local(root, item["path"])
             if not path.is_file() or digest(path) != item["sha256"]:
-                errors.append(f"Archive absente/modifiée : {item['id']}")
-        indexed_archives = {item["path"] for item in state["archives"]}
+                errors.append(f"Archive absente/modifiée : {item.get('id', item['path'])}")
+        indexed_archives = {item["path"] for item in controles}
         for path in (root / "suivi/archives").glob("*.json"):
             if str(path.relative_to(root)) not in indexed_archives:
                 errors.append(f"Archive non indexée : {path.relative_to(root)} ; reprise explicite nécessaire.")
         for item in all_objects(state):
             for reference in item.get("local_refs", []):
+                if reference.startswith(("https://", "http://")):   # C-066 (5) : une adresse web n'est pas un fichier
+                    continue
                 if not local(root, reference.split("#")[0].strip()).exists():
                     errors.append(f"{item['id']} : référence locale introuvable ({reference}).")
     return errors
@@ -420,9 +440,21 @@ def stamp_decisions(state, before, today):
             action["decided_on"] = today.isoformat()
 
 
+def stamp_closed(state, before, today):
+    """`closed_on` = jour où un objet devient terminal (C-066 : compter par mois) ; retiré s'il est rouvert."""
+    for item in (x for group in ("actions", "liaisons", "decisions") for x in state[group]):
+        if item.get("status") not in TERMINAL:
+            item.pop("closed_on", None)
+        elif "closed_on" not in item and (item["id"] not in before or before[item["id"]].get("status") not in TERMINAL):
+            item["closed_on"] = today.isoformat()
+
+
 def save(root, state, today=None):
     path = local(root, STATE)
-    before = {a["id"]: a for a in read_json(path).get("actions", [])} if path.is_file() else {}
+    ancien = read_json(path) if path.is_file() else {}
+    before = {a["id"]: a for a in ancien.get("actions", [])}
+    stamp_closed(state, {x["id"]: x for g in ("actions", "liaisons", "decisions") for x in ancien.get(g, [])},
+                 today or paris_today())
     stamp_decisions(state, before, today or paris_today())
     errors = check(state, root, views=False)
     errors = [error for error in errors if not error.startswith("Note non indexée :")]
@@ -461,7 +493,10 @@ def status_report(state, today):
 def run(args):
     root = args.root.resolve()
     today = date.fromisoformat(args.date) if args.date else datetime.now(ZoneInfo("Europe/Paris")).date()
-    if args.command in {"render", "update", "add", "archive"}:
+    if args.command == "archive":   # C-066 (17/12) : l'archivage se fait par la clôture du mois, en lot, une fois
+        raise Invalid(f"L'archivage se fait par la clôture du mois : `{instance.cli()} cloture AAAA-MM --essai`, puis "
+                      "sans --essai (au schéma 1 : `migrer --essai` d'abord). Rien n'est archivé.")
+    if args.command in {"render", "update", "add"}:
         with writer(root):
             state = read_json(local(root, STATE))
             errors = check(state, root, views=args.command != "render")
@@ -503,27 +538,6 @@ def run(args):
                     if "id" in patch and patch["id"] != args.id:
                         raise Invalid("Un identifiant stable ne se renomme pas.")
                     item.update(patch)
-                else:
-                    if group == "projects" or item.get("status") not in TERMINAL:
-                        raise Invalid("Archivage refusé : élément actif ou projet.")
-                    kind = {"actions": "action", "liaisons": "liaison", "decisions": "decision"}[group]
-                    relative = f"suivi/archives/{item['id']}.json"
-                    path = local(root, relative)
-                    text = json_text(item)
-                    if path.exists() and path.read_text(encoding="utf-8") != text:
-                        raise Invalid("Archive déjà présente et différente : aucune réécriture.")
-                    record = {"id": item["id"], "kind": kind, "status": item["status"], "project_id": item["project_id"],
-                              "path": relative, "sha256": hashlib.sha256(text.encode()).hexdigest(),
-                              "evidence": item.get("evidence", []), "dependencies": item.get("dependencies", [])}
-                    if group == "liaisons":
-                        record["note"] = item["note"]
-                    candidate[group].remove(item)
-                    candidate["archives"].append(record)
-                    errors = validate(candidate, root)
-                    if errors:
-                        raise Invalid("\n".join(errors))
-                    rendered(candidate)  # Préparer avant toute écriture de l'archive.
-                    atomic_write(path, text)
             save(root, candidate, today)
             print("État et vues enregistrés. Aucun effet externe.")
             for error in check(candidate, root):
@@ -543,7 +557,10 @@ def run(args):
         if item is None:
             item = archive_index(state).get(args.id)
             if item and args.history:
-                item = read_json(local(root, item["path"]))
+                if state["schema_version"] == 2:
+                    item = archive_mois(root, state, item)
+                else:
+                    item = read_json(local(root, item["path"]))
         if item is None:
             raise Invalid(f"Identifiant inconnu : {args.id}")
         print(json_text(item), end="")

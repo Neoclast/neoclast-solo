@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import date, datetime
 from pathlib import Path
 
@@ -49,7 +50,6 @@ class Table(unittest.TestCase):
         sp = boussole.sous_priorites(boussole.table())
         for cle in (("financement", "perso"), ("financement", "amortissement"), ("connaissances", "ecrire")):
             self.assertFalse(boussole.outillee(sp[cle]), cle)
-            self.assertFalse(sp[cle].get("cles"), cle)
         self.assertTrue(boussole.outillee(sp[("revenus", "clients")]))
         self.assertTrue(boussole.outillee(sp[("formation", "ecole")]))          # lot 2, T5 (28/11) : solo ecole
 
@@ -65,13 +65,15 @@ class Table(unittest.TestCase):
     def test_temoins_une_table_fausse_est_refusee(self):
         self.assertIn("commande 'nexiste-pas' absent", " ".join(self.casser(("revenus", "clients", "sert", "commandes"), ["nexiste-pas"])))
         self.assertIn("agent 'personne' absent", " ".join(self.casser(("revenus", "clients", "sert", "agents"), ["personne"])))
-        self.assertIn("public 'martien' sans persona", " ".join(self.casser(("revenus", "clients", "publics"), ["martien"])))
         self.assertIn("module 'inconnu' inconnu", " ".join(self.casser(("revenus", "clients", "modules"), ["inconnu"])))
-        self.assertIn("clé de priorité 'rien' inconnue", " ".join(self.casser(("revenus", "clients", "cles"), ["rien"])))
+        # C-068 A7 (17/12) : « cles » et « publics » retirées de la table — une colonne revenue est refusée
+        self.assertEqual(boussole.coherence(boussole.table()), [])
+        self.assertIn("colonne 'cles' retirée", " ".join(self.casser(("revenus", "clients", "cles"), ["sortant"])))
+        self.assertIn("colonne 'publics' retirée", " ".join(self.casser(("revenus", "clients", "publics"), ["recruteur-rh"])))
         # une commande qui existe mais que les modules demandés n'installent pas : l'utilisateur ne l'aurait pas
         self.assertIn("n'est installé par aucun des modules demandés", " ".join(self.casser(("revenus", "clients", "sert", "commandes"), ["video"])))
-        # une sous-priorité sans rien pour la servir ne fait monter aucune clé (le défaut des 4 clés vides, 28/11)
-        self.assertIn(boussole.PAS_OUTILLEE, " ".join(self.casser(("financement", "perso", "cles"), ["projets"])))
+        # une sous-priorité sans rien pour la servir ne demande aucun module (le défaut des 4 clés vides, 28/11)
+        self.assertIn(boussole.PAS_OUTILLEE, " ".join(self.casser(("financement", "perso", "modules"), ["objectif"])))
 
 
 class Cap(unittest.TestCase):
@@ -157,6 +159,114 @@ class Commande(unittest.TestCase):
     def cap(self):
         return (self.d / "00-boussole/cap.md").read_text(encoding="utf-8")
 
+    def test_un_seul_premier_projet_partout(self):
+        # C-068 A6 (17/12) : le brief d'accueil lisait les réponses d'installation, la page des canevas la liste brute ;
+        # le matin, l'ordre calculé. Un seul calcul désormais : un passage devant en vigueur compte pour les trois.
+        import brief_accueil
+        import canevas
+        self.deux_projets()
+        self.dire({"passages": [{"projet": "livre", "portee": "jusqu_au", "date": "2099-06-30",
+                                 "pourquoi": "le livre d'abord, longtemps"}]})
+        self.assertLess(self.cap().index("id: atelier"), self.cap().index("id: livre"))   # la liste brute n'a pas bougé
+        self.assertEqual([p["id"] for p in boussole.premiers(self.d)], ["livre", "atelier"])
+        rep = {"cap": {"projets": [{"id": "atelier", "nom": "Mon atelier"}, {"id": "livre", "nom": "Mon livre"}]}}
+        self.assertIn("« Mon livre »", brief_accueil.avant_le_matin(self.d, rep))
+        self.assertIn("« Mon livre », ta priorité n° 1", brief_accueil.gestes(rep, None, self.d)[0])
+        self.assertIn("« Mon atelier »", brief_accueil.gestes(rep, None)[0])          # témoin : sans racine, ses réponses
+        for ident, projet in (("a-atelier", "atelier"), ("b-livre", "livre")):
+            (self.d / "canevas").mkdir(exist_ok=True)
+            (self.d / f"canevas/{ident}.yml").write_text(yaml.safe_dump(
+                {"projet": projet, "nom": ident, "cases": {"apporte": ["x"]}}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
+            self.assertEqual([c["id"] for c in canevas.poses(self.d)], ["b-livre", "a-atelier"])
+        self.assertEqual(boussole.premiers(self.d / "nulle-part"), [])
+        self.assertIn("🔀 Le rang d'un projet départage seulement", self.boussole())     # A1 : dit au classement
+        self.assertNotIn("🔀", boussole.ecran_carte({"quand": "2026-12-17T09:00", "projets": [], "matin": [],
+                                                    "complet": {"n": 0, "m": 0}}))   # témoin : sans projet, rien
+
+    def test_l_interview_prepare_la_boussole_ecrit(self):
+        # C-068 A5 (17/12) : l'interview remplaçait du texte dans cap.md et priorites.md, sans contrôle ni historique
+        self.deux_projets()
+        with mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
+            import interview
+        cfg = self.d / interview.CONFIG
+        if not cfg.is_file():
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            cfg.write_text("phase6: []\n", encoding="utf-8")
+        q = lambda cible: {"questions": [{"cle": "q1", "question": "Ton ordre ?", "reponse": "le livre d'abord",   # noqa: E731
+                                          "propositions": [{"cible": cible, "issue": "appliquer", "apres": "x"}]}]}
+        for cible in ("00-boussole/cap.md", "00-boussole/priorites.md"):
+            with self.subTest(cible), self.assertRaisesRegex(interview.Refus, "s'écrit par /boussole"):
+                with mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
+                    interview.preparer(self.d, q(cible), date(2026, 12, 17))
+        (self.d / "00-boussole/notes.md").write_text("avant\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
+            try:
+                interview.preparer(self.d, q("00-boussole/notes.md"), date(2026, 12, 17))
+            except interview.Refus as e:
+                self.assertNotIn("s'écrit par /boussole", str(e))               # témoin : un autre fichier n'est pas visé
+
+    def test_l_historique_sort_du_cap_ligne_pour_ligne(self):
+        # C-066 C (17/12) : l'historique faisait la moitié de cap.md. Un cap d'avant le garde jusqu'à la première
+        # écriture, qui le range dans les fichiers de ses mois — rien ne se perd.
+        self.deux_projets()
+        self.assertFalse((self.d / "00-boussole/cap.md").read_text(encoding="utf-8").count("historique:"))
+        p = self.d / "00-boussole/cap.md"
+        fm = yaml.safe_load(p.read_text(encoding="utf-8").split("---\n")[1])
+        ancien = [{"date": "2026-10-03", "par": "boussole", "quoi": "vieux 1"}, {"date": "2026-11-20", "par": "hebdo", "quoi": "vieux 2"}]
+        p.write_text(boussole.rendre_cap({**fm, "historique": ancien}), encoding="utf-8")     # un cap d'avant
+        for f in (self.d / "00-boussole/historique").glob("*.yml"):
+            f.unlink()
+        self.assertEqual(boussole.lire_cap(self.d)["historique"], ancien)
+        self.dire({"passages": [{"projet": "livre", "portee": "durable", "pourquoi": "le livre"}]}, quand="2026-12-04T10:00")
+        self.assertNotIn("historique", yaml.safe_load(p.read_text(encoding="utf-8").split("---\n")[1]))
+        self.assertEqual(sorted(f.name for f in (self.d / "00-boussole/historique").glob("*.yml")),
+                         ["2026-10.yml", "2026-11.yml", "2026-12.yml"])
+        tout = boussole.hist.lire(self.d)
+        self.assertEqual([h["quoi"] for h in tout][:2], ["vieux 1", "vieux 2"])
+        self.dire({"passages": [{"projet": "atelier", "portee": "durable", "pourquoi": "l'atelier"}]}, quand="2026-12-05T10:00")
+        self.assertEqual(len(boussole.hist.lire(self.d)), len(tout) + 1)                    # rangé une fois, jamais doublé
+        # une panne entre les fichiers du mois et le cap : rejouée, l'ancien n'est pas doublé
+        p.write_text(boussole.rendre_cap({**boussole.lire_cap(self.d), "historique": ancien}), encoding="utf-8")
+        self.dire({"passages": [{"projet": "livre", "portee": "durable", "pourquoi": "encore"}]}, quand="2026-12-06T10:00")
+        self.assertEqual([h["quoi"] for h in boussole.hist.lire(self.d)].count("vieux 1"), 1)
+        # une instance neuve : son historique d'installation naît dans le fichier du mois, pas dans le cap
+        import init
+        d = self.d.parent / "neuve"
+        init.appliquer(init.plan({"assistant": "Ada", "protagoniste": {"prenom": "Lou"}, "cli": "ada", "raison": "x",
+                                  "modules": [], "priorites": ["projets"],
+                                  "cap": {"projets": [{"id": "atelier", "nom": "Mon atelier", "contexte": "professionnel"}]}},
+                                 d, date(2026, 11, 30)), d)
+        self.assertNotIn("historique:", (d / "00-boussole/cap.md").read_text(encoding="utf-8"))
+        self.assertEqual([h["quoi"] for h in boussole.hist.lire(d)], ["nouveau projet : Mon atelier"])
+
+    def test_clore_un_projet_range_sa_maison(self):
+        # v0.1.7 lot 4 (C-050 point 4, C-052 R8) : clore un projet le retire ET range sa maison, d'un geste
+        self.deux_projets()
+        (self.d / "ateliers/poterie").mkdir(parents=True)
+        (self.d / "ateliers/poterie/devis.md").write_text("# devis\n", encoding="utf-8")
+        (self.d / "notes.md").write_text("Le devis : ateliers/poterie/devis.md\n", encoding="utf-8")
+        (self.d / "famille/maison-x").mkdir(parents=True)
+        self.assertIn("dossier introuvable", self.dire({"projets": [{"id": "atelier", "maison": "nulle-part"}]}, code=1))
+        self.assertIn("chemin relatif", self.dire({"projets": [{"id": "atelier", "maison": "../ailleurs"}]}, code=1))
+        self.assertIn("chemin relatif", self.dire({"projets": [{"id": "atelier", "maison": "suivi"}]}, code=1))
+        self.dire({"projets": [{"id": "atelier", "maison": "ateliers/poterie"}, {"id": "livre", "maison": "famille"}]})
+        self.assertIn("la zone privée famille/ elle-même", self.dire({"clore_projets": ["livre"]}, code=1))
+        apercu = self.dire({"clore_projets": ["atelier"]}, issue="refuser")
+        self.assertIn("projet clos : Mon atelier", apercu)
+        self.assertIn("sa maison ateliers/poterie/ → ateliers/_archive/poterie-2026-11-30/", apercu)
+        self.assertIn("1 fichier(s) citent encore ateliers/poterie/ : notes.md", apercu)
+        self.assertTrue((self.d / "ateliers/poterie/devis.md").is_file())                    # l'aperçu ne bouge rien
+        self.dire({"clore_projets": ["atelier"]})
+        self.assertFalse((self.d / "ateliers/poterie").exists())
+        self.assertEqual((self.d / "ateliers/_archive/poterie-2026-11-30/devis.md").read_text(encoding="utf-8"), "# devis\n")
+        self.assertNotIn("atelier", [p["id"] for p in boussole.lire_cap(self.d)["projets"]])
+        self.assertEqual((self.d / "notes.md").read_text(encoding="utf-8"), "Le devis : ateliers/poterie/devis.md\n")
+        # une maison privée plus bas reste dans sa zone ; un projet sans maison se clôt sans rien déplacer
+        self.dire({"projets": [{"id": "livre", "maison": "famille/maison-x"}]})
+        self.dire({"clore_projets": ["livre"]})
+        self.assertTrue((self.d / "famille/_archive/maison-x-2026-11-30").is_dir())
+
     def test_sans_cap_l_ordre_actuel_inchange(self):
         avant = (self.d / "00-boussole/priorites.md").read_bytes()
         ecran = self.boussole()
@@ -199,8 +309,9 @@ class Commande(unittest.TestCase):
         changement = {"passages": [{"projet": "livre", "portee": "durable", "pourquoi": "désormais, d'abord mon livre"}]}
 
         def projets_et_historique():
-            fm = yaml.safe_load(self.cap().split("---\n")[1])
-            return [p["id"] for p in fm["projets"]], fm["cap"], [h["quoi"] for h in fm["historique"]][-1], fm["historique"][-1]["par"]
+            fm, h = yaml.safe_load(self.cap().split("---\n")[1]), boussole.hist.lire(self.d)   # C-066 C : hors du cap
+            self.assertNotIn("historique", fm)
+            return [p["id"] for p in fm["projets"]], fm["cap"], h[-1]["quoi"], h[-1]["par"]
 
         self.deux_projets()
         self.dire(changement)
@@ -247,6 +358,17 @@ class Commande(unittest.TestCase):
         ecran = self.boussole()
         self.assertIn("1. Mon atelier — son rang habituel\n   ➜ prochain geste : écrire la proposition pour l'école", ecran)
         self.assertIn("2. Mon livre — son rang habituel\n   ➜ prochain geste : à dire — par quoi commencer ?", ecran)
+        self.assertNotIn("🧩 Hors de la boussole", ecran)                              # témoin : tout est classé
+        # C-068 A2 (17/12) : des actions ouvertes sous un projet que la boussole ne connaît pas — proposé, jamais refusé
+        e["actions"] += [{**base, "id": "ACT-VIEUX-1", "title": "Vieux", "next_step": "x", "priority": 50,
+                          "project_id": "ancien-nom"},
+                         {**base, "id": "ACT-VIEUX-2", "title": "Fini", "next_step": "x", "priority": 50,
+                          "project_id": "ancien-nom", "status": "terminee"}]
+        etat.write_text(json.dumps(e, ensure_ascii=False), encoding="utf-8")
+        self.assertIn("🧩 Hors de la boussole : ancien-nom (1 action(s) ouverte(s))", self.boussole())
+        e["actions"].append({**base, "id": "ACT-SANS", "title": "Sans", "next_step": "x", "priority": 50, "project_id": None})
+        etat.write_text(json.dumps(e, ensure_ascii=False), encoding="utf-8")
+        self.assertIn("ancien-nom (1 action(s) ouverte(s)) · sans projet (1 action(s) ouverte(s))", self.boussole())
 
     def test_l_ordre_du_matin_se_corrige_par_la_meme_ecriture(self):
         import init
@@ -271,7 +393,33 @@ class Commande(unittest.TestCase):
         self.assertIn('1. **Mes "prospects" du jour**\n2. **Clients bloqués à l\'activation**\n3. **Avancée des projets**',
                       p.read_text(encoding="utf-8"))
         self.assertIn("Ses mots : *« des clients »*.", p.read_text(encoding="utf-8"))        # le reste du fichier ne bouge pas
-        self.assertIn("ordre du matin : sortant › cash › projets", self.cap())               # même historique que les projets
+        self.assertNotIn("🔢", p.read_text(encoding="utf-8"))                               # la liste se réécrit : rien à dire
+        self.assertNotIn("⚠️ Famille", self.boussole("--detail"))                          # témoin : tout est connu et sourcé
+        fm_txt = p.read_text(encoding="utf-8")                                              # C-068 A8 : sans source, nom inconnu
+        p.write_text(fm_txt.replace("cle: cash, titre: \"Clients bloqués à l'activation\", sources: [file_💰]",
+                                    "cle: ma-cash, titre: \"Mes clients\", sources: []"), encoding="utf-8")
+        ecran = self.boussole("--detail")
+        self.assertIn("⚠️ Famille(s) du matin sans source (elles n'amènent rien au matin, elles se lisent) : Mes clients", ecran)
+        self.assertIn("⚠️ Famille(s) au nom inconnu du moteur (ses sources ne s'y ajoutent pas) : Mes clients", ecran)
+        self.assertNotIn("⚠️ Famille", self.boussole())                                    # le détail seulement
+        p.write_text(fm_txt, encoding="utf-8")
+        # C-068 A3 : une liste commentée (« N. **Titre** — détail ») ne se réécrivait pas, en silence ; elle cite la liste
+        p.write_text(re.sub(r"(?m)^(\d+\. \*\*.*\*\*)$", r"\1 — mon commentaire", p.read_text(encoding="utf-8")),
+                     encoding="utf-8")
+        self.dire({"cles": ["projets", "sortant", "cash"]}, quand="2026-12-05T10:00")
+        texte = p.read_text(encoding="utf-8")
+        self.assertIn("# L'ordre de passage du matin\n\n" + boussole.FAIT_FOI, texte)
+        self.assertIn("— mon commentaire", texte)                                            # ses mots ne bougent pas
+        self.dire({"cles": ["sortant", "projets", "cash"]}, quand="2026-12-05T11:00")
+        self.assertEqual(p.read_text(encoding="utf-8").count("🔢"), 1)                       # dit une fois
+        # une liste commentée en partie : rien n'est réécrit (l'ancienne expression remplaçait la première suite)
+        t = re.sub(r"(?m)^(\d+\. \*\*.*\*\*) — mon commentaire$", r"\1", p.read_text(encoding="utf-8"), count=1)
+        p.write_text(t.replace("\n" + boussole.FAIT_FOI + "\n", ""), encoding="utf-8")
+        corps = t.split("---\n", 2)[2].replace("\n" + boussole.FAIT_FOI + "\n", "")
+        self.dire({"cles": ["sortant", "cash", "projets"]}, quand="2026-12-05T12:00")   # l'ordre attendu plus bas
+        self.assertEqual(p.read_text(encoding="utf-8").split("---\n", 2)[2].replace("\n" + boussole.FAIT_FOI + "\n", ""), corps)
+        self.assertIn(boussole.FAIT_FOI, p.read_text(encoding="utf-8"))
+        self.assertIn("ordre du matin : sortant › cash › projets", [h["quoi"] for h in boussole.hist.lire(self.d)])   # même historique
         (d / "vide.json").write_text("{}", encoding="utf-8")
         r = self.jouer("socle/brief.py", "--date", "2026-12-04", "--fixtures", "vide.json")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-600:])                         # /routine-matin relit le fichier réécrit

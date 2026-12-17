@@ -47,6 +47,71 @@ class Registre(unittest.TestCase):
         self.assertEqual(perso.lire(self.d)[0]["quoi"], "a2")
         self.assertEqual(perso.lire(self.d)[0]["depuis"], "2026-11-25")
 
+    def brouillon(self, rel="brouillons/mes-notes", skill=True):
+        d = self.d / rel
+        if skill:
+            d.mkdir(parents=True)
+            (d / "SKILL.md").write_text("---\nname: mes-notes\ndescription: d\n---\nx\n", encoding="utf-8")
+            (d / "greffe.yml").write_text("canevas: atelier\n", encoding="utf-8")
+        else:
+            d.parent.mkdir(parents=True, exist_ok=True)
+            d.write_text("---\ndescription: d\n---\nx\n", encoding="utf-8")
+        return rel
+
+    def test_poser_depuis_un_brouillon_puis_commiter(self):
+        # C-063 E (v0.1.7, décision du fondateur) : une seule ligne `!` copie, inscrit et commite
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(self.d)], check=True)
+        subprocess.run(["git", "-C", str(self.d), "commit", "-q", "--allow-empty", "-m", "0",
+                        "-c", "user.name=t", "-c", "user.email=t@t"], capture_output=True)
+        for k, v in (("user.name", "t"), ("user.email", "t@t")):
+            subprocess.run(["git", "-C", str(self.d), "config", k, v], check=True)
+        (self.d / "autre.md").write_text("pas à moi\n", encoding="utf-8")                # témoin : déjà indexé, il
+        subprocess.run(["git", "-C", str(self.d), "add", "autre.md"], check=True)       # n'entre pas au commit
+        src = self.brouillon()
+        cible = perso.poser_depuis(self.d, ".claude/skills/mes-notes", src)
+        self.assertEqual(sorted(x.name for x in cible.iterdir()), ["SKILL.md", "greffe.yml"])
+        self.assertTrue((self.d / src / "SKILL.md").is_file())                          # le brouillon reste
+        e = perso.inscrire(self.d, ".claude/skills/mes-notes", "q", "p", JOUR)
+        import suivi
+        self.assertEqual(suivi.commiter(self.d, e), "✅ commité (chemins nommés)")
+        suivis = subprocess.run(["git", "-C", str(self.d), "show", "--name-only", "--format=", "HEAD"],
+                                capture_output=True, text=True).stdout.split()
+        self.assertEqual(sorted(suivis), [".claude/skills/mes-notes/SKILL.md", ".claude/skills/mes-notes/greffe.yml",
+                                          "config/perso.yml"])
+        self.assertIn("déjà commité", suivi.commiter(self.d, e))
+
+    def test_poser_depuis_refuse_sans_rien_ecrire(self):
+        src = self.brouillon()
+        self.brouillon("famille/brouillon-x")
+        lien = self.d / "brouillons/lien"
+        lien.symlink_to(self.d / src)
+        cmd = self.brouillon("brouillons/ma-routine.md", skill=False)
+        (self.d / ".claude/skills/deja").mkdir(parents=True)
+        cas = {"hors de .claude": ("famille/brouillon-x", ".claude/skills/a"), "brouillon absent": ("brouillons/lien", ".claude/skills/b"),
+               "un skill se pose depuis un dossier": (cmd, ".claude/skills/c"), "existe déjà": (src, ".claude/skills/deja"),
+               "hors de .claude/, ": ("../ailleurs", ".claude/skills/e"),
+               "une commande ou un agent depuis un fichier": (src, ".claude/commands/f.md")}
+        for attendu, (depuis, chemin) in cas.items():
+            with self.subTest(attendu), self.assertRaisesRegex(perso.Refus, attendu):
+                perso.poser_depuis(self.d, chemin, depuis)
+        self.assertEqual(sorted(x.name for x in (self.d / ".claude/skills").iterdir()), ["deja"])
+        self.assertTrue(perso.poser_depuis(self.d, ".claude/commands/ma-routine.md", cmd).is_file())   # témoin : une commande
+
+    def test_une_inscription_refusee_retire_la_copie(self):
+        from unittest import mock
+        import contextlib
+        import io
+        import instance
+        src = self.brouillon()
+        pris = next(p.name for p in (perso.MOTEUR / ".claude/skills").iterdir() if (p / "SKILL.md").is_file())
+        with mock.patch.object(instance, "racine", return_value=self.d), contextlib.redirect_stderr(io.StringIO()) as err:
+            code = perso.main(["inscrire", f".claude/skills/{pris}", "--depuis", src, "--quoi", "q", "--pourquoi", "p"])
+        self.assertEqual(code, 1)
+        self.assertIn("déjà pris par le moteur", err.getvalue())
+        self.assertFalse((self.d / f".claude/skills/{pris}").exists())
+        self.assertTrue((self.d / src / "SKILL.md").is_file())
+
     def test_commande_et_agent(self):
         for c in (".claude/commands/ma-routine.md", ".claude/agents/mon-relecteur.md"):
             (self.d / c).parent.mkdir(parents=True, exist_ok=True)
@@ -551,6 +616,18 @@ class MiroirCodex(unittest.TestCase):
         self.assertFalse((self.d / ".agents/skills/ma-routine").exists())
         self.assertFalse((self.d / ".codex/agents/mon-relecteur.toml").exists())
         self.assertTrue((self.d / ".claude/skills/mes-recettes/SKILL.md").is_file())   # la source reste
+
+    def test_le_lien_cree_est_dit(self):
+        # C-068 B8 (17/12) : le lien Codex se créait en silence, l'utilisateur le découvrait au commit.
+        self.ecrire(".claude/skills/mes-notes/SKILL.md", "---\nname: mes-notes\ndescription: d\n---\nx\n")
+        poses: list = []
+        perso.miroir_poser(self.d, perso.inscrire(self.d, ".claude/skills/mes-notes", "q", "p", JOUR), poses=poses)
+        self.assertEqual(poses, [".agents/skills/mes-notes"])
+        poses.clear()
+        perso.miroir_poser(self.d, perso.lire(self.d)[-1], poses=poses)
+        self.assertEqual(poses, [])                                          # témoin : déjà là, rien de dit
+        self.assertIn('print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")',
+                      (ROOT / "socle/perso.py").read_text(encoding="utf-8"))
 
     def test_temoin_fichier_de_l_utilisateur_jamais_ecrase(self):
         self.ecrire(".claude/commands/ma-routine.md", "---\ndescription: d\n---\nx\n")

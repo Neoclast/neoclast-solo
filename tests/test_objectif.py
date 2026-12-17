@@ -528,6 +528,56 @@ class Objectif(unittest.TestCase):
         self.prouve("J-copie")
         self.assertEqual(len(self.actions()["J-copie"]["evidence"]), 2)
 
+    def archiver_v1(self, jid, slug="bibli"):
+        """Un jalon prouvé rangé aux archives au schéma 1, comme chez une instance d'avant la clôture du mois."""
+        import hashlib
+        import tracking
+        e = o._etat(self.d)
+        a = next(x for x in e["actions"] if x["id"] == f"OBJ-{slug}-{jid}")
+        e["actions"].remove(a)
+        texte = tracking.json_text(a)
+        f = self.d / f"suivi/archives/{a['id']}.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(texte, encoding="utf-8")
+        e["archives"].append({"id": a["id"], "kind": "action", "status": a["status"], "project_id": a["project_id"],
+                              "path": f"suivi/archives/{a['id']}.json", "sha256": hashlib.sha256(texte.encode()).hexdigest(),
+                              "evidence": a.get("evidence", []), "dependencies": a.get("dependencies", [])})
+        tracking.save(self.d, e, J)
+
+    def test_un_jalon_archive_reste_archive_a_travers_une_trajectoire(self):
+        # Retour d'une instance (C-070 A, 17/12) : la v2 recréait le jalon archivé, « Identifiant dupliqué », et la
+        # validation restait interrompue. Un jalon prouvé et archivé reste aux archives ; ceux qui en dépendent le voient.
+        self.valide()
+        self.prouve("J-copie")
+        self.archiver_v1("J-copie")
+        self.ecrire(plan(critere={**TERRAIN, "ou_on_observe": "chez un club partenaire"}))
+        o.trajectoire(self.d, "bibli", J, "l'endroit de l'observation seulement")
+        o.trancher(self.d, "bibli", J, "accepter")
+        self.assertEqual(o.point(self.d, "bibli")["version"], 2)
+        self.assertNotIn("J-copie", self.actions())                              # pas recréé
+        self.assertIn("OBJ-bibli-J-copie", {r["id"] for r in o._etat(self.d)["archives"]})
+        self.assertEqual(self.statuts()["J-bilan"], "prete")                    # sa dépendance archivée compte
+
+    def test_la_validation_interrompue_par_ce_defaut_se_reprend(self):
+        # L'état de l'instance en attendant le correctif : v2 acceptée au journal, suivi resté en v1.
+        from unittest import mock
+        import tracking
+        self.valide()
+        self.prouve("J-copie")
+        self.archiver_v1("J-copie")
+        self.ecrire(plan(critere={**TERRAIN, "ou_on_observe": "chez un club partenaire"}))
+        o.trajectoire(self.d, "bibli", J, "l'endroit de l'observation seulement")
+        vrai = o._appliquer
+
+        def ancien(etat, *a, **k):                                              # le moteur d'avant : archives ignorées
+            with mock.patch.object(tracking, "archive_index", return_value={}):
+                return vrai(etat, *a, **k)
+        with mock.patch.object(o, "_appliquer", ancien), self.assertRaisesRegex(tracking.Invalid, "dupliqué"):
+            o.trancher(self.d, "bibli", J, "accepter")
+        o.valider(self.d, "bibli", J, reprendre=True)
+        self.assertEqual(o.point(self.d, "bibli")["version"], 2)
+        self.assertNotIn("J-copie", self.actions())
+
     def test_trajectoire_qui_retire_un_jalon(self):
         self.valide()
         p = plan()
@@ -1335,6 +1385,24 @@ class Okr(unittest.TestCase):
         a = controler(self.okr(), "bibli", {"atelier"})
         b = controler(self.okr(ancre={**ANCRE, "case": "fais"}), "bibli", {"atelier"})
         self.assertTrue(ecart(a, b)["critere_change"])
+
+    def test_un_okr_sert_plusieurs_cases(self):
+        # v0.1.7 lot 4 (C-065 point 2) : mesuré dans une case, il en sert d'autres du même canevas — sans rouvrir le critère
+        from objectif_plan import CASES_CANEVAS, controler, ecart
+        import canevas
+        self.assertEqual([c for c, _ in CASES_CANEVAS], canevas.CLES)                        # épinglé : les mêmes cases
+        self.assertEqual(dict(CASES_CANEVAS), {c[0]: c[1] for c in canevas.CASES})
+        a = controler(self.okr(), "bibli", {"atelier"})
+        b = controler(self.okr(ancre={**ANCRE, "aussi": ["lien", "par_ou"]}), "bibli", {"atelier"})
+        self.assertEqual(b["ancre"]["aussi"], ["lien", "par_ou"])
+        self.assertNotIn("aussi", a["ancre"])                                               # rien dit : la forme d'avant
+        self.assertFalse(ecart(a, b)["critere_change"])                                     # il sert, il ne rouvre rien
+        for faux in (["nulle-part"], [ANCRE["case"]], ["lien", "lien"], "lien"):
+            with self.subTest(faux), self.assertRaisesRegex(Refus, "ancre.aussi"):
+                controler(self.okr(ancre={**ANCRE, "aussi": faux}), "bibli", {"atelier"})
+        import objectif_page
+        self.assertEqual(objectif_page.ou(b["ancre"]), objectif_page.CASES_FR[ANCRE["case"]] + " · sert aussi : Le lien, Par où")
+        self.assertEqual(objectif_page.ou(a["ancre"]), objectif_page.CASES_FR[ANCRE["case"]])
 
 if __name__ == "__main__":
     unittest.main()

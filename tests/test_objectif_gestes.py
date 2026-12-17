@@ -17,8 +17,8 @@ J = to.J
 
 class Gestes(unittest.TestCase):
     """L'instance de banc de test_objectif (ses outils, pas ses tests : ils ne tournent pas deux fois)."""
-    setUp, tearDown, ecrire, actions, statuts, valide = (to.Objectif.setUp, to.Objectif.tearDown, to.Objectif.ecrire,
-                                                         to.Objectif.actions, to.Objectif.statuts, to.Objectif.valide)
+    setUp, tearDown, ecrire, actions, statuts, valide, prouve = (to.Objectif.setUp, to.Objectif.tearDown, to.Objectif.ecrire,
+                                                         to.Objectif.actions, to.Objectif.statuts, to.Objectif.valide, to.Objectif.prouve)
 
     def sain(self):
         self.assertEqual([e for e in o.tracking.check(o._etat(self.d), self.d) if not e.startswith("Note non indexée")], [])
@@ -64,6 +64,78 @@ class Gestes(unittest.TestCase):
         for jid, attendu in (("J-copie", "seul un jalon abandonné"), ("J-inconnu", "n'est pas un jalon")):
             with self.assertRaisesRegex(Refus, attendu):
                 g.rouvrir(self.d, "bibli", jid, J, True)
+
+    def poser_autour(self):
+        (self.d / "canevas").mkdir(exist_ok=True)
+        (self.d / "canevas/atelier.yml").write_text("# à moi\ncases:\n  lien: [{texte: x, execute: 'okr:bibli'}, "
+                                                    "{texte: y, execute: 'okr:bibli-2'}]\n", encoding="utf-8")
+        (self.d / "notes.md").write_text(f"Voir objectifs/bibli/{o.PLAN}\n", encoding="utf-8")
+
+    def test_renommer(self):
+        # v0.1.7 lot 4 (C-051) : renommer l'identifiant d'un objectif, d'un geste, partout
+        self.valide()
+        self.prouve("J-copie")
+        self.poser_autour()
+        avant = self.statuts()
+        self.assertIn('["objectif", "renommer"]', (ROOT / "scripts/solo.py").read_text(encoding="utf-8"))
+        r = g.renommer(self.d, "bibli", "livres", J, False)
+        self.assertEqual((r["canevas"], r["ailleurs"]), (["canevas/atelier.yml"], ["notes.md"]))
+        self.assertIn("bibli", o.objectifs(self.d))                                 # sans --appliquer : rien
+        for nouveau, attendu in (("bibli", "un autre nom"), ("Livres", "un autre nom")):
+            with self.subTest(nouveau), self.assertRaisesRegex(Refus, attendu):
+                g.renommer(self.d, "bibli", nouveau, J, True)
+        g.renommer(self.d, "bibli", "livres", J, True)
+        self.assertEqual(o.objectifs(self.d), ["livres"])
+        self.assertEqual(self.statuts("livres"), avant)                             # mêmes jalons, mêmes états
+        self.assertEqual(self.actions("bibli"), {})
+        a = self.actions("livres")
+        self.assertTrue(all(x["source"] == f"objectifs/livres/{o.PLAN}" for x in a.values()))
+        self.assertTrue(all(d["action_id"].startswith("OBJ-livres-") for x in a.values() for d in x.get("dependencies", [])))
+        self.assertTrue(any(e.get("reference", "").startswith("objectifs/livres/") for x in a.values()
+                            for e in x.get("evidence", [])))
+        ref = o.reference(o.journal(o.dossier(self.d, "livres")))
+        self.assertEqual(ref["plan"]["slug"], "livres")
+        self.assertIn("okr:livres'", (self.d / "canevas/atelier.yml").read_text(encoding="utf-8"))
+        self.assertIn("okr:bibli-2'", (self.d / "canevas/atelier.yml").read_text(encoding="utf-8"))   # un autre nom : intact
+        self.assertTrue((self.d / "canevas/atelier.yml").read_text(encoding="utf-8").startswith("# à moi"))
+        self.assertEqual((self.d / "notes.md").read_text(encoding="utf-8"), f"Voir objectifs/bibli/{o.PLAN}\n")   # dit, pas réécrit
+        self.sain()
+        o.prouver(self.d, "livres", "J-bilan", J, observation="bilan fait")         # la vie continue sous le nouveau nom
+        self.assertEqual(self.statuts("livres")["J-bilan"], "terminee")
+        with self.assertRaisesRegex(Refus, "déjà pris"):
+            (self.d / "objectifs/autre").mkdir()
+            (self.d / "objectifs/autre" / o.PLAN).write_text("x: 1\n", encoding="utf-8")
+            g.renommer(self.d, "livres", "autre", J, True)
+
+    def test_renommer_refuse_une_archive_et_une_validation_commencee(self):
+        self.valide()
+        from unittest import mock
+        with mock.patch.object(o.tracking, "archive_index", return_value={"OBJ-bibli-J-vieux": {}}), \
+                self.assertRaisesRegex(Refus, "preuve figée"):
+            g.renommer(self.d, "bibli", "livres", J, False)
+        with mock.patch.object(o.tracking, "archive_index", return_value={"OBJ-bibliotheque-J-x": {}}):
+            g.renommer(self.d, "bibli", "livres", J, False)                         # témoin : l'archive d'un autre
+        d = o.dossier(self.d, "bibli")
+        debut = next(x for x in o.journal(d) if x["quoi"] == "validation_commencee")
+        o._journaliser(d, {**{k: v for k, v in debut.items() if k != "date"}, "version": 9}, J)
+        with self.assertRaisesRegex(Refus, "validation est commencée"):
+            g.renommer(self.d, "bibli", "livres", J, False)
+
+    def test_renommer_qui_echoue_ne_laisse_rien_a_moitie(self):
+        self.valide()
+        self.poser_autour()
+        d = self.d / "objectifs/bibli"
+        textes = {f: f.read_text(encoding="utf-8") for f in (d / o.PLAN, d / o.JOURNAL, self.d / "canevas/atelier.yml")}
+        ids = sorted(self.actions())
+        from unittest import mock
+        with mock.patch.object(o.tracking, "save", side_effect=OSError("panne")), self.assertRaises(OSError):
+            g.renommer(self.d, "bibli", "livres", J, True)
+        self.assertEqual(o.objectifs(self.d), ["bibli"])
+        self.assertFalse((self.d / "objectifs/livres").exists())
+        self.assertFalse((d / "RENOMME.md").exists())
+        self.assertEqual({f: f.read_text(encoding="utf-8") for f in textes}, textes)
+        self.assertEqual(sorted(self.actions()), ids)
+        self.sain()
 
 
 if __name__ == "__main__":

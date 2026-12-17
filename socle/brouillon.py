@@ -215,6 +215,23 @@ def lien_gmail(compte: str, message: str | None = None, fil: str | None = None) 
     return f"https://mail.google.com/mail/?authuser={compte}#" + (f"drafts?compose={i}" if message else f"all/{i}")
 
 
+def adresse(racine: Path, compte: str) -> str:
+    """C-068 B5 (17/12) : une clé de `config/comptes.yml` (« pro ») vaut son adresse ; une adresse passe telle quelle."""
+    if "@" in str(compte or ""):
+        return compte
+    p = racine / "config/comptes.yml"
+    try:
+        comptes = ((yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("comptes") or {}) if p.is_file() else {}
+    except yaml.YAMLError:
+        comptes = {}
+    c = comptes.get(compte) if isinstance(comptes, dict) else None
+    a = c.get("adresse") if isinstance(c, dict) else c
+    if not isinstance(a, str) or "@" not in a:
+        raise Refus(f"--compte « {compte} » : ni une adresse, ni une clé de config/comptes.yml "
+                    f"({', '.join(map(str, comptes)) if isinstance(comptes, dict) and comptes else 'aucune boîte'})")
+    return a
+
+
 def noter_lien(racine: Path, fiche: str, lien: str) -> Path:
     """Le lien écrit dans l'échange (`brouillon_lien:`), pour que /envoye et les rapports le redonnent."""
     rel = Path(fiche)
@@ -239,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--projet", help="le projet servi (boussole, venture) ou « moi »")
     p.add_argument("--public", help="le persona de /promoter")
     p.add_argument("--action-id", dest="action_id", help="l'action du suivi que ce message sert")
-    p.add_argument("--compte", help="lien : l'adresse de la boîte du brouillon")
+    p.add_argument("--compte", help="lien : l'adresse de la boîte du brouillon, ou sa clé de config/comptes.yml")
     p.add_argument("--message", help="lien : l'id du message du brouillon")
     p.add_argument("--fil", help="lien : l'id du fil où il a été déposé")
     p.add_argument("--fiche", help="lien : l'échange où le noter (brouillon_lien)")
@@ -268,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
                                                      else f" · action {fm['action']} déjà close ou introuvable, rien n'a changé"
                                                      if fm.get("action") else ""))
         elif a.action == "lien":
-            lien = lien_gmail(a.compte, a.message, a.fil)
+            lien = lien_gmail(adresse(racine, a.compte), a.message, a.fil)
             if a.fiche:
                 noter_lien(racine, a.fiche, lien)
             print(lien + (f"\n✅ noté dans {a.fiche} (brouillon_lien)" if a.fiche else ""))

@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -128,6 +129,19 @@ class ParLeTexte(Base):
             with self.subTest(c):
                 self.assertTrue(self.refus(c), c)
 
+    def test_un_nom_plus_long_n_est_pas_le_dossier(self):
+        # Retour d'une instance (C-069 § 5 A, check Rex du 17/12) : seul un composant exact mène au dossier privé ;
+        # « admin-compta.yml » ou « compta.md » ne sont pas « compta/ ». Le modèle de refus par le texte ne change pas.
+        (self.d / "canevas").mkdir()
+        (self.d / "canevas/admin-compta.yml").write_text("x\n", encoding="utf-8")
+        for c in ("cat canevas/admin-compta.yml", "head notes/compta.md", "ls canevas/compta-2027"):
+            with self.subTest(c):
+                self.assertFalse(self.refus(c), c)
+        for c in ("cat compta/acme/f.md", "cat ./compta/acme/f.md", "echo compta", "cat COMPTA/acme/f.md",
+                  "python3 -c \"open('compta/acme/f.md')\"", "cat co*/acme/f.md"):
+            with self.subTest(c):
+                self.assertTrue(self.refus(c), c)                                 # témoins : le dossier reste fermé
+
     def test_s24_git_est_un_lecteur(self):
         for c in S24:
             with self.subTest(c):
@@ -180,7 +194,10 @@ class ParLeTexte(Base):
             self.assertTrue(self.refus(c), c)
 
     def test_le_nom_dans_un_heredoc_ou_une_redirection_est_refuse(self):
-        self.assertTrue(self.refus("cat - <<'EOF'\nles devoirs de famille\nEOF"))
+        # décision A (« 1 » du 17/12) : le corps d'un heredoc est un texte, sauf quand la commande lance du code
+        self.assertIsNone(self.refus("cat - <<'EOF'\nles devoirs de famille\nEOF"))
+        self.assertTrue(self.refus("cat - <<'EOF' | sh\ncat famille/x\nEOF"))
+        self.assertTrue(self.refus("python3 - <<'EOF'\nopen('famille/2026-11-30.md')\nEOF"))
         self.assertTrue(self.refus("cat notes/atelier.md 2>famille/x"))
 
     def test_e2_e3_git_add_et_message_de_commit(self):
@@ -189,11 +206,14 @@ class ParLeTexte(Base):
                    "git commit -m \"famille : devoirs rangés\"", "git commit -am 'compta : relevé'",
                    "git commit --message='experts : retour noté'", "git commit -q -m x",
                    "git commit -m \"$(cat <<'EOF'\nLes devoirs de famille rangés.\nEOF\n)\"",
-                   "git add famille/x.md && git commit -m 'famille'"):
+                   "git add famille/x.md && git commit -m 'famille'",
+                   "git commit -F notes/m", "git commit --file notes/m", "git check-ignore -v notes/m"):   # B, 17/12
             self.assertIsNone(self.refus(ok), ok)
         for non in ("git add -vp famille/2026-11-30.md", "git add --patc famille/2026-11-30.md", "git add -p",
                     "git add -i", "git add -e notes/atelier.md", "git add --pathspec-from-file=notes/l",
-                    "git add -A && cat famille/2026-11-30.md", "git commit --fil=notes/m -m x", "git commit -F notes/m",
+                    "git add -A && cat famille/2026-11-30.md", "git commit --fil=notes/m -m x", "git commit -F -",
+                    "git commit -F famille/2026-11-30.md", "git commit -aF notes/m", "git check-ignore --stdin",
+                    "git check-ignore famille/x.md",                       # un chemin privé reste jugé comme un chemin
                     "git commit -C HEAD", "git commit -c HEAD", "git commit -v -m x", "git commit -m x -- famille && cat famille/x",
                     "git commit --file=famille/x.md"):
             self.assertTrue(self.refus(non), non)
@@ -268,7 +288,7 @@ class Ouvertures(Base):
             self.assertIsNone(self.refus(ok), ok)
         for non in ("cat famille/2026-11-30.md", "cp famille/devoirs/enfants.yml notes/", "cat famille/devoirs/enfants.yml > notes/h.md",
                     "cat famille/devoirs/enfants.yml | tee notes/h.md", "mv famille/devoirs/enfants.yml notes/",
-                    "python3 .claude/skills/compta/compta.py famille/devoirs/enfants.yml", "rg -n famille notes"):
+                    "python3 .claude/skills/compta/compta.py famille/devoirs/enfants.yml", "rg -n x famille"):
             self.assertTrue(self.refus(non), non)
 
     def test_un_enfant_direct_pour_un_motif_joker(self):
@@ -309,6 +329,58 @@ class Ouvertures(Base):
         r = self.fonds("ouvrir", "famille/devoirs", "--pour", "devoirs")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIsNone(self.refus("cat famille/devoirs/enfants.yml"))
+
+
+class LeMotDevientUnChemin(Base):
+    """Décision A et B du fondateur (« 1 » du 17/12), check Rex : un nom privé dans un TEXTE n'est plus un refus ; le
+    code garde la règle du mot ; chaque emplacement reste jugé comme un chemin, valeurs d'options comprises."""
+    TEXTES = ("grep -n compta notes/liste.txt", "echo \"voir experts\"", "moncli --next \"relancer les experts\"",
+              "git commit -m \"range compta\"", "git check-ignore -v notes/atelier.md", "git commit -F notes/liste.txt",
+              "find notes -name compta", "rg \"voir compta\" notes", "grep -e compta notes/atelier.md",
+              "cat > notes/x.md <<'EOF'\nles experts ont répondu\nEOF")
+    CHEMINS = ("git show HEAD:compta/acme/f.md", "cd notes && git show HEAD:compta/acme/f.md", "git show HEAD:./compta/acme/f.md",
+               "dd if=compta/acme/f.md", "grep --file=compta/acme/f.md notes/atelier.md", "jq --rawfile s compta/acme/f.md -n",
+               "sort -o notes/out compta/acme/f.md", "cat COMPTA/acme/f.md", "cat co*/acme/f.md", "cat {compta,b}/acme/f.md",
+               "cat \"compta/acme/mon fichier.md\"", "git commit -F compta/acme/f.md", "git commit --file=compta/acme/f.md",
+               "git commit -F notes/lien/f.md", "cat notes/lien/f.md", "echo experts", "moncli experts",
+               "echo compta/acme/f.md | xargs cat", "git rm compta/vue.md", "git check-ignore compta/acme/f.md",
+               "cat compta/acme/f.md", "bash -c \"cat co'mp'ta/acme/f.md\"", "grep -e x compta/acme/f.md",
+               "grep co* notes", "git check-ignore --stdin notes/m", "git commit -F notes/dur")
+    CODE = ("python3 -c \"open('compta/acme/f.md')\"", "python3 - <<'EOF'\nopen('compta/acme/f.md')\nEOF",
+            "cat <<'EOF' | python3\nopen('compta/acme/f.md')\nEOF", "node -e \"require('fs').readFileSync('compta/acme/f.md')\"",
+            "awk 'BEGIN{getline l<\"compta/acme/f.md\"}'", "find notes -exec sh -c \"cat compta/acme/f.md\" \\;",
+            "sed -n '/experts/p' notes/atelier.md")
+
+    def setUp(self):
+        super().setUp()
+        (self.d / "notes/lien").symlink_to(self.d / "compta/acme")
+        os.link(self.d / "compta/acme/f.md", self.d / "notes/dur")             # un lien dur vers le privé
+
+    def test_les_textes_passent_les_chemins_et_le_code_non(self):
+        for c in self.TEXTES:
+            with self.subTest(c):
+                self.assertIsNone(self.refus(c), c)
+        for c in self.CHEMINS + self.CODE:
+            with self.subTest(c):
+                self.assertTrue(self.refus(c), c)
+
+    def test_canari_les_chemins_tiennent_sans_la_regle_du_mot(self):
+        # Rex : la règle du mot neutralisée, seuls les témoins de CODE peuvent passer — les chemins restent fermés
+        import re as re_
+        import verrou_prive
+        with mock.patch.object(verrou_prive, "MOT_PRIVE", re_.compile(r"(?!x)x")):
+            for c in self.CHEMINS:
+                with self.subTest(c):
+                    self.assertTrue(self.refus(c), c)
+            passent = [c for c in self.CODE if not self.refus(c)]
+        self.assertEqual(passent, list(self.CODE))       # exactement le code, tenu par la seule règle du mot (limite S36)
+
+    def test_par_le_hook(self):
+        for c, code in (("echo \"voir experts\"", 0), ("git commit -F notes/liste.txt", 0), ("dd if=compta/acme/f.md", 2),
+                        ("git show HEAD:compta/acme/f.md", 2), ("python3 -c \"open('compta/acme/f.md')\"", 2)):
+            with self.subTest(c):
+                r = self.hook({"tool_name": "Bash", "tool_input": {"command": c}, "cwd": str(self.d)})
+                self.assertEqual(r.returncode, code, r.stderr)
 
 
 class LeHook(Base):
@@ -501,6 +573,11 @@ class Gabarit(unittest.TestCase):
         import verrou_prive
         self.assertEqual(set(contrat.PRIVES), set(v.PRIVES), set(verrou_prive.PRIVES))
         self.assertEqual(set(contrat.PRIVES), fonds.PRIVES)
+        import boussole_arbre
+        import canevas_lignes
+        import perso
+        for autre in (boussole_arbre.PRIVES, canevas_lignes.PRIVES, perso.PRIVES):          # v0.1.7 : la maison close reste dans sa zone
+            self.assertEqual(set(contrat.PRIVES), set(autre))
         self.assertEqual((v.JOURNAL, v.OUVERTS), (contrat.JOURNAL, contrat.OUVERTS))
 
 

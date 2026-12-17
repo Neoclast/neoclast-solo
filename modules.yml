@@ -220,7 +220,8 @@ priorites:
   capitaliser:      {module: pipeline,  titre: "Capitaliser puis ranger la boîte", sources: []}
 # La boussole (28/11/2026) : ce qui compte pour l'utilisateur, par familles. Une couche AU-DESSUS de `priorites` : rien
 # n'y est retiré. Chaque sous-priorité dit les modules qu'elle demande, ce qui la sert (commandes et agents à préférer),
-# les publics de /promoter utiles, et les clés de `priorites` qu'elle fait monter. Une sous-priorité sans `sert` n'est
+# (les colonnes « publics » et « clés du matin », lues par aucun calcul, retirées le 17/12 — C-068 A7, décision du
+# fondateur ; elles reviendront avec un besoin réel). Une sous-priorité sans `sert` n'est
 # « pas encore outillée » : elle se choisit, elle s'affiche comme telle, elle ne fabrique aucune candidate du matin.
 # Le cap de l'utilisateur vit dans son instance (`00-boussole/cap.md`, socle/boussole.py) ; ici, aucune donnée de personne.
 boussole:
@@ -228,39 +229,39 @@ boussole:
     revenus:
       titre: "Trouver des revenus"
       sous:
-        clients:  {titre: "Trouver des clients", modules: [pipeline], sert: {commandes: [opportunite, relance, rdv], agents: [atout, plume]}, publics: [client-dirigeant, organisme-formation], cles: [sortant]}
-        missions: {titre: "Trouver des missions (freelance)", modules: [jobs], sert: {commandes: [jobs, entretien], agents: [radar, souffleur]}, publics: [client-dirigeant, recruteur-rh], cles: [retours_offres, nouvelles_offres]}
-        emploi:   {titre: "Trouver un travail (CDD, CDI, stage, alternance)", modules: [jobs], sert: {commandes: [jobs, entretien], agents: [radar, souffleur, dix]}, publics: [recruteur-rh], cles: [retours_offres, nouvelles_offres]}
+        clients:  {titre: "Trouver des clients", modules: [pipeline], sert: {commandes: [opportunite, relance, rdv], agents: [atout, plume]}}
+        missions: {titre: "Trouver des missions (freelance)", modules: [jobs], sert: {commandes: [jobs, entretien], agents: [radar, souffleur]}}
+        emploi:   {titre: "Trouver un travail (CDD, CDI, stage, alternance)", modules: [jobs], sert: {commandes: [jobs, entretien], agents: [radar, souffleur, dix]}}
     financement:
       titre: "Trouver du financement"
       sous:
-        projet:        {titre: "Financer un projet", modules: [ventures], sert: {commandes: [business-plan]}, publics: [investisseur, banquier]}
-        business_plan: {titre: "Créer un business plan", modules: [ventures], sert: {commandes: [business-plan]}, publics: [banquier]}
-        banquier:      {titre: "Écrire à son banquier", modules: [messages], sert: {agents: [plume]}, publics: [banquier]}
+        projet:        {titre: "Financer un projet", modules: [ventures], sert: {commandes: [business-plan]}}
+        business_plan: {titre: "Créer un business plan", modules: [ventures], sert: {commandes: [business-plan]}}
+        banquier:      {titre: "Écrire à son banquier", modules: [messages], sert: {agents: [plume]}}
         perso:         {titre: "Financement personnel (prêt immobilier…)"}
         amortissement: {titre: "Simuler un tableau d'amortissement"}
     communiquer:
       titre: "Communiquer"
       sous:
-        contenus: {titre: "Créer du contenu adapté à la cible et au canal", modules: [marketing], sert: {commandes: [editorial], agents: [buzz]}, publics: [client-dirigeant, pro-tech]}
-        reseaux:  {titre: "Réseaux sociaux, pro ou perso", modules: [marketing], sert: {commandes: [editorial], agents: [buzz]}, publics: [pro-tech, ami, famille]}
+        contenus: {titre: "Créer du contenu adapté à la cible et au canal", modules: [marketing], sert: {commandes: [editorial], agents: [buzz]}}
+        reseaux:  {titre: "Réseaux sociaux, pro ou perso", modules: [marketing], sert: {commandes: [editorial], agents: [buzz]}}
         video:    {titre: "Vidéos courtes", modules: [video], sert: {commandes: [video], agents: [clap]}}
-        presse:   {titre: "Presse et médias", modules: [media], sert: {commandes: [presse], agents: [vibe, aim]}, publics: [journaliste]}
+        presse:   {titre: "Presse et médias", modules: [media], sert: {commandes: [presse], agents: [vibe, aim]}}
     reseau:
       titre: "Travailler et entretenir mon réseau"
       sous:
-        pro:   {titre: "Réseau professionnel (événements, prendre et donner des nouvelles)", modules: [pipeline], sert: {commandes: [rdv], agents: [plume, passeur]}, publics: [pro-tech, client-dirigeant]}
-        perso: {titre: "Réseau personnel (soirées, vacances, nouvelles)", modules: [messages], sert: {agents: [plume]}, publics: [ami, famille, enfant]}
+        pro:   {titre: "Réseau professionnel (événements, prendre et donner des nouvelles)", modules: [pipeline], sert: {commandes: [rdv], agents: [plume, passeur]}}
+        perso: {titre: "Réseau personnel (soirées, vacances, nouvelles)", modules: [messages], sert: {agents: [plume]}}
     projets:
       titre: "Planifier des actions pour mes projets"
       sous:
-        avancer:     {titre: "Faire avancer un projet jusqu'au bout", modules: [objectif], sert: {commandes: [objectif]}, cles: [projets]}
+        avancer:     {titre: "Faire avancer un projet jusqu'au bout", modules: [objectif], sert: {commandes: [objectif]}}
         transmettre: {titre: "Passer une note ou un plan à un projet", modules: [ventures], sert: {commandes: [transmettre]}}
     formation:
       titre: "Me former"
       sous:
         seul:  {titre: "Me former seul avec mon assistant", modules: [formation], sert: {commandes: [formation]}}
-        ecole: {titre: "Suivre une formation en école ou en centre (planning, cours, travaux de groupe)", modules: [formation], sert: {commandes: [formation]}, cles: [formation]}
+        ecole: {titre: "Suivre une formation en école ou en centre (planning, cours, travaux de groupe)", modules: [formation], sert: {commandes: [formation]}}
     connaissances:
       titre: "Acquérir, exploiter et créer des connaissances"
       sous:

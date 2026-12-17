@@ -18,6 +18,9 @@
 2. `NEXT_SESSION.md` **ne porte pas la vérité, il y renvoie** ; il est **écrasé** à chaque point, jamais daté.
 3. Le clear n'est **jamais retenu** : une fois persisté, l'assistant le dit lui-même, sans qu'on le demande ; toute
    retouche restante est faite dans le même tour.
+4. **Le dernier sujet d'abord** (retour d'une instance, 17/12 : un chantier dit juste avant le clear avait disparu de
+   la reprise — « c'est là-dessus que je voulais avancer avant de partir ») : avant d'écrire, relire les derniers
+   messages de l'utilisateur ; le sujet du dernier échange, même non conclu, ouvre l'ordre du jour de la reprise.
 
 ## 3. Le rendu
 

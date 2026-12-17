@@ -25,3 +25,21 @@ def ligne(racine: Path, e: dict, registre: str = "config/perso.yml") -> str:
         return "→ suivi : déjà commité."
     return ("→ suivi : commite-le maintenant toi-même (rien à demander) : git add " + " ".join(chemins)
             + f" && git commit -m \"perso : {Path(e['chemin']).name}\"")
+
+
+def commiter(racine: Path, e: dict, registre: str = "config/perso.yml") -> str:
+    """C-063 E (v0.1.7) : le commit de ce qui vient d'être posé et inscrit, par les chemins nommés de `ligne` (rien
+    d'autre n'entre). Local seulement : rien ne part."""
+    import subprocess
+    l = ligne(racine, e, registre)
+    if "git add " not in l:
+        return l
+    chemins = l.split("git add ", 1)[1].split(" && ", 1)[0].split()
+    try:
+        r = subprocess.run(["git", "-C", str(racine), "add", "--", *chemins], capture_output=True, text=True, timeout=60)
+        if r.returncode == 0:
+            r = subprocess.run(["git", "-C", str(racine), "commit", "-q", "-m", f"perso : {Path(e['chemin']).name}", "--",
+                                *chemins], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as x:
+        return f"⚠️ commit impossible ({x}) — {l}"
+    return "✅ commité (chemins nommés)" if r.returncode == 0 else f"⚠️ commit refusé ({r.stderr.strip()[:200]}) — {l}"

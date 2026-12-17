@@ -45,6 +45,24 @@ class NomsCites(unittest.TestCase):
         self.assertEqual(liens.anciens_noms(self.d), {"Lumen": ["canevas/offre.yml"]})
         self.assertIn("« Lumen » → « Clarté »", liens.demarrage(self.d))
 
+    def test_la_cli_les_compte_par_fichier(self):
+        # C-068 B4 (17/12) : `alignement cites`, sans importer le socle (PyYAML absent de l'interpréteur système)
+        import contextlib
+        import io
+        from unittest import mock
+
+        import instance
+
+        def cli():
+            s = io.StringIO()
+            with mock.patch.object(instance, "racine", return_value=self.d), contextlib.redirect_stdout(s):
+                self.assertEqual(liens.main(["cites"]), 0)
+            return s.getvalue()
+        self.assertIn("aucun ancien nom", cli())                                      # témoin : rien de cité
+        self.ajouter("CLAUDE.md", "\nLe soir, lance `/courrier`.\n")
+        self.assertIn("- `courrier` : 1 mention(s) vivante(s), 1 fichier(s) — CLAUDE.md", cli())
+        self.assertIn('if sys.argv[1:2] == ["alignement"]', (Path(liens.__file__).parents[1] / "scripts/solo.py").read_text(encoding="utf-8"))
+
     def test_une_instance_neuve_ne_cite_aucun_ancien_nom(self):
         self.assertEqual(liens.cites(self.d), {})
         self.assertEqual(liens.demarrage(self.d), "")
@@ -95,6 +113,38 @@ class NomsCites(unittest.TestCase):
         self.ajouter("reunions/notes-2611.md", "\nLance `/courrier` le soir.\n")                      # témoins vivants :
         self.ajouter("style/exemples.md", "\n\nLe soir, lance `/courrier`.\n")                       # 4 chiffres, sans date
         self.assertEqual(liens.cites(self.d), {"courrier": ["reunions/notes-2611.md", "style/exemples.md"]})
+
+    def test_le_rappel_compte_le_vivant_et_se_tait_sur_l_histoire(self):
+        """C-067 point 4 (17/12) : le rappel dit combien de mentions il juge vivantes, et ne revient plus quand le
+        fondateur a répondu « c'est de l'histoire » — posé une fois, sans réécrire le reste du fichier."""
+        import contextlib
+        import io
+        from unittest import mock
+
+        import instance
+        self.ajouter("CLAUDE.md", "\nLe soir, lance `/courrier`.\n\nPuis `/courrier` encore.\n")
+        self.ajouter("notes.md", "\nLance `/courrier`, puis `/matin`.\n")
+        self.ajouter("config/liens.yml", "# mes réglages\nhistoriques: [migration/]\n")
+        texte = liens.demarrage(self.d)
+        self.assertIn("/courrier → /inbox tout (3 mention(s) vivante(s) : CLAUDE.md, notes.md)", texte)
+        self.assertIn("`alignement cites --histoire <nom>`", texte)
+
+        def cli(*a):
+            s = io.StringIO()
+            with mock.patch.object(instance, "racine", return_value=self.d), contextlib.redirect_stdout(s):
+                code = liens.main(["cites", *a])
+            return code, s.getvalue()
+        self.assertIn("- `courrier` : 3 mention(s) vivante(s), 2 fichier(s)", cli()[1])
+        self.assertEqual(cli("--histoire", "poterie")[0], 1)                         # pas un ancien nom : refusé
+        self.assertEqual(cli("--histoire", "courrier"), (0, "✅ /courrier posé comme de l'histoire (config/liens.yml) : "
+                                                           "le rappel ne revient plus pour ce nom\n"))
+        self.assertEqual(cli("--histoire", "/matin")[0], 0)
+        self.assertEqual((self.d / "config/liens.yml").read_text(encoding="utf-8"),
+                         "# mes réglages\nhistoriques: [migration/]\nhistoire: [courrier, matin]\n")   # le reste ne bouge pas
+        self.assertIn("déjà de l'histoire", cli("--histoire", "courrier")[1])
+        self.assertEqual(liens.cites(self.d), {})
+        self.assertEqual(liens.demarrage(self.d), "")
+        self.assertIn("`/courrier`", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))   # rien d'autre n'est réécrit
 
 
 if __name__ == "__main__":

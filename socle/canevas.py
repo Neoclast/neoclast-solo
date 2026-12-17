@@ -43,6 +43,7 @@ import canevas_greffe as greffe  # noqa: E402
 import canevas_liens as liens  # noqa: E402
 import canevas_lignes as lignes_c  # noqa: E402
 import canevas_maison as maison  # noqa: E402
+import canevas_skills as skills_c  # noqa: E402
 import formation_banque as banque  # noqa: E402
 import formation_page as fpage  # noqa: E402
 import instance  # noqa: E402
@@ -113,7 +114,7 @@ def valider(nom_court: str, brut, projets: list[dict] | None, segs: dict | None 
         raise Refus("--dit : un YAML {projet, nom, cases}")
     brut = {k: v for k, v in brut.items() if k not in ("type", "maj", "id")}   # C-063 B : son propre fichier se repose
     inconnues = sorted(set(brut) - {"projet", "nom", "dimension", "skill", "cases", "sans_objet", "a_creuser", "hors_boussole", "branche",
-                                    "intro", "commanditaire", "relie", "greffes"})
+                                    "intro", "commanditaire", "relie", "greffes", "nature"})
     cases = brut.get("cases") or {}
     if inconnues or not isinstance(cases, dict) or set(cases) - set(CLES):
         raise Refus(f"clés inconnues : {inconnues or sorted(set(cases) - set(CLES))} ; les cases : {', '.join(CLES)}")
@@ -140,6 +141,10 @@ def valider(nom_court: str, brut, projets: list[dict] | None, segs: dict | None 
         out["dimension"] = brut["dimension"]
     if brut.get("skill"):
         out["skill"] = _texte(brut["skill"], "skill")
+    if brut.get("nature") is not None:                      # lot 6 (C-069) : un moyen sert plusieurs projets
+        if brut["nature"] not in skills_c.NATURES or brut.get("skill"):
+            raise Refus(f"`nature` : {' · '.join(skills_c.NATURES)} (un skill porte `skill:`, pas `nature:`)")
+        out["nature"] = brut["nature"]
     out["cases"] = {}
     for cle in CLES:
         lignes = cases.get(cle) or []
@@ -315,8 +320,7 @@ def etat(c: dict) -> str:
 
 def poses(racine: Path) -> list[dict]:
     """Les canevas de l'instance, dans l'ordre des projets de la boussole ; un fichier illisible est ignoré, et dit."""
-    cap = boussole.lire_cap(racine) or {}
-    rang = {p.get("id"): i for i, p in enumerate(cap.get("projets") or [])}
+    rang = {p.get("id"): i for i, p in enumerate(boussole.premiers(racine))}   # C-068 A6 : le calcul du matin
     out = []
     for f in maison.fichiers(racine).values():
         try:
@@ -431,13 +435,15 @@ def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = Fal
         c["trous"] = trous(c)
         c["icone"], c["dimension_nom"] = DIMENSIONS.get(c.get("dimension"), ("", ""))
         c["a_creuser"] = [creuser_texte(x) + (f" ({TRI[creuser_va(x)]})" if creuser_va(x) else "") for x in c["a_creuser"]]
+    titres = {k: (lui if k == "assistant" else t) for k, t in {**boussole.branches(racine), A_RANGER: "À ranger"}.items()}
+    mes_skills = skills_c.page(racine, ROOT, tous, titres, noms)      # lot 6 (C-069) : quatre étages, « Mes skills »
     faits = {c["projet"] for c in tous}
     return {"cases": [{"id": k, "fr": fr, "en": en, "zone": z, "aide": a} for k, fr, en, z, a in CASES], "canevas": tous,
             "dimensions": [{"icone": i, "nom": n} for i, n in DIMENSIONS.values()], "puce_max": PUCE_MAX,
             "attente": [{"nom": n, **rangement(cap, {"projet": i}), "ancetres": liens.ancetres(cap, i)} for i, n in noms.items()
                         if i not in faits and not boussole.arbre.enfants(cap, i)],   # un parent n'attend jamais son tour (C-060)
-            "branches": [{"id": k, "titre": lui if k == "assistant" else t}
-                         for k, t in {**boussole.branches(racine), A_RANGER: "À ranger"}.items()], "savoirs": savoirs,
+            "branches": [{"id": k, "titre": t} for k, t in titres.items() if k != "assistant"], "savoirs": savoirs,
+            "mes_skills": mes_skills,
             "priorite": next(iter(noms.values()), ""), "lien": lien,
             "jour": f"{aujourd.day} {MOIS[aujourd.month - 1]} {aujourd.year}"}
 
@@ -573,12 +579,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"✅ lien gardé ({PAGE_PUBLIEE}) : chaque mise à jour se republie à cette même adresse\n→ {a.ident}")
         elif a.action == "page" and a.lien:
             f, deja = page(racine, aujourd, lien=True), lien_publie(racine)
+            print(x) if (x := lignes_c.garder_hors_git(racine)) else None             # C-069 C
             print(f"✅ page à publier en lien : {VUE_LIEN}\n→ "
                   + (f"republie-la à son lien, qui ne change pas : {deja}" if deja else
                      f"publie-la avec ton outil de pages (artefact), donne le lien, puis `{instance.cli()} canevas lien <adresse>` ; "
                      f"sans outil de pages : `{instance.cli()} canevas page --ouvrir`, le fichier local"))
         elif a.action == "page":
             f = page(racine, aujourd)
+            print(x) if (x := lignes_c.garder_hors_git(racine)) else None             # C-069 C
             print(f"✅ page écrite : {VUE} (un fichier de ton ordinateur, rien n'est envoyé)\n→ {f.as_uri()}")
             if a.ouvrir:
                 fpage.montrer(f.as_uri())

@@ -63,6 +63,14 @@ def git(mots, ici, racine):
         if sous == "config" and not any(a in ("--get", "-l", "--list", "--get-all") for a in args):
             return "git config : la lecture seulement"
         return None
+    if sous == "check-ignore":                                    # B (fondateur, 17/12) : des motifs comparés, rien de lu
+        if any(a.startswith("-") and a not in ("-v", "--verbose", "-q", "--quiet", "-n", "--non-matching", "--no-index")
+               for a in args):
+            return "git check-ignore : des chemins nommés (-v, -q, -n), jamais --stdin"
+        chemins = [a for a in args if not a.startswith("-")]
+        if not chemins or any(re.search(r"[*?\[]", c) or c.startswith(":") for c in chemins):
+            return "git check-ignore : des chemins nommés"
+        return None
     if sous in GIT_CHEMINS:
         raison = _revs_commits(sous, args, ici)
         if raison:
@@ -243,6 +251,14 @@ def exemptions_git(mt):
             continue
         elif sous == "commit" and a.startswith("--message="):
             out.add(i)
+        elif sous == "commit" and a in ("-F", "--file"):         # B (fondateur, 17/12) : le message lu d'un fichier
+            if i + 1 >= len(t) or t[i + 1] == "-":                # nommé, jugé comme une lecture (pas exempté)
+                return set(), "git commit -F : un fichier nommé, jamais l'entrée standard"
+            i += 2
+            continue
+        elif sous == "commit" and a.startswith("--file="):
+            if a == "--file=-":
+                return set(), "git commit --file=- : un fichier nommé, jamais l'entrée standard"
         elif a.startswith("--"):
             if a not in longues:
                 return set(), f"git {sous} {a} : option hors de la liste permise (écrite en entier)"

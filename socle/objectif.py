@@ -303,7 +303,7 @@ def _appliquer(etat: dict, plan: dict, d: Path, racine: Path, retour: dict, rouv
     n'y est plus (abandonnee, preuve = la décision au journal), rouvre ce que la version remet en cause (`rouvrir` :
     un jalon final dont le critère a changé — sa preuve reste), puis recalcule. Idempotent."""
     slug = plan["slug"]
-    par_id = {a["id"]: a for a in etat["actions"]}
+    par_id, archives = {a["id"]: a for a in etat["actions"]}, tracking.archive_index(etat)   # C-070 A : archivé = gardé
     for a in etat["actions"]:
         if a["id"] in retour and a["status"] == "en_attente":       # rien de ce qui a bougé depuis n'est écrasé
             a["status"] = retour[a["id"]]
@@ -315,7 +315,7 @@ def _appliquer(etat: dict, plan: dict, d: Path, racine: Path, retour: dict, rouv
             if par_id[k]["status"] == "abandonnee":             # retiré puis réintroduit : il revit, preuves gardées
                 etape = any(e.get("kind") == "etape" for e in par_id[k].get("evidence", []))   # (Q3 = A, 21/11)
                 par_id[k]["status"] = "en_cours" if etape else "prete"   # Y21 : son étape prouvée compte ; recalculé
-        else:
+        elif k not in archives:                                 # prouvé et archivé : il reste aux archives (17/12)
             etat["actions"].append({"id": k, "status": "proposee", "priority": 50, **champs})
     ids = {aid(slug, j["id"]) for j in plan["jalons"]}
     ref = str((d / JOURNAL).relative_to(racine))

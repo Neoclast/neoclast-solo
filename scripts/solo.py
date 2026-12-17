@@ -148,7 +148,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["formation"]:  # se former sur un sujet, à tout niveau (socle/formation.py)
         import os
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/formation.py"), *sys.argv[2:]])
-    if sys.argv[1:3] in (["objectif", "retirer"], ["objectif", "rouvrir"]):  # C-051 p3 (socle/objectif_gestes.py, 17/12)
+    if sys.argv[1:3] in (["objectif", "retirer"], ["objectif", "rouvrir"], ["objectif", "renommer"]):  # C-051 p3 (socle/objectif_gestes.py, 17/12)
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/objectif_gestes.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["objectif"]:  # un objectif vérifiable, ses jalons et leurs preuves (socle/objectif.py)
         import os
@@ -248,6 +248,9 @@ if __name__ == "__main__":
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import doctor
         sys.exit(doctor.doctor(sys.argv[2:]))
+    if sys.argv[1:2] in (["migrer"], ["cloture"]):  # la clôture du mois du suivi (socle/cloture.py, C-066, 17/12)
+        import cloture
+        sys.exit(cloture.main(sys.argv[1:]))
     if sys.argv[1:2] == ["check"]:  # l'ouverture d'une session, même après un /clear : les liens se réalignent (09/12)
         _ouverture()
     sys.exit(main())

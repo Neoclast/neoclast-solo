@@ -34,6 +34,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -123,23 +124,49 @@ LIGNE_DATEE = re.compile(r"(?<![\d/])\d{1,2}/\d{1,2}(?:/\d{2,4})?(?![\d/])|\d{4}
 MARQUE = re.compile(r"(?<![\w-])ex-|n['’]est plus|\banci?en(?:ne)?s?\b", re.I)
 
 
-def historiques(racine: Path) -> tuple[str, ...]:
+def historiques(racine: Path, cle: str = "historiques") -> tuple[str, ...]:
     import yaml
     f = racine / "config/liens.yml"
     try:
         d = yaml.safe_load(f.read_text(encoding="utf-8")) or {} if f.is_file() else {}
     except (OSError, yaml.YAMLError):
         return ()
-    return tuple(str(x).strip("/") for x in (d.get("historiques") or []) if str(x).strip("/")) if isinstance(d, dict) else ()
+    return tuple(str(x).strip("/") for x in (d.get(cle) or []) if str(x).strip("/")) if isinstance(d, dict) else ()
+
+
+def poser_histoire(racine: Path, nom: str) -> str:
+    """C-067 point 4 (17/12) : « c'est de l'histoire », dit une fois pour un ancien nom — `histoire: [nom]` dans
+    `config/liens.yml`, ajouté sans réécrire le reste du fichier ; le rappel ne revient plus pour ce nom."""
+    nom = nom.strip().lstrip("/")
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", nom) or nom not in remplace():
+        raise ValueError(f"{nom!r} n'est pas un ancien nom de commande (connus : {', '.join(sorted(remplace()))})")
+    if nom in historiques(racine, "histoire"):
+        return f"✅ /{nom} est déjà de l'histoire : le rappel ne revient pas"
+    f = racine / "config/liens.yml"
+    texte = f.read_text(encoding="utf-8") if f.is_file() else ""
+    m = re.search(r"(?m)^histoire:[ \t]*\[(.*)\][ \t]*$", texte)
+    if m:
+        texte = texte[:m.start(1)] + ", ".join([x for x in (m.group(1).strip(),) if x] + [nom]) + texte[m.end(1):]
+    elif re.search(r"(?m)^histoire:", texte):
+        raise ValueError("config/liens.yml : `histoire:` n'est pas une liste sur une ligne — ajoute le nom à la main")
+    else:
+        texte += ("" if not texte or texte.endswith("\n") else "\n") + f"histoire: [{nom}]\n"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(texte, encoding="utf-8")
+    return f"✅ /{nom} posé comme de l'histoire (config/liens.yml) : le rappel ne revient plus pour ce nom"
 
 
 def _historique(rel: str, declares: tuple[str, ...]) -> bool:
     return bool(DATE.search(rel)) or rel.split("/")[0] == "journal" or any(rel == x or rel.startswith(x + "/") for x in declares)
 
 
-def cites(racine: Path, table: dict[str, str] | None = None, plafond: int = 3000) -> dict[str, list[str]]:
-    """Ancien nom de la table `remplace:` → les fichiers de l'instance qui le citent encore entre accents graves."""
+def cites(racine: Path, table: dict[str, str] | None = None, plafond: int = 3000,
+          compte: dict[str, int] | None = None) -> dict[str, list[str]]:
+    """Ancien nom de la table `remplace:` → les fichiers de l'instance qui le citent encore entre accents graves.
+    `compte` reçoit le nombre de mentions vivantes par nom ; un nom posé `histoire:` n'est plus cherché (C-067 p4)."""
     table = remplace() if table is None else table
+    table = {k: v for k, v in table.items() if k not in historiques(racine, "histoire")}
+    compte = {} if compte is None else compte
     out: dict[str, set[str]] = {}
     vus, declares = 0, historiques(racine)
     for dossier, sous, fichiers in os.walk(racine):
@@ -165,17 +192,25 @@ def cites(racine: Path, table: dict[str, str] | None = None, plafond: int = 3000
                     for nom in set(CITE.findall(ligne)) & table.keys():
                         if table[nom].split()[0] not in dans_para:  # le paragraphe qui nomme l'héritière dit le renommage
                             out.setdefault(nom, set()).add(str(p.relative_to(racine)))
+                            compte[nom] = compte.get(nom, 0) + 1
     return {k: sorted(v) for k, v in sorted(out.items())}
 
 
-def message_cites(trouves: dict[str, list[str]], table: dict[str, str] | None = None) -> str:
+def message_cites(trouves: dict[str, list[str]], table: dict[str, str] | None = None,
+                  compte: dict[str, int] | None = None) -> str:
     if not trouves:
         return ""
-    table = remplace() if table is None else table
-    quoi = " · ".join(f"/{a} → /{table[a]} ({', '.join(f[:3])}{f' +{len(f) - 3}' if len(f) > 3 else ''})"
-                      for a, f in trouves.items())
+    table, compte = remplace() if table is None else table, compte or {}
+    quoi = " · ".join(f"/{a} → /{table[a]} ({f'{compte[a]} mention(s) vivante(s) : ' if a in compte else ''}"
+                      f"{', '.join(f[:3])}{f' +{len(f) - 3}' if len(f) > 3 else ''})" for a, f in trouves.items())
     return ("📝 ANCIEN NOM CITÉ — ses textes citent encore une commande renommée : " + quoi + ". Dis-le-lui en une "
-            "ligne et propose de corriger ces renvois ; ne réécris rien sans son oui.")
+            "ligne et propose de corriger ces renvois ; ne réécris rien sans son oui. S'il répond « c'est de "
+            "l'histoire » : `alignement cites --histoire <nom>`, une fois — le rappel ne revient plus pour ce nom.")
+
+
+def _cites_dits(racine: Path) -> str:
+    compte: dict[str, int] = {}
+    return message_cites(cites(racine, compte=compte), compte=compte)
 
 
 def anciens_noms(racine: Path) -> dict[str, list[str]]:
@@ -242,18 +277,40 @@ def message(retires: list[str], poses: list[str], reste: int, table: dict[str, s
                          if renommes else "")
                       + (" Une commande retirée a souvent été renommée : s'il la tape encore, donne-lui le nouveau nom."
                          if autres else ""))
-    if reste:
+    if reste and (n := fabrique_en_cours()) is not None:
+        lignes.append(f"⏳ LA FABRIQUE TRAVAILLE SUR LE MOTEUR — dernier assemblage il y a {n} min : {reste} réglage(s) ou "
+                      "règle(s) attendent, mais ne propose pas `/update-assistant` maintenant ; dis-lui qu'on attend la fin "
+                      "du travail sur le moteur (C-068 B2). La routine passe.")
+    elif reste:
         lignes.append(f"🔄 MISE À JOUR EN ATTENTE — {reste} réglage(s) ou règle(s) du moteur ne sont pas encore posés chez "
                       "lui : propose `/update-assistant` en premier, avant la routine du matin (une mise à jour en cours "
                       "passe avant le reste). « Plus tard » est une réponse : tu le rediras à la prochaine session.")
     return "\n".join(lignes)
 
 
+def _deux_sources(racine: Path) -> str:
+    import criteres
+    return criteres.deux_sources(racine)
+
+
+def fabrique_en_cours(moteur: Path = MOTEUR, fenetre_min: int | None = None) -> int | None:
+    """Minutes depuis le dernier assemblage du moteur, s'il date de moins de `fenetre_min` (trace `_sortie/.fabrique-<p>`
+    posée par assembler.sh à côté du moteur) ; None pour un moteur publié, ou un assemblage ancien."""
+    try:
+        fenetre_min = int(os.environ.get("SOLO_FABRIQUE_MIN", "120")) if fenetre_min is None else fenetre_min
+        t = int((moteur.parent / f".fabrique-{moteur.name}").read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+    n = max(0, int((time.time() - t) // 60))
+    return n if n < fenetre_min else None
+
+
 def demarrage(racine: Path) -> str:
     """Le texte à rendre au démarrage ("" quand tout est aligné, ou sur la moindre erreur)."""
     textes = []
-    for f in (lambda: message(*realigner(racine)), lambda: message_cites(cites(racine)),
-              lambda: message_anciens_noms(anciens_noms(racine), racine)):
+    for f in (lambda: message(*realigner(racine)), lambda: _cites_dits(racine),
+              lambda: message_anciens_noms(anciens_noms(racine), racine),
+              lambda: _deux_sources(racine)):                                 # C-069 G : une seule source par chiffre
         try:
             textes.append(f())
         except Exception:                               # un démarrage de session ne casse jamais pour un réalignement
@@ -268,6 +325,19 @@ def main(argv: list[str]) -> int:
         if (t := demarrage(racine)):
             print(t)
         return 0
+    if argv[:1] == ["cites"]:                           # C-068 B4 (17/12) : sans importer le socle à la main
+        if argv[1:2] == ["--histoire"] and len(argv) == 3:   # C-067 p4 : « c'est de l'histoire », posé une fois
+            try:
+                print(poser_histoire(racine, argv[2]))
+            except ValueError as e:
+                print(f"⛔ {e}")
+                return 1
+            return 0
+        n: dict[str, int] = {}
+        c = cites(racine, compte=n)
+        print("\n".join(f"- `{ancien}` : {n[ancien]} mention(s) vivante(s), {len(fs)} fichier(s) — {', '.join(fs)}"
+                        for ancien, fs in sorted(c.items())) or "✅ aucun ancien nom cité dans tes fichiers")
+        return 0
     if argv[:1] == ["regles"]:
         import yaml
         import codex
@@ -281,7 +351,7 @@ def main(argv: list[str]) -> int:
         print(f"⛔ alignement illisible : {e}")
         return 1
     texte = "\n".join(t for t in (message(retires, poses, reste).replace(
-        "se sont réalignés seuls", "se réaligneront seuls au prochain démarrage"), message_cites(cites(racine))) if t)
+        "se sont réalignés seuls", "se réaligneront seuls au prochain démarrage"), _cites_dits(racine)) if t)
     print(texte or "✅ aligné sur le moteur : rien à faire")
     return 0
 

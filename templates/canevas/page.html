@@ -80,6 +80,19 @@ details p { margin:4px 0 0; }
 .pourquoi h2, .liaisons h2, .pitchs h2 { font-family:var(--titre); font-size:1.05rem; margin:0 0 6px; }
 .pourquoi p { margin:4px 0; }
 .aller { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:.85rem; color:var(--doux); }
+.barre { position:sticky; top:0; z-index:5; background:var(--fond); padding:8px 0; border-bottom:1px solid var(--trait);
+  display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+.fil { font:600 .95rem var(--titre); margin:0; flex:1 1 280px; }
+button.puce.skills { border-color:var(--accent); color:var(--accent); font-weight:600; }
+.mes-skills { display:flex; flex-direction:column; gap:14px; }
+.mes-skills .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+.mes-skills .groupe { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:14px 16px; }
+.mes-skills h2, .mes-skills h3 { font-family:var(--titre); margin:0 0 8px; font-size:1.05rem; }
+.fiche { border-top:1px solid var(--trait); padding:8px 0; display:flex; flex-direction:column; gap:4px; }
+.fiche.eclaire, li.eclaire { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent); border-radius:4px; }
+body.vue-skills .filtres, body.vue-skills .intro, body.vue-skills #aller, body.vue-skills section:not(#mes-skills),
+body.vue-skills .legende { display:none !important; }
+body:not(.vue-skills) #mes-skills { display:none; }
 .schema-liens { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:start; }
 .schema-liens .centre { font-weight:600; align-self:center; text-align:center; }
 .schema-liens ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
@@ -124,7 +137,16 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
 
   <section class="pourquoi" id="pourquoi" hidden aria-labelledby="t-pourquoi"><h2 id="t-pourquoi">Pourquoi ce canevas</h2><div id="texte-pourquoi"></div></section>
 
-  <nav class="aller" id="aller" aria-label="Aller à"></nav>
+  <div class="barre" id="barre">
+    <p class="fil" id="fil" aria-live="polite"></p>
+    <button type="button" class="puce skills" id="vers-skills" data-cible="skills">🧰 Mes skills</button>
+    <nav class="aller" id="aller" aria-label="Aller à"></nav>
+  </div>
+
+  <section class="mes-skills" id="mes-skills" aria-labelledby="t-skills">
+    <h2 id="t-skills">🧰 Mes skills — ce que ton assistant sait faire, et où il le fait</h2>
+    <div id="skills-contenu"></div>
+  </section>
 
   <section class="canevas" id="canevas" aria-label="Business Model Canvas"></section>
 
@@ -172,6 +194,8 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
     <span><span class="tag q">à préciser</span> tu l'as dit, un détail reste flou</span>
     <span><span class="tag x">🧩 skill · 🔁 routine · 🎯 OKR · ✋ manuel</span> qui exécute la ligne ; « hybride » : le dernier geste est à toi</span>
     <span><span class="vide" style="padding:0 6px">pointillés</span> un trou</span>
+    <span><span class="tag x">🧰 Mes skills</span> ce que ton assistant sait faire : un skill n'est pas un projet,
+      il se branche sur la ligne qu'il exécute</span>
     <span id="legende-dim"></span>
   </p>
   <p class="note" id="note"></p>
@@ -185,7 +209,9 @@ const TAGS = {proposition: ["p", "proposition"], accepte: ["a", "accepté"], a_p
 let choix = "exemple", branche = "toutes", seul = false, savoir = "tous", publicVu = "";   // C-049, puis le lot B (16/12)
 const DE = {"produit": "du produit", "stratégie": "de la stratégie", "référence": "de référence"};
 const dansSavoir = c => savoir === "tous" || c.projet === savoir || (c.ancetres || []).includes(savoir);
-const garde = c => c.exemple || ((branche === "toutes" || c.branche === branche) && (!seul || c.dans_boussole) && dansSavoir(c));
+const garde = c => c.exemple || (c.sorte === "projet" && (branche === "toutes" || c.branche === branche) && (!seul || c.dans_boussole) && dansSavoir(c));
+const vueSkills = () => choix === "skills" || choix.startsWith("skills:");
+let ligneVue = "";
 const visibles = () => C.filter(garde);
 const el = (nom, classe, texte) => { const e = document.createElement(nom); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e; };
 const pastille = c => { const p = el("span", "pt"); p.style.setProperty("--c", c.couleur); p.title = c.projet_nom; return p; };
@@ -207,7 +233,7 @@ function filtres() {
   rb.replaceChildren(el("span", "", "Tes branches"), bouton("Toutes", branche === "toutes", "", null));
   rb.lastChild.dataset.branche = "toutes";
   for (const b of D.branches) {
-    const n = C.filter(c => !c.exemple && c.branche === b.id && (!seul || c.dans_boussole)).length;
+    const n = C.filter(c => c.sorte === "projet" && c.branche === b.id && (!seul || c.dans_boussole)).length;
     if (!n && b.id === "a-ranger") continue;
     const x = bouton(b.titre + (n ? " (" + n + ")" : " — rien encore"), branche === b.id, "", null);
     x.dataset.branche = b.id; rb.append(x);
@@ -258,7 +284,8 @@ function caseDe(k) {
     if (tag && (!x.execute_nom || x.origine === "proposition")) corps.append(el("span", "tag " + tag[0], tag[1]));
     if (x.execute_nom) {
       const t = el(x.execute_vers ? "button" : "span", "tag x", x.execute_nom);
-      if (x.execute_vers) { t.type = "button"; t.dataset.cible = x.execute_vers; t.setAttribute("aria-label", x.execute_nom + " : voir son canevas"); }
+      if (x.execute_vers) { t.type = "button"; t.dataset.cible = "skills:" + x.execute_vers;
+        t.setAttribute("aria-label", x.execute_nom + " : sa fiche dans Mes skills"); }
       corps.append(t);
     }
     if (x.type_nom) corps.append(el("span", "tag a", x.type_nom));
@@ -274,6 +301,7 @@ function caseDe(k) {
     }
     const sous = [choix === "global" ? c.projet_nom : "", x.detail || ""].filter(Boolean).join(" · ");
     if (sous) corps.append(el("small", "", sous));
+    li.dataset.ligne = c.id + "|" + k.id + ":" + (c.cases[k.id] || []).indexOf(x);
     li.append(pastille(c), corps); liste.append(li);
   }
   if (liste.children.length) boite.append(liste);
@@ -339,7 +367,49 @@ function aller() {                                       // « Aller à » : les
   document.getElementById("aller").replaceChildren(el("span", "", "Aller à :"), ...cibles.filter(([id]) => !document.getElementById(id).hidden)
     .map(([id, t]) => { const b = bouton(t, false, "", null); b.dataset.vers = id; return b; }));
 }
+function carteSkill(f, bouts) {
+  const d = el("div", "fiche"); d.id = "fiche-" + f.canevas;
+  const t = el("div"); t.append(el("b", "", (f.origine === "introuvable" ? "❔ " : "🧩 ") + (f.skill || f.nom)));
+  if (f.skill && f.nom !== f.skill) t.append(" — " + f.nom);
+  if (f.origine === "introuvable") t.append(el("small", "", " · skill introuvable dans ton assistant"));
+  d.append(t, bouton("Ouvrir son canevas", false, f.canevas, null));
+  const rang = el("div", "rang"); rang.append(el("small", "", bouts[0] + " → "));
+  const vers = f[bouts[1]] || [];
+  if (!vers.length) rang.append(el("small", "", bouts[2]));
+  for (const v of vers) { const b = bouton(v.projet + (v.case ? " › " + v.case : ""), false, v.canevas, null);
+    if (v.ligne) b.dataset.ligne = v.canevas + "|" + v.ligne; if (v.texte) b.title = v.texte; rang.append(b); }
+  d.append(rang); return d;
+}
+function skillsVue() {
+  const M = D.mes_skills, box = document.getElementById("skills-contenu"), g = (titre, liste, bouts, vide) => {
+    const s = el("div", "groupe"); s.append(el("h3", "", titre + " (" + liste.length + ")"));
+    if (!liste.length) s.append(el("p", "", vide)); for (const f of liste) s.append(carteSkill(f, bouts)); return s; };
+  const ass = el("div", "groupe"); ass.append(el("h3", "", "🤖 Ton assistant"));
+  for (const a of M.assistant) ass.append(bouton("Son canevas : " + a.nom, false, a.canevas, null));
+  ass.append(el("p", "", "Ses compétences et leurs preuves : l'inventaire (`inventaire voir`)."));
+  const cols = el("div", "cols");
+  cols.append(g("🧩 Venus de Solo", M.solo, ["branché sur", "branche_sur", "aucune ligne de projet encore (champ execute:)"], "aucun"),
+              g("🧩 À moi", M.moi, ["branché sur", "branche_sur", "aucune ligne de projet encore (champ execute:)"], "aucun"));
+  box.replaceChildren(ass, cols, g("🛠️ Mes moyens", M.moyens, ["sert", "sert", "aucun lien « sert » encore"],
+                                   "aucun : un moyen se déclare par `nature: moyen` sur son canevas"));
+}
+function fil() {
+  let parts;
+  if (vueSkills()) { const f = [...D.mes_skills.solo, ...D.mes_skills.moi, ...D.mes_skills.moyens].find(x => "skills:" + x.canevas === choix);
+    parts = ["Mes skills", ...(f ? [f.skill || f.nom] : [])]; }
+  else if (choix === "global" || choix === "recap") { const t = (D.branches.find(b => b.id === branche) || {}).titre;
+    parts = [t || "Toutes les branches", ...(savoir !== "tous" ? [(D.savoirs.find(s => s.id === savoir) || {}).nom || savoir] : []),
+             choix === "recap" ? "📌 Récap" : "Tous les projets"]; }
+  else parts = (C.find(c => c.id === choix) || {}).fil || [];
+  document.getElementById("fil").textContent = "📍 " + parts.join(" › ");
+}
 function rendre() {
+  document.body.classList.toggle("vue-skills", vueSkills());
+  fil();
+  if (vueSkills()) { skillsVue(); const f = document.getElementById("fiche-" + choix.slice(7));
+    if (f) { f.scrollIntoView({block: "center"}); f.classList.add("eclaire"); setTimeout(() => f.classList.remove("eclaire"), 1800); }
+    else window.scrollTo(0, 0);
+    return; }
   filtres();
   sections();
   document.getElementById("canevas").replaceChildren(...D.cases.map(caseDe));
@@ -357,6 +427,8 @@ function rendre() {
   const quoi = choix === "global" ? "Tous tes projets superposés (la pastille dit à quel projet appartient chaque ligne)"
     : choix === "recap" ? "Le récap de la branche : ses canevas de référence superposés"
     : (un.icone ? un.icone + " " : "") + un.nom + (un.dimension_nom ? " — canevas " + DE[un.dimension_nom] : "") + " · projet " + un.projet_nom;
+  if (ligneVue) { const li = document.querySelector('li[data-ligne="' + CSS.escape(ligneVue) + '"]'); ligneVue = "";
+    if (li) { li.scrollIntoView({block: "center"}); li.classList.add("eclaire"); setTimeout(() => li.classList.remove("eclaire"), 1800); } }
   document.getElementById("etat").textContent = quoi + " · " + lignes + " ligne" + (lignes > 1 ? "s" : "") + " · " + props + " proposition" + (props > 1 ? "s" : "") + " en attente · " + vides + " trou" + (vides > 1 ? "s" : "") + ".";
 }
 document.querySelector(".filtres").addEventListener("click", e => {
@@ -370,9 +442,18 @@ document.querySelector(".filtres").addEventListener("click", e => {
 });
 function depuisAdresse() {
   const h = decodeURIComponent(location.hash.slice(1));
-  choix = h === "global" || h === "recap" || C.some(c => c.id === h) ? h : "exemple";
+  choix = h === "global" || h === "recap" || h === "skills" || (h.startsWith("skills:") && C.some(c => "skills:" + c.id === h))
+    || C.some(c => c.id === h) ? h : "exemple";
   rendre();
 }
+for (const id of ["barre", "mes-skills"]) document.getElementById(id).addEventListener("click", e => {
+  const b = e.target.closest("button[data-cible]"); if (!b) return;
+  choix = b.dataset.cible; ligneVue = b.dataset.ligne || "";
+  if (!vueSkills() && !C.some(c => c.id === choix && garde(c))) { branche = "toutes"; savoir = "tous"; seul = false;
+    document.getElementById("seul-boussole").checked = false; }
+  try { history.replaceState(null, "", "#" + choix); } catch (_) { location.hash = choix; }
+  rendre();
+});
 for (const id of ["liaisons", "pitchs", "canevas"]) document.getElementById(id).addEventListener("click", e => {
   const p = e.target.closest("button[data-public]");
   if (p) { publicVu = p.dataset.public; rendre(); return; }

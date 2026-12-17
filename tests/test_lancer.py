@@ -111,6 +111,7 @@ class Lancer(Base):
         self.assertIn(f"compta.lancer: compta.py {hashlib.sha256(self.f.read_bytes()).hexdigest()}", ligne)
         self.assertEqual(self.registre.read_text(encoding="utf-8"), avant)
         self.assertTrue(self.refus(f"echo 'compta.lancer: compta.py {'0' * 64}' >> {self.registre}"))   # la session n'y écrit pas
+        self.assertTrue(self.refus(f"echo x >> {self.registre}"))         # sans nom privé dans le texte aussi (17/12)
 
 
 if __name__ == "__main__":

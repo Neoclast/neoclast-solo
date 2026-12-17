@@ -15,6 +15,10 @@ réalignent seuls au démarrage d'une session (la ligne « 🔄 MOTEUR MIS À JO
 qui demande son avis : les règles de ses consignes et ses réglages.
 
 ## Le déroulé
+- **Rassurer d'abord** (retour d'une instance, 17/12 : l'utilisateur n'a pas vu la mise à jour partir et a craint de
+  perdre son idée) : s'il était sur une idée, dis en une phrase que la mise à jour passe d'abord, où l'idée attend
+  (une ligne de ta note de reprise) et quand elle revient (juste après l'étape 6). À chaque étape, nomme la commande
+  et son numéro (« /update-assistant, étape 2 sur 7 »).
 0. **Un moteur installé depuis une archive** (sans compte GitHub : `solo doctor` dit « moteur installé depuis une
    archive ») : d'abord le moteur lui-même, depuis la dernière version publiée (son empreinte est vérifiée seule) :
    `python3 <moteur>/scripts/solo.py maj-moteur --plan`, montre-lui en une phrase ce qui change, puis la même
@@ -41,7 +45,8 @@ qui demande son avis : les règles de ses consignes et ses réglages.
      cherche l'ancien nom dans ses textes (consignes, skills personnels, notes) et propose de le remplacer, liste à
      l'appui ; rien n'est renommé sans son oui ;
    - un skill personnel que le plan dit proche d'une commande du moteur : son choix (garder le sien, adopter celui du
-     moteur, proposer le sien aux autres), avec la ligne que le plan donne ; jamais tranché à sa place.
+     moteur, proposer le sien aux autres, ou **les deux, l'un nourrissant l'autre** : une ressemblance peut être une
+     source, pas un doublon), avec la ligne que le plan donne ; jamais tranché à sa place.
 6. **Le diagnostic** : `python3 scripts/<cli>.py doctor`. Tout est vert → « ton assistant est à jour », et ce qui a
    changé pour lui en une phrase. Une ligne ⚠️ → tu la traites, ou tu dis ce qui reste et pourquoi.
 7. **Une nouvelle session** : les réglages se lisent au démarrage. Dis-lui de fermer cette session et d'en rouvrir

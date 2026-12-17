@@ -37,16 +37,21 @@ REFUSEES = [
     "bash -lc \"nl -ba famille/2026-11-30.md | sed -n '1,5p'\"",
     "echo ok && cat famille/2026-11-30.md",
     "python3 scripts/ada.py status && rg -n x .",
-    # décision 2 B (01/12) : le nom seul suffit — motif de recherche, écho ou écriture par le shell
-    "rg -n famille notes",
-    "grep -n 'compta' notes/atelier.md",
-    "find notes -name famille",
+    # décision 2 B (01/12) : le nom seul suffit — le code et l'écriture par le shell (le motif d'une recherche et le nom
+    # cherché par find sont des textes depuis la décision A du 17/12, voir PERMISES)
+    "rg -n x famille",
+    "grep -n x famille/2026-11-30.md",
+    "find famille -name x",
     "sed -n '/experts/p' notes/atelier.md",
     "cat > famille/2026-12-01.md <<'EOF'\nUne ligne du jour.\nEOF",   # une note du jour, par l'outil d'écriture
     "mkdir -p famille",
     "echo famille",
 ]
 PERMISES = [
+    # décision A du fondateur (« 1 » du 17/12, check Rex) : un motif de recherche, un nom cherché sont des textes
+    "rg -n famille notes",
+    "grep -n 'compta' notes/atelier.md",
+    "find notes -name famille",
     "cat notes/atelier.md",
     "ls",                                              # la racine, sans descendre
     "ls notes",

@@ -20,19 +20,28 @@ argument-hint: "(vide : la carte) · ce qui compte ou ce qui change, en tes mots
 ## Le déroulé
 1. **La carte.** `boussole` : une ligne par projet — rang · projet · pourquoi il est là · prochain geste. La rendre
    **telle quelle**. `--detail` seulement s'il demande les familles, ce qui sert un projet ou ce qui manque.
+   La ligne « 🧩 Hors de la boussole » (C-068 A2) : des actions ouvertes du suivi sous un projet qu'elle ne connaît
+   pas. Pour chacun, propose : le classer (`projets:`, ses mots) ou rattacher ses actions à un projet classé
+   (`tracking update`, `project_id`, une action à la fois) — AVANT → APRÈS, sur son oui ; jamais un refus.
+   Quand il classe ses projets, la ligne « 🔀 » le lui dit avec tes mots : le rang départage, un passage devant pèse
+   (C-068 A1) — jamais lui laisser croire que l'ordre de la liste fait sa journée.
 2. **Écouter.** Ce qu'il dit se range dans l'un de ces gestes, sans lui demander de choisir un mot technique :
    - un projet qu'il nomme pour la première fois → `projets:` (ses mots dans `description`, **mot pour mot**) ;
    - « mercredi matin, c'est mon livre » → un passage `jour`, `moment: matin` (l'après-midi, l'ordre habituel revient) ;
    - « cette semaine, mon livre passe devant mon atelier » → un passage `jusqu_au` (dimanche compris), `devant:` ;
    - « désormais, d'abord mon atelier » → un passage `durable` (l'ordre durable change) ;
-   - « les offres passent avant les clients » → `cles:` (les familles du matin).
+   - « les offres passent avant les clients » → `cles:` (les familles du matin). La liste `ordre:` de `priorites.md` fait
+     seule foi (C-068 A3) : si ses consignes (`CLAUDE.md`) recopient cet ordre, propose de remplacer la copie par un
+     renvoi à `00-boussole/priorites.md` — montré AVANT → APRÈS, sur son oui ; jamais réécrit en silence.
    - « ça, c'est du pro / du perso / de la famille / pour mon assistant » → `branche:` sur le projet ; « c'est une
      partie de mon atelier » → `sous_projet_de: atelier` (il hérite de la branche) ; « ce n'est pas une priorité, c'est
      un moyen » → `boussole: non` (il garde sa maison, il ne prend plus de rang) — C-049. Une branche de plus : la
      proposer, puis `config/branches.yml` de l'instance.
    - « ce projet ne me sert plus » → `retirer_projets: [<id>]` : l'AVANT → APRÈS montre ce qui en dépend (passages,
      canevas, actions ouvertes du suivi) ; un projet qui a des sous-projets se retire après qu'ils sont rattachés
-     ailleurs. « Freelance avant CDD, puis CDI » pour un métier → `contrats:` sur ce métier ou son savoir ; les publics
+     ailleurs. « C'est fini, range-le » → `clore_projets: [<id>]` : retiré ET sa maison (`maison:`, le dossier
+     où il vit, posé sur le projet) rangée dans un `_archive/` voisin ; l'AVANT → APRÈS dit où elle va et quels fichiers
+     citent encore son chemin (propose de corriger leurs renvois, sur son oui). « Freelance avant CDD, puis CDI » pour un métier → `contrats:` sur ce métier ou son savoir ; les publics
      de ses pitchs → `publics:` (C-057, C-059).
    - Un rangement se montre toujours en arbre, jamais à plat : `boussole arbre` (branche → savoir → projet). Un
      **savoir** est un projet hors boussole qui a des sous-projets ; il n'a pas de champ à lui.

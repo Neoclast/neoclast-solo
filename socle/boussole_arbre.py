@@ -117,3 +117,70 @@ def retirer(cap: dict, pid: str, racine: Path, etat: dict | None, refus: type[Ex
     if ouvertes:
         lignes.append(f"  ses actions ouvertes restent au suivi : {', '.join(ouvertes)}")
     return lignes
+
+
+# ───── la maison d'un projet, et sa fin de vie (C-050 point 4, C-052 R8 — v0.1.7, 17/12/2026) ─────
+# Chaque projet peut dire où il vit (`maison:`, un dossier de l'instance). Le clore (`clore_projets:`) le retire de la
+# boussole ET range sa maison dans un `_archive/` voisin (même parent : une maison privée reste dans sa zone privée).
+# Ce qui cite encore son chemin est montré avant le oui ; rien d'autre ne bouge. Git garde le chemin d'avant.
+PRIVES = ("famille", "compta", "experts")              # comme PRIVES du verrou (scripts/hooks/contrat_solo.py)
+HORS_MAISON = {".git", ".claude", ".agents", "suivi", "scripts", "config", "socle_commun", "_archive", "_vues",
+               "00-boussole"}
+
+
+def maison_valide(racine: Path, maison, refus: type[Exception]) -> None:
+    if maison is None:
+        return
+    m = str(maison).strip().strip("/")
+    parts = m.split("/")
+    if not m or str(maison).startswith(("/", "~")) or ".." in parts or parts[0] in HORS_MAISON \
+            or "_archive" in parts:
+        raise refus(f"maison {maison!r} : un dossier de l'instance, en chemin relatif (ni moteur, ni suivi, ni archive)")
+    if not (racine / m).is_dir() or (racine / m).is_symlink():
+        raise refus(f"maison {maison!r} : dossier introuvable dans l'instance")
+
+
+def _citent(racine: Path, maison: str, plafond: int = 3000) -> list[str]:
+    out, vus = [], 0
+    for f in sorted(racine.rglob("*")):
+        rel = f.relative_to(racine)
+        if rel.parts[0] in {".git", "socle_commun", "_archive"} or f.suffix not in (".md", ".yml", ".yaml", ".txt"):
+            continue
+        if str(rel).startswith(maison + "/") or f.is_symlink() or not f.is_file():
+            continue
+        vus += 1
+        if vus > plafond:
+            break
+        try:
+            texte = f.read_text(encoding="utf-8")
+            if maison + "/" in texte or f"{maison}`" in texte:
+                out.append(str(rel))
+        except (OSError, UnicodeDecodeError):
+            continue
+    return out
+
+
+def clore(cap: dict, pid: str, racine: Path, jour, etat: dict | None, refus: type[Exception]) -> tuple[list[str], tuple | None]:
+    """Clore = retirer de la boussole (`retirer`) + ranger sa maison. Rend (lignes de l'AVANT → APRÈS, (source, cible))."""
+    p = next((x for x in cap.get("projets") or [] if x.get("id") == pid), None)
+    maison = str((p or {}).get("maison") or "").strip().strip("/")
+    deplacement, lignes = None, []
+    if p is not None and maison:
+        maison_valide(racine, maison, refus)
+        if len(maison.split("/")) == 1 and maison in PRIVES:
+            raise refus(f"clore_projets : la maison de {p.get('nom') or pid} est la zone privée {maison}/ elle-même — "
+                        "elle ne s'archive pas hors de sa zone ; range-la à la main")
+        src = racine / maison
+        dst = src.parent / "_archive" / f"{src.name}-{jour.isoformat()}"
+        if dst.exists():
+            raise refus(f"clore_projets : {dst.relative_to(racine)} existe déjà")
+        deplacement = (maison, str(dst.relative_to(racine)))
+        citent = _citent(racine, maison)
+        lignes.append(f"  sa maison {maison}/ → {deplacement[1]}/ (rien ne se perd ; git garde le chemin d'avant)")
+        if citent:
+            lignes.append(f"  {len(citent)} fichier(s) citent encore {maison}/ : {', '.join(citent[:5])}"
+                          f"{f' +{len(citent) - 5}' if len(citent) > 5 else ''} — propose de corriger leurs renvois")
+    elif p is not None:
+        lignes.append("  pas de maison déclarée (`maison:`) : aucun dossier ne se déplace")
+    tete = retirer(cap, pid, racine, etat, refus)
+    return [tete[0].replace("projet retiré de la boussole", "projet clos"), *lignes, *tete[1:]], deplacement

@@ -334,7 +334,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
             boussole.valider(cap, table)
         except boussole.Refus as e:
             raise Refus(f"cap : {e}")
-        fichier("00-boussole/cap.md", boussole.rendre_cap(cap))
+        [fichier(str(r), t) for r, t in (boussole.hist.ecritures(cible, [], cap.pop("historique")) | {"00-boussole/cap.md": boussole.rendre_cap(cap)}).items()]
 
     # le dossier du protagoniste
     fichier(f"{dossier}/manifeste/manifeste.md", f"# Manifeste de {prenom}\n\n> À écrire avec {prenom} (`/interview`).\n")

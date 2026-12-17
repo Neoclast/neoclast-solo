@@ -239,8 +239,17 @@ Mécanique, dans l'instance :
   (boussole, échéances, `/objectif`, fonds, messages, routines) et n'ajoute que ce qui lui est propre ;
 - son dossier de travail, avec un numéro libre (lire les dossiers présents d'abord) ;
 - `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --canevas <nom-court> --quoi "…" --pourquoi "…"`, puis le commit (la
-  commande donne la ligne) ; une ligne 📖 dans sa sortie se suit dans la même réponse (la notion « le skill ») ;
+  commande donne la ligne) ; **si le bac à sable refuse l'écriture dans `.claude/`** (C-063 E) : écris le skill en
+  brouillon (`brouillons/<nom>/`, avec son SKILL.md et sa greffe, jamais dans une zone privée), puis donne-lui UNE
+  seule ligne `! python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --depuis brouillons/<nom> --canevas
+  <nom-court> --quoi "…" --pourquoi "…"` : elle copie, inscrit et commite les chemins nommés (une cible déjà là est
+  refusée, rien n'est écrasé) ; une ligne 📖 dans sa sortie se suit dans la même réponse (la notion « le skill ») ;
 - le rattacher à son projet (`boussole --issues`, `skills:`) : il sera proposé d'office au matin ;
+- **un skill né en séance d'essai** (C-063 F) se promeut dans cet ordre, chaque pas sur son oui : ① son canevas,
+  prérempli depuis ce que la séance a montré (lignes en proposition, qu'il tranche) ; ② le skill et sa greffe : le
+  dossier de la séance sert de brouillon (`perso inscrire … --depuis <dossier>`, une ligne `!` si le bac à sable
+  refuse) ; ③ ses corrections de séance gardées dans le SKILL.md, montrées avant ; ④ ses fichiers de travail listés,
+  proposés un à un (garder, ranger dans la maison du projet, laisser) — rien ne se déplace seul ;
 - une règle de prudence dès qu'il touche des tiers (des enfants, des clients : des rôles, jamais des noms, sauf
   décision de sa part).
 
@@ -299,6 +308,13 @@ savoir-faire. Quand le rattachement n'est pas évident, une question fermée, ta
 lui-même (`hors_boussole: assistant`) ou un savoir à lui, un métier, des engagements (`hors_boussole: savoir`), le
 `projet` le nommant · **C** un nouveau projet, proposé à la boussole (`boussole --issues`, sur son « appliquer »).
 Un refus de `canevas poser` ne se contourne **jamais** en prenant le seul projet accepté : il se pose en question.
+
+**Quatre étages sur la page** (17/12, « là, c'est un gros fourre-tout ») : branche › savoir › projet, et les skills à
+part. Le canevas d'un skill porte `skill: <nom>` : il n'est **jamais** dans la grille des projets, il est sur
+« 🧰 Mes skills », branché sur les lignes de projets qui le citent (`execute: skill:<nom>`) — c'est ce champ qui
+greffe un skill sur un projet. Un moyen qui sert plusieurs projets (contenu, médias, fabrique) porte `nature: moyen`
+et ses `relie` de sens `sert`. Le canevas de l'assistant (`hors_boussole: assistant`, sans `skill:`) est en tête de
+« Mes skills » : l'assistant n'est pas une branche.
 
 ## Un canevas qui a un cahier des charges : les deux restent alignés
 Un canevas dont un cahier des charges est né (skill `cahier-des-charges`) lui est lié : le cahier des

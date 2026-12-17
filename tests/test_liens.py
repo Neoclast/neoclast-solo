@@ -8,6 +8,7 @@ réglage manquant ne sont jamais touchés ; une erreur rend le démarrage muet."
 import os
 import subprocess
 import sys
+import time
 import tempfile
 import unittest
 from socle_requis import requis  # noqa: E402  (le socle commun n'existe que dans le produit assemblé)
@@ -44,7 +45,7 @@ class Liens(unittest.TestCase):
     def demarrer(self, **env) -> str:
         e = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "SOLO_ACCUEIL")}
         r = subprocess.run([sys.executable, str(ROOT / "socle/premier_contact.py")], cwd=self.d, capture_output=True, text=True,
-                           env=e | {"SOLO_DONNEES": str(self.d), "HOME": self.t.name, **env})
+                           env=e | {"SOLO_DONNEES": str(self.d), "HOME": self.t.name, "SOLO_FABRIQUE_MIN": "0", **env})
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         return r.stdout
 
@@ -115,6 +116,25 @@ class Liens(unittest.TestCase):
         self.assertIn("`/update-assistant`", sortie)
         self.assertFalse((self.d / ".claude/neoclast-profil").exists())                # signalé, pas posé
         self.assertIn("MISE À JOUR EN ATTENTE", self.demarrer(SOLO_ACCUEIL="non"))     # redit tant que ce n'est pas fait
+
+    @requis
+    def test_pendant_que_la_fabrique_travaille_la_mise_a_jour_attend(self):
+        # C-068 B2 (17/12) : /update-assistant proposé pendant que l'autre session « moulinait pour Solo »
+        if liens.fabrique_en_cours(ROOT, 10 ** 9) is None:
+            self.skipTest("moteur publié : pas de trace d'assemblage à côté de lui")
+        (self.d / ".claude/neoclast-profil").unlink()
+        sortie = self.demarrer(SOLO_ACCUEIL="non", SOLO_FABRIQUE_MIN="100000")     # la trace de l'assemblage est récente
+        self.assertIn("⏳ LA FABRIQUE TRAVAILLE SUR LE MOTEUR", sortie)
+        self.assertNotIn("MISE À JOUR EN ATTENTE", sortie)
+        self.assertIn("MISE À JOUR EN ATTENTE", self.demarrer(SOLO_ACCUEIL="non"))   # témoin : fenêtre close, elle revient
+
+    def test_la_trace_de_la_fabrique(self):
+        with tempfile.TemporaryDirectory() as t:
+            m = Path(t) / "solo"
+            self.assertIsNone(liens.fabrique_en_cours(m, 120))                       # un moteur publié : aucune trace
+            (Path(t) / ".fabrique-solo").write_text(str(int(time.time()) - 600), encoding="utf-8")
+            self.assertEqual(liens.fabrique_en_cours(m, 120), 10)
+            self.assertIsNone(liens.fabrique_en_cours(m, 5))                         # trop ancienne : la mise à jour passe
 
     def test_temoin_une_erreur_rend_le_demarrage_muet(self):
         self.renommer_dans_le_moteur()

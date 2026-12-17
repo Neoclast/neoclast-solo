@@ -122,7 +122,8 @@ def introuvables(racine: Path, moteur: Path, c: dict, okrs: list[str]) -> list[s
     o = []
     for x in (x for v in c["cases"].values() for x in v if x.get("execute", "").count(":")):
         sorte, nom = x["execute"].split(":")
-        if sorte == "skill" and not any((b / ".claude/skills" / nom / "SKILL.md").is_file() for b in (racine, moteur)):
+        if sorte == "skill" and not any((b / ".claude/skills" / nom / "SKILL.md").is_file()      # une commande exécute
+                                        or (b / ".claude/commands" / f"{nom}.md").is_file() for b in (racine, moteur)):   # aussi (C-070 B)
             o.append(f"🧩 « {x['texte']} » : le skill « {nom} » n'est pas installé")
         if sorte == "okr" and nom not in okrs:
             o.append(f"🎯 « {x['texte']} » : l'OKR « {nom} » n'existe pas (objectifs/)")
@@ -231,6 +232,27 @@ def hors_git(racine: Path, refus: type[Exception]) -> None:
     if manque:
         p.write_text(avant + ("\n" if avant and not avant.endswith("\n") else "") + HORS_GIT.splitlines()[0] + "\n"
                      + "".join(l + "\n" for l in manque), encoding="utf-8")
+
+
+def garder_hors_git(racine: Path) -> str:
+    """À chaque page fabriquée (retour d'une instance, C-069 C, 17/12) : les lignes manquantes de `.gitignore` posées
+    sans refus ; un fichier que git suit encore est dit, avec le geste exact. « » quand tout est en place."""
+    import subprocess
+    if not (racine / ".git").exists():
+        return ""
+    chemins = [l for l in HORS_GIT.splitlines() if not l.startswith("#")]
+    p = racine / ".gitignore"
+    avant = p.read_text(encoding="utf-8") if p.is_file() else ""
+    if (manque := [l for l in chemins if l not in avant.splitlines()]):
+        p.write_text(avant + ("\n" if avant and not avant.endswith("\n") else "") + HORS_GIT.splitlines()[0] + "\n"
+                     + "".join(l + "\n" for l in manque), encoding="utf-8")
+    try:
+        suivis = subprocess.run(["git", "-C", str(racine), "ls-files", "--", *chemins], capture_output=True, text=True).stdout.split()
+    except OSError:
+        return ""
+    return (f"🧹 git suit encore {', '.join(suivis)} (une page qui peut montrer des noms privés) : `git rm --cached "
+            f"{' '.join(suivis)}`, puis `git commit -m \"pages hors de git\"` SANS chemin nommé — un commit sur le chemin "
+            "relirait le fichier resté sur le disque. Le fichier reste sur ton ordinateur.") if suivis else ""
 
 
 def poser_segments(racine: Path, brut: dict, refus: type[Exception]) -> list[str]:

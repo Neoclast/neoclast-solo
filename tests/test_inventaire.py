@@ -65,6 +65,22 @@ class Inventaire(unittest.TestCase):
         self.assertEqual(self.crit.regles(self.d, base)["titres_hors_sujet"], ["masseur", "Java"])
         self.assertIn("criteres.regles(racine,", (ROOT / "socle/jobs.py").read_text(encoding="utf-8"))
 
+    def test_deux_sources_dites_au_demarrage(self):
+        # C-069 G (17/12) : la grille fait foi, mais une ligne restée dans config/jobs.yml laisse deux sources.
+        import liens
+        self.crit.poser(self.d, J)
+        f = self.d / self.crit.CRITERES
+        f.write_text(f.read_text(encoding="utf-8").replace("cdi_salaire_min: null", "cdi_salaire_min: 55000"), encoding="utf-8")
+        jobs = self.d / "config/jobs.yml"
+        jobs.parent.mkdir(parents=True, exist_ok=True)
+        texte = jobs.read_text(encoding="utf-8") if jobs.is_file() else "passe_mecanique:\n  cdi_salaire_min: null\n"
+        jobs.write_text(texte.replace("cdi_salaire_min: null", "cdi_salaire_min: 50000"), encoding="utf-8")
+        dit = liens.demarrage(self.d)
+        self.assertIn("🧹 DEUX SOURCES", dit)
+        self.assertIn("(elle dit 50000, la grille dit 55000)", dit)
+        jobs.write_text(jobs.read_text(encoding="utf-8").replace("cdi_salaire_min: 50000", "cdi_salaire_min: null"), encoding="utf-8")
+        self.assertNotIn("DEUX SOURCES", liens.demarrage(self.d))           # témoin : la ligne retirée (null), silence
+
     def test_l_ecart_de_la_vitrine_et_le_skill_commun(self):
         f = self.inv.ecart(self.d, "Expert en IA", "CV de vitrine", "je garde cette formule", J)
         self.assertIn("| Expert en IA | CV de vitrine | je garde cette formule | 16/12/2026 |", f.read_text(encoding="utf-8"))

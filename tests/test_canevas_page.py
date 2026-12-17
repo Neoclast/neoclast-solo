@@ -9,6 +9,7 @@ import io
 import os
 import re
 import sys
+import subprocess
 import tempfile
 import unittest
 from datetime import date
@@ -143,7 +144,8 @@ class Branches(Instance):
         vu = {c["id"]: (c["branche"], c["dans_boussole"]) for c in d["canevas"]}
         self.assertEqual(vu, {"exemple": ("assistant", False), "seances-eleves": ("pro", True), "outil": ("assistant", False),
                               "metier": ("a-ranger", False), "cv": ("a-ranger", False)})
-        self.assertEqual([b["id"] for b in d["branches"]], ["pro", "perso", "famille", "assistant", "a-ranger"])
+        self.assertEqual([b["id"] for b in d["branches"]], ["pro", "perso", "famille", "a-ranger"])   # lot 6 (C-069) : l'assistant
+        # n'est plus une branche ; ses canevas gardent `branche: assistant` et vont sur « Mes skills »
         html = canevas.page(self.d, J).read_text(encoding="utf-8")
         self.assertIn('id="rang-branches"', html)
         self.assertIn('id="seul-boussole"', html)
@@ -188,7 +190,8 @@ class LotB(Instance):
         self.assertEqual(par["seances-ref"]["liens"]["gauche"][0]["canevas"], "compta")       # l'inverse, lu seul
         self.assertNotIn("Métier", [a["nom"] for a in d["attente"]])                       # un parent n'attend pas
         self.assertIn("Trouver un emploi", [a["nom"] for a in d["attente"]])               # témoin : un projet sans canevas
-        self.assertEqual(next(b["titre"] for b in d["branches"] if b["id"] == "assistant"), par["compta"]["projet_nom"])
+        self.assertEqual(d["mes_skills"]["assistant"], [{"canevas": "compta", "nom": par["compta"]["nom"]}])   # lot 6 : en tête
+        self.assertEqual(par["compta"]["projet_nom"], canevas._assistant())         # C-057 d1 : il porte le nom de l'assistant
         code, sortie = self.cli("poser", "x", dit={**DIT, "relie": [{"canevas": "compta", "sens": "vers", "mot": "m"}]})
         self.assertEqual(code, 2)                                                           # témoin : un sens inconnu
         self.assertIn("relie[1].sens", sortie)
@@ -366,9 +369,15 @@ class QuiExecute(Instance):
         self.assertIn("🧩 skill seance", ecran)
         self.assertIn("✋ manuel · hybride", ecran)
         self.assertNotIn("✅", next(l for l in ecran.splitlines() if "Préparer les séances" in l))
+        plat = lambda: " ".join(self.cli("montrer", "seances")[1].split())   # noqa: E731 — l'écran coupe les lignes
+        self.assertIn("le skill « seance » n'est pas installé", plat())                 # témoin du témoin : il se voit
+        (self.d / ".claude/commands").mkdir(parents=True, exist_ok=True)
+        (self.d / ".claude/commands/seance.md").write_text("---\ndescription: d\n---\n", encoding="utf-8")
+        self.assertNotIn("n'est pas installé", plat())                    # C-070 B : une commande exécute aussi
+        (self.d / ".claude/commands/seance.md").unlink()
         (self.d / ".claude/skills/seance").mkdir(parents=True)
         (self.d / ".claude/skills/seance/SKILL.md").write_text("---\nname: seance\n---\n", encoding="utf-8")
-        self.assertNotIn("n'est pas installé", self.cli("montrer", "seances")[1])                 # témoin : installé, silence
+        self.assertNotIn("n'est pas installé", plat())                                            # témoin : installé, silence
         self.cli("poser", "atelier-seance", dit={"projet": "seances", "nom": "Le skill séance", "skill": "seance",
                                                  "cases": {"apporte": ["Des séances prêtes"]}})
         c = {x["id"]: x for x in canevas.donnees(self.d, J)["canevas"]}["seances"]
@@ -394,6 +403,91 @@ class QuiExecute(Instance):
         self.assertNotIn("✅", ligne)
 
 
+class QuatreEtages(Instance):
+    """Lot 6 de la v0.1.7 (retour d'une instance, C-069 § 4) : branche › savoir › projet ; un canevas `skill:` n'est jamais un projet de
+    la grille, il est sur « Mes skills », branché sur les lignes qui le citent ; un moyen (`nature: moyen`) aussi ;
+    l'assistant n'est plus une branche. Le fondateur : « là, c'est un gros fourre-tout »."""
+
+    def poser_tout(self):
+        self.cli("poser", "seances", dit={**DIT, "cases": {**DIT["cases"], "fais": [
+            {"texte": "Préparer les séances", "execute": "skill:seance"}, {"texte": "Ranger la salle"}]}})
+        self.cli("poser", "atelier-seance", dit={"projet": "seances", "nom": "Le skill séance", "skill": "seance",
+                                                 "cases": {"apporte": ["Des séances prêtes"]}})
+        self.cli("poser", "atelier-rdv", dit={"projet": "seances", "nom": "Le skill rdv", "skill": "rdv",
+                                              "cases": {"apporte": ["Des rendez-vous tenus"]}})
+        self.cli("poser", "contenus", dit={"projet": "seances", "nom": "Mes contenus", "nature": "moyen",
+                                           "relie": [{"canevas": "seances", "sens": "sert", "mot": "nourrit"},
+                                                     {"canevas": "atelier-seance", "sens": "servi", "mot": "outil"}],
+                                           "cases": {"apporte": ["Des posts"]}})
+        (self.d / ".claude/skills/seance").mkdir(parents=True)
+        (self.d / ".claude/skills/seance/SKILL.md").write_text("---\nname: seance\n---\n", encoding="utf-8")
+        return canevas.donnees(self.d, J)
+
+    def test_les_etages_et_mes_skills(self):
+        d = self.poser_tout()
+        par = {c["id"]: c for c in d["canevas"]}
+        self.assertEqual({k: par[k]["sorte"] for k in ("seances", "atelier-seance", "contenus")},
+                         {"seances": "projet", "atelier-seance": "skill", "contenus": "moyen"})
+        self.assertNotIn("assistant", [b["id"] for b in d["branches"]])
+        M = d["mes_skills"]
+        self.assertEqual([f["skill"] for f in M["solo"]], ["rdv"])               # le moteur a la commande /rdv
+        moi = {f["skill"]: f for f in M["moi"]}
+        self.assertEqual(moi["seance"]["origine"], "moi")
+        self.assertEqual(moi["seance"]["branche_sur"],
+                         [{"canevas": "seances", "projet": par["seances"]["projet_nom"], "case": "fais", "ligne": "fais:0",
+                           "texte": "Préparer les séances"}])
+        self.assertEqual(M["moyens"][0]["sert"], [{"canevas": "seances", "projet": par["seances"]["projet_nom"]}])
+        perdus = {c["id"] for c in d["canevas"] if c["sorte"] == "skill"} - {f["canevas"] for f in M["solo"] + M["moi"]}
+        self.assertEqual(perdus, set())                                          # aucun skill perdu
+        self.assertEqual(par["atelier-seance"]["fil"], ["Mes skills", "seance"])
+        self.assertEqual(par["seances"]["fil"][-1], par["seances"]["projet_nom"])
+
+    def test_un_skill_introuvable_est_montre_et_nature_gardee(self):
+        self.cli("poser", "atelier-x", dit={"projet": "seances", "nom": "Un skill parti", "skill": "parti",
+                                            "cases": {"apporte": ["x"]}})
+        f = canevas.donnees(self.d, J)["mes_skills"]["moi"]
+        self.assertEqual([(x["skill"], x["origine"]) for x in f], [("parti", "introuvable")])
+        self.assertEqual(self.cli("poser", "y", dit={"projet": "seances", "nom": "y", "nature": "projet",
+                                                     "cases": {"apporte": ["x"]}})[0], 2)
+        self.assertEqual(self.cli("poser", "z", dit={"projet": "seances", "nom": "z", "nature": "moyen", "skill": "rdv",
+                                                     "cases": {"apporte": ["x"]}})[0], 2)
+
+    def test_la_page_porte_la_barre_et_la_vue(self):
+        self.poser_tout()
+        for partage in (False, True):
+            html = canevas.page(self.d, J, partage=partage).read_text(encoding="utf-8")
+            for morceau in ('id="vers-skills" data-cible="skills"', 'id="fil"', 'id="mes-skills"',
+                            'const garde = c => c.exemple || (c.sorte === "projet" && ',
+                            't.dataset.cible = "skills:" + x.execute_vers', 'li.dataset.ligne'):
+                self.assertIn(morceau, html)
+
+
+class PagesHorsDeGit(Instance):
+    """Retour d'une instance (C-069 C, 17/12) : `_vues/canevas-lien.html` était suivi par git, et `git rm --cached` ne
+    se commitait pas sous un commit à chemin nommé. Le moteur pose les lignes et dit le geste exact."""
+
+    def git(self, *a):
+        return subprocess.run(["git", "-C", str(self.d), *a], capture_output=True, text=True)
+
+    def test_les_pages_sortent_de_git(self):
+        if not (self.d / ".git").exists():
+            self.git("init", "-q")
+        self.git("config", "user.email", "t@t"), self.git("config", "user.name", "t")
+        (self.d / ".gitignore").write_text(".DS_Store\n", encoding="utf-8")       # une instance d'avant le lot C
+        (self.d / "_vues").mkdir(exist_ok=True)
+        (self.d / "_vues/canevas-lien.html").write_text("vieille page\n", encoding="utf-8")
+        self.git("add", "-f", ".gitignore", "_vues/canevas-lien.html")
+        self.git("commit", "-q", "-m", "avant")
+        sortie = self.cli("page", "--lien")[1]
+        self.assertIn("🧹 git suit encore _vues/canevas-lien.html", sortie)
+        self.assertIn("SANS chemin nommé", sortie)
+        self.assertIn("_vues/canevas.html", (self.d / ".gitignore").read_text(encoding="utf-8").splitlines())
+        self.git("rm", "-q", "--cached", "_vues/canevas-lien.html")
+        self.git("commit", "-q", "-m", "pages hors de git")
+        self.assertNotIn("🧹", self.cli("page", "--lien")[1])                   # témoin : sorti, silence
+        self.assertEqual(self.git("status", "--porcelain", "--", "_vues/canevas-lien.html", "_vues/canevas.html").stdout, "")
+
+
 class QuestionsDuSkill(unittest.TestCase):
     """C-052 point 7 (lot E, 17/12) : les questions de construction sont dans le skill, pas seulement appliquées par
     l'assistant d'une instance."""
@@ -404,6 +498,14 @@ class QuestionsDuSkill(unittest.TestCase):
                   "c'est une\n     ressource ; où vit-elle ?", "personnes privées", "**activités**", "**tâches**",
                   "ne garde pas de propositions en attente", "`canevas check`"):
             self.assertIn(x, SKILL, x)
+
+    def test_un_skill_d_essai_se_promeut_et_un_brouillon_se_pose_d_une_ligne(self):
+        # v0.1.7 lot 4 : C-063 E (la ligne `!` unique) et F (promouvoir un skill né en séance d'essai)
+        plat = " ".join(SKILL.split())
+        for x in ("perso inscrire .claude/skills/<nom> --depuis brouillons/<nom>", "UNE seule ligne `! python3 scripts/<cli>.py perso inscrire",
+                  "un skill né en séance d'essai", "① son canevas", "② le skill et sa greffe", "③ ses corrections",
+                  "④ ses fichiers de travail listés, proposés un à un", "rien ne se déplace seul"):
+            self.assertIn(x, plat, x)
 
 
 class FrictionsC063(Instance):

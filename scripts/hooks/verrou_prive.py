@@ -3,9 +3,14 @@
 Le lot B (FB-6) lisait la ligne de commande comme un shell simplifié : boucles, globs, expansions, `git`, liens… la
 contournaient (S24-S29). Désormais :
 
-1. Nom : une commande dont le texte nomme `famille`, `compta` ou `experts` (mot entier, casse et accents ignorés) est
-   refusée — même en motif de recherche, même pour écrire — sauf une commande de module (liste fermée, A.4) ou une
-   lecture pure d'un dossier ouvert pour son skill (décision 3 A).
+1. Nom : une commande dont le texte nomme `famille`, `compta` ou `experts` (composant exact, casse et accents ignorés)
+   est refusée — sauf une commande de module (liste fermée, A.4), une lecture pure d'un dossier ouvert pour son skill
+   (décision 3 A), et, depuis la décision A du 17/12/2026 (check Rex), une liste fermée d'emplacements de TEXTE :
+   le motif d'une recherche, le message de `git commit -m`, les mots d'`echo`/`printf`, le nom cherché par find, une
+   phrase (un mot à espace) donnée à ce qui ne lance pas de code, le corps d'un heredoc quand rien ne lance de code.
+   Chaque mot reste jugé comme un CHEMIN, valeurs d'options comprises (`--opt=val`, `if=val`, `-Xval`, `rev:chemin`
+   depuis la racine du dépôt) ; le code (interprètes, programmes d'awk/sed/jq, ce qui lance une commande) garde la
+   règle du mot. Limite assumée : une phrase donnée à un programme inconnu qui l'exécuterait (S36).
 2. Motif : un glob ou des accolades non citées qui peuvent mener au privé (préfixe = la racine ou un ancêtre) ;
    `{a..b}` et les accolades qu'on ne sait pas développer sont refusées, comme au-delà de 256 développements.
 3. Expansion : `$` (sauf `$?`, `$#`), `$'…'`, accent grave, `~+`, `~-`, `eval`, `source`, `.`, `xargs`/`parallel`
@@ -36,7 +41,8 @@ from verrou_git import exemptions_git, git  # noqa: E402
 
 PRIVES = contrat.PRIVES
 MECANIQUE = ("config", "suivi")
-MOT_PRIVE = re.compile(r"(?<![a-z0-9_])(" + "|".join(PRIVES) + r")(?![a-z0-9_])")
+# « - » et « . » collent au nom (check Rex 17/12, C-069 § 5 A) : seul un composant exact mène au dossier privé.
+MOT_PRIVE = re.compile(r"(?<![a-z0-9_.-])(" + "|".join(PRIVES) + r")(?![a-z0-9_.-])")
 LECTEURS = {"cat", "less", "more", "head", "tail", "sed", "awk", "gawk", "nl", "grep", "egrep", "fgrep", "rg", "ag", "ack",
             "find", "fd", "ls", "tree", "strings", "xxd", "od", "hexdump", "bat", "wc", "cp", "rsync", "tar", "zip", "open",
             "diff", "cmp", "jq", "yq", "du", "file", "stat", "base64", "column", "sort", "uniq", "cut", "tac", "rev", "view",
@@ -209,6 +215,10 @@ def ecriture_sensible(p, racine):
         if _dans(p, r / z):
             return z
     reg = contrat.registre_chemin()
+    try:                                  # résolu comme p (un HOME derrière un lien, /var → /private/var) : la règle du
+        reg = Path(_n(reg.parent.resolve())) / reg.name     # mot ne le gardait que par chance (17/12)
+    except (OSError, RuntimeError):
+        pass
     if _cf(p) == _cf(reg) or _dans(p, reg.parent):
         return "~/.config/solo"
     moteur = Path(__file__).resolve().parents[2]
@@ -377,11 +387,19 @@ def juger(commande, ici, racine, maintenant=None, reg=None):
             if raison:
                 return raison
             mt = [m for i, m in enumerate(mt) if i not in exempts]
-        formes = []
-        for m in mt + [x for _, x in redir]:
+        libre_mot, libre_chemin = textes_libres(verbe, mt) if verbe != "git" else (set(), set())
+        formes, fichiers_f = [], []
+        for i, m in enumerate(mt + [x for _, x in redir]):
             for f in (developper(m.texte) if m.meta else [m.texte]):
-                formes.append((f, m.meta))
-        noms_formes += [f for f, _ in formes]
+                if i not in libre_mot:
+                    noms_formes.append(f)
+                if i not in libre_chemin:
+                    formes.append((f, m.meta, ici))
+                    formes += [(v, False, base) for v, base in _valeurs(f, verbe, ici, r)]
+        if verbe == "git":                                         # B : le message lu par -F est une lecture
+            t_ = [m.texte for m in mt]
+            fichiers_f = [t_[i + 1] for i in range(len(t_) - 1) if t_[i] in ("-F", "--file")] + [
+                a.split("=", 1)[1] for a in t_ if a.startswith("--file=")]
         cibles = _cibles_ecrites(verbe, [m.texte for m in mt[1:]], redir)
         if verbe in ECRIVAINS or any(">" in op and not _vers_flux(op, x.texte) for op, x in redir):
             ecrit = True
@@ -403,7 +421,7 @@ def juger(commande, ici, racine, maintenant=None, reg=None):
                 return (f"« {verbe} » et « {z.group(2)} » dans le même texte : un programme n'écrit ni la mécanique du "
                         f"fonds, ni le moteur, ni le harnais" + (" — pour seulement LIRE un fichier, prends l'outil de "
                         "lecture de fichiers (Read), jamais refusé ici" if verbe in LECTEURS_POSSIBLES else ""))
-        for f, meta in formes:
+        for f, meta, _b in formes:
             if re.search(r"(^|/)\.solo(/|$)", _cf(f)):
                 return "« .solo/ » : le journal et les ouvertures ne se touchent que par `fonds` (lectures, ouvrir, fermer)"
             if meta:
@@ -435,14 +453,15 @@ def juger(commande, ici, racine, maintenant=None, reg=None):
                             f"dossier nommé")
         if verbe in ECRIVAINS and verbe not in LECTEURS:
             lus = [m.texte for m in mt[1:] if _chemin_lu(m.texte)]
+        lus += fichiers_f
         for op, x in redir:
             if op in ("<", "<>", "0<") and x.texte:
                 lus.append(x.texte)
-        for f, _ in formes:
+        for f, _, base in formes:
             if not _chemin_lu(f) or f == "/dev/null":
                 continue
             try:
-                p = _resoudre(f.split("*", 1)[0].split("?", 1)[0].split("[", 1)[0] or ".", ici)
+                p = _resoudre(f.split("*", 1)[0].split("?", 1)[0].split("[", 1)[0] or ".", base)
             except Refus as e:
                 return str(e)
             z = prive_de(p, r)
@@ -490,12 +509,76 @@ def juger(commande, ici, racine, maintenant=None, reg=None):
     return None
 
 
+# A (fondateur, « 1 » du 17/12, check Rex) : le nom d'un dossier privé dans un TEXTE n'est plus un refus. Liste fermée des
+# emplacements de texte ; le code (interprètes, programmes d'awk/sed/jq, ce qui lance une commande) garde la règle du mot,
+# et chaque emplacement reste jugé comme un chemin, sauf le motif d'une recherche et le nom cherché par find.
+GREPS = {"grep", "egrep", "fgrep", "rg", "ag", "ack"}
+LANCEURS = INTERPRETES | {"awk", "gawk", "sed", "jq", "yq", "find", "xargs", "parallel", "ssh", "script", "watch", "timeout",
+                          "gtimeout", "make", "open", "xcrun", "expect", "at", "batch", "crontab", "launchctl", "screen",
+                          "tmux", "su", "doas", "sudo", "git", "env", "nohup", "nice", "time", "caffeinate", "command", "exec"}
+FIND_NOMS = {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename"}
+
+
+def textes_libres(verbe, mt):
+    """(indices hors de la règle du mot, indices hors de la règle du chemin) d'un segment — `mt[0]` est le verbe."""
+    mot, chemin = set(), set()
+    t = [m.texte for m in mt]
+    if verbe in GREPS:
+        motif_pris = False
+        for i in range(1, len(t)):
+            if t[i] in ("-e", "--regexp") and i + 1 < len(t) and not mt[i + 1].meta:
+                mot.add(i + 1)
+                chemin.add(i + 1)
+                motif_pris = True
+            elif t[i].startswith("--regexp="):
+                mot.add(i)
+                motif_pris = True
+            elif t[i] in ("-f", "--file") or t[i].startswith("--file="):
+                motif_pris = True
+        premier = next((i for i in range(1, len(t)) if not t[i].startswith("-")), None)
+        if not motif_pris and premier is not None and not mt[premier].meta:
+            mot.add(premier); chemin.add(premier)
+    elif verbe in ("echo", "printf"):
+        mot |= {i for i in range(1, len(t)) if not mt[i].meta}
+    elif verbe == "find":
+        mot |= {i + 1 for i in range(1, len(t) - 1) if t[i] in FIND_NOMS and not mt[i + 1].meta}
+        chemin |= {i + 1 for i in range(1, len(t) - 1) if t[i] in FIND_NOMS and not mt[i + 1].meta}
+    if verbe not in LANCEURS:                                       # une phrase citée : un texte, jugée comme un chemin
+        mot |= {i for i in range(1, len(t)) if " " in t[i] and not mt[i].meta}       # cité ou échappé : un texte
+    return mot, chemin
+
+
+def _valeurs(f, verbe, ici, racine):
+    """Les chemins portés par un mot : `--opt=val`, `cle=val` (dd if=), `-Xval`, et pour git `rev:chemin` (depuis la
+    racine du dépôt, ou depuis ici s'il commence par ./ ou ../)."""
+    out = []
+    m = re.match(r"^(--?[\w-]+|\w+)=(.+)$", f)
+    if m:
+        out.append((m.group(2), ici))
+    elif re.match(r"^-[A-Za-z]", f) and len(f) > 2 and not f.startswith("--") and not (verbe in GREPS and f[1] == "e"):
+        out.append((f[2:], ici))
+    if verbe == "git" and ":" in f and not f.startswith((":", "-")):
+        c = f.split(":", 1)[1]
+        out.append((c, ici if c.startswith(("./", "../")) else (racine or ici)))
+    return out
+
+
 def _sans_exempts(mt):
     verbe, kv = verbe_de(mt)
-    if verbe != "git":
-        return mt
-    exempts, _ = exemptions_git(mt[kv:])
+    if verbe == "git":
+        exempts, _ = exemptions_git(mt[kv:])
+    else:
+        exempts, _ = textes_libres(verbe, mt[kv:])
     return mt[:kv] + [m for i, m in enumerate(mt[kv:]) if i not in exempts]
+
+
+def _heredocs_textes(mots):
+    """Les corps de heredoc sont du texte quand aucun segment de la commande ne lance de code (A, check Rex)."""
+    for seg in segments(mots):
+        mt, _ = _textes(seg)
+        if mt and verbe_de(mt)[0] in LANCEURS:
+            return False
+    return True
 
 
 def _texte_hors_modules(mots, heredocs, racine, ici):
@@ -506,7 +589,7 @@ def _texte_hors_modules(mots, heredocs, racine, ici):
         if mt and kv == 0 and commande_de_module(mt, redir, racine, ici):
             continue
         morceaux += [m.texte for m in _sans_exempts(mt)] + [x.texte for _, x in redir]
-    return _cf(" ".join(morceaux) + " " + " ".join(heredocs))
+    return _cf(" ".join(morceaux) + " " + ("" if _heredocs_textes(mots) else " ".join(heredocs)))
 
 
 def _texte_hors_chemins_ouverts(mots, heredocs, racine, ici, ouverts):
@@ -524,7 +607,7 @@ def _texte_hors_chemins_ouverts(mots, heredocs, racine, ici, ouverts):
             except Refus:
                 pass
             morceaux.append(m.texte)
-    return _cf(" ".join(morceaux) + " " + " ".join(heredocs))
+    return _cf(" ".join(morceaux) + " " + ("" if _heredocs_textes(mots) else " ".join(heredocs)))
 
 
 def _refus_nom(nom):
