@@ -116,3 +116,85 @@ class Lancer(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SortiePrivee(Lancer):
+    """v0.1.8, lot 4 (design C de Rex, décision du fondateur du 17/12) : un contrat par sous-commande, les dépendances
+    sous empreinte avec un environnement hors de l'instance, la sortie privée écrite dans le dossier du skill."""
+
+    def setUp(self):
+        super().setUp()
+        import tempfile
+        from unittest import mock
+        self.venvs = Path(tempfile.mkdtemp()).resolve()
+        p = mock.patch.object(self.l, "VENVS", self.venvs)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def contrat(self, *lignes):
+        self.approuver()
+        with self.registre.open("a", encoding="utf-8") as f:
+            f.write("".join(l + "\n" for l in lignes))
+
+    def test_une_commande_non_declaree_ne_se_lance_pas(self):
+        self.contrat("compta.lancer.inscrire: reseau=non sortie=comptes")
+        self.assertEqual(self.lance("inscrire")[0], 0)
+        code, sortie = self.lance("long")
+        self.assertIsNone(code)
+        self.assertIn("ne lance que ses commandes déclarées : inscrire", sortie)
+        self.assertIsNone(self.lance()[0])                                      # sans commande : refusé aussi
+
+    def test_la_sortie_privee_s_ecrit_dans_le_dossier_du_skill(self):
+        self.contrat("compta.lancer.inscrire: reseau=non sortie=fichier")
+        code, sortie = self.lance("inscrire")
+        self.assertEqual(code, 0, sortie)
+        self.assertNotIn("inscrit : 1 pièce", sortie)                           # la session ne voit qu'une ligne
+        rel = sortie.split("résultat écrit : ")[1].split(" ")[0]
+        self.assertTrue(rel.startswith("compta/.sorties/inscrire-"))
+        self.assertIn("`fonds ouvrir compta/.sorties --pour compta`", sortie)
+        self.assertTrue(self.refus(f"cat {rel}"))                               # fermé tant qu'on ne l'a pas ouvert
+        import lectures
+        lectures.ouvrir(self.d, "compta/.sorties", "compta")
+        self.assertIsNone(self.refus(f"cat {rel}"))                             # ouvert : lisible, 2 h
+        self.assertIn("inscrit : 1 pièce", (self.d / rel).read_text(encoding="utf-8"))
+        self.assertEqual(oct((self.d / rel).stat().st_mode & 0o777), "0o600")
+        ailleurs = self.d.parent / "ailleurs-sorties"
+        ailleurs.mkdir()
+        for x in (self.d / "compta/.sorties").iterdir():
+            x.unlink()
+        (self.d / "compta/.sorties").rmdir()
+        (self.d / "compta/.sorties").symlink_to(ailleurs)                       # à travers un lien : jamais
+        self.assertIn("est un lien", self.lance("inscrire")[1])
+        self.assertEqual(list(ailleurs.iterdir()), [])
+
+    def test_une_commande_reseau_ne_rend_que_des_comptes(self):
+        self.contrat("compta.lancer.long: reseau=gmail.googleapis.com sortie=comptes")
+        code, sortie = self.lance("long")
+        self.assertLess(len(sortie), 1200)
+        self.assertIn("une commande réseau ne rend que des comptes", sortie)
+        self.assertIn("réseau : gmail.googleapis.com", (self.d / ".solo/lectures.log").read_text(encoding="utf-8"))
+        self.contrat("compta.lancer.long: reseau=gmail.googleapis.com sortie=fichier")   # réseau + fichier : ignorée
+        self.assertIn("ne lance que ses commandes déclarées", self.lance("long")[1])
+
+    def test_les_dependances_sous_empreinte_et_l_environnement_hors_instance(self):
+        sk = self.d / ".claude/skills/compta"
+        (sk / "pyproject.toml").write_text("[project]\nname='c'\n", encoding="utf-8")
+        (sk / "uv.lock").write_text("version = 1\n", encoding="utf-8")
+        self.assertIn("sans empreinte au registre", self.lance("inscrire")[1])
+        ligne = self.l.ligne_empreinte(self.d, "compta", "--dependances").splitlines()[-1]
+        self.contrat(ligne)
+        code, sortie = self.lance("inscrire")
+        self.assertIsNone(code)
+        self.assertIn("n'est pas préparé", sortie)
+        self.assertIn("uv sync --frozen", sortie)
+        venv = self.venvs / f"compta-{ligne.split()[-1][:16]}"
+        (venv / "bin").mkdir(parents=True)
+        (venv / "bin/python").symlink_to(sys.executable)
+        self.assertEqual(self.lance("inscrire")[0], 0)                          # préparé : il se lance
+        (sk / "uv.lock").write_text("version = 1\n# un paquet de plus\n", encoding="utf-8")
+        self.assertIn("« uv.lock » de « compta » a changé", self.lance("inscrire")[1])
+
+    def test_le_refus_devant_uv_donne_la_forme_qui_passe(self):
+        raison = self.refus("UV_CACHE_DIR=/tmp/c uv run scripts/ada.py status")
+        self.assertIn("pour le cache : `uv run --cache-dir <dossier>`", raison)
+        self.assertNotIn("--cache-dir", self.refus("PYTHONPATH=/tmp python3 scripts/ada.py status"))   # témoin

@@ -97,6 +97,9 @@ body:not(.vue-skills) #mes-skills { display:none; }
 .schema-liens .centre { font-weight:600; align-self:center; text-align:center; }
 .schema-liens ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 .schema-liens small { display:block; color:var(--doux); font-size:.8rem; }
+.schema-liens .sans-canevas { border:1px dashed var(--doux); border-radius:4px; padding:2px 6px; }
+.schema-liens .groupe { border:1px solid var(--ligne, #ccc); border-radius:6px; padding:6px; }
+.schema-liens .groupe > strong { display:block; font-size:.85rem; margin-bottom:4px; }
 details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { white-space:pre-wrap; font:inherit; margin:4px 0 0; color:var(--doux); }
 .pitchs details { margin:4px 0; } .pitchs details p { white-space:pre-wrap; margin:6px 0 0; }
 @media (max-width: 640px) { .schema-liens { grid-template-columns:1fr; } }
@@ -234,7 +237,7 @@ function filtres() {
   rb.lastChild.dataset.branche = "toutes";
   for (const b of D.branches) {
     const n = C.filter(c => c.sorte === "projet" && c.branche === b.id && (!seul || c.dans_boussole)).length;
-    if (!n && b.id === "a-ranger") continue;
+    if (!n && (b.id === "a-ranger" || !b.projets)) continue;   // C-070 C : une branche sans projet ni canevas ne s'affiche pas
     const x = bouton(b.titre + (n ? " (" + n + ")" : " — rien encore"), branche === b.id, "", null);
     x.dataset.branche = b.id; rb.append(x);
   }
@@ -332,7 +335,8 @@ function carteOkr(o) {
 }
 function lien(x) {
   const li = el("li");
-  if (x.nom) { const b = bouton(x.nom, false, x.canevas); li.append(b); } else li.append(el("span", "", x.canevas + " (introuvable)"));
+  if (x.sans_canevas) li.append(el("span", "sans-canevas", x.nom));                  // C-072 D2 : sans canevas, en pointillé
+  else if (x.nom) { const b = bouton(x.nom, false, x.canevas); li.append(b); } else li.append(el("span", "", x.canevas + " (introuvable)"));
   li.append(el("small", "", x.mot + (x.pourquoi ? " — " + x.pourquoi : ""))); return li;
 }
 function sections() {
@@ -349,7 +353,15 @@ function sections() {
   if (!li.hidden) {
     const cols = [el("ul"), el("div", "centre", un.nom), el("ul")];
     cols[0].append(el("li", "", "Ce qui le sert")); cols[2].append(el("li", "", "Ce qu'il sert"));
-    g.forEach(x => cols[0].append(lien(x))); d.forEach(x => cols[2].append(lien(x)));
+    const poser = (ul, xs) => {                          // C-072 D1 : une case du schéma par groupe, à la place du premier lien
+      const cases = {};
+      for (const x of xs) {
+        if (!x.groupe) { ul.append(lien(x)); continue; }
+        if (!cases[x.groupe]) { const c = el("li", "groupe"); c.append(el("strong", "", x.groupe), el("ul")); cases[x.groupe] = c; ul.append(c); }
+        cases[x.groupe].lastChild.append(lien(x));
+      }
+    };
+    poser(cols[0], g); poser(cols[2], d);
     const sch = el("div", "schema-liens"); sch.append(...cols);
     document.getElementById("schema-liens").replaceChildren(sch);
   }

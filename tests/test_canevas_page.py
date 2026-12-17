@@ -776,3 +776,74 @@ class Methode(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiensSortisDeLaRecette(Instance):
+    """C-072 D1 à D3 et C-070 C (solo v0.1.8, lot 2) : un `groupe` de liens, un lien vers ce qui n'a pas de canevas,
+    `poser --ajout` qui n'écrit que ses clés, une branche sans projet ni canevas qui ne s'affiche pas."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.cli("poser", "seances", dit=DIT)[0], 0)
+        self.assertEqual(self.cli("poser", "emploi", dit={**DIT, "projet": "emploi", "nom": "Mon emploi"})[0], 0)
+
+    def test_d1_d2_groupe_et_lien_sans_canevas(self):
+        relie = [{"canevas": "emploi", "sens": "sert", "mot": "nourrit", "groupe": "Mes engagements"},
+                 {"nom": "Un ancien métier", "sens": "servi", "mot": "d'où vient", "groupe": "Mes engagements"},
+                 {"nom": "Les missions", "sens": "servi", "mot": "terrain d'essai"}]
+        code, sortie = self.cli("poser", "seances", dit={**DIT, "relie": relie})
+        self.assertEqual(code, 0, sortie)
+        c = {x["id"]: x for x in canevas.donnees(self.d, J)["canevas"]}["seances"]
+        self.assertEqual([(x["nom"], x["sans_canevas"], x["groupe"]) for x in c["liens"]["gauche"]],
+                         [("Un ancien métier", True, "Mes engagements"), ("Les missions", True, None)])
+        self.assertEqual((c["liens"]["droite"][0]["canevas"], c["liens"]["droite"][0]["groupe"]), ("emploi", "Mes engagements"))
+        self.assertEqual(canevas.cassees(self.d), [])                           # un nom sans canevas n'est pas cassé
+        for faux, attendu in (({"canevas": "emploi", "nom": "x", "sens": "sert", "mot": "m"}, "jamais les deux"),
+                              ({"sens": "sert", "mot": "m"}, "jamais les deux"),
+                              ({"nom": "x", "sens": "sert", "mot": "m", "groupe": "g" * 61}, "groupe"),
+                              ({"nom": "X", "sens": "sert", "mot": "m"}, None)):
+            with self.subTest(faux):
+                deux = [faux, {"nom": "x", "sens": "sert", "mot": "m"}] if attendu is None else [faux]
+                code, sortie = self.cli("poser", "seances", dit={**DIT, "relie": deux})
+                self.assertIn(attendu or "écrit deux fois", sortie)          # « X » et « x » : le même lien
+        page = (ROOT / "templates/canevas/page.html").read_text(encoding="utf-8")
+        self.assertIn('if (x.sans_canevas) li.append(el("span", "sans-canevas", x.nom));', page)
+        self.assertIn('c.append(el("strong", "", x.groupe), el("ul"))', page)
+
+    def test_d2_un_nom_qui_a_son_canevas_se_cite(self):
+        code, sortie = self.cli("poser", "seances", dit={**DIT, "relie": [{"nom": "Mon emploi", "sens": "sert", "mot": "m"}]})
+        self.assertEqual(code, 0, sortie)
+        code, sortie = self.cli("check")
+        self.assertIn("« Mon emploi » a un canevas (« emploi ») : cite-le par `canevas: emploi`", sortie)
+        self.cli("poser", "seances", dit={**DIT, "relie": [{"nom": "Autre chose", "sens": "sert", "mot": "m"}]})
+        self.assertNotIn("a un canevas", self.cli("check")[1])               # témoin : un nom sans canevas passe
+
+    def test_d3_ajout_n_ecrit_que_ses_cles(self):
+        f = self.d / "canevas/seances.yml"
+        avant = f.read_text(encoding="utf-8")
+        code, sortie = self.cli("poser", "seances", "--ajout", "intro,relie",
+                                dit={"intro": "Pour mes élèves.", "relie": [{"canevas": "emploi", "sens": "sert", "mot": "nourrit"}],
+                                     "cases": {"apporte": ["ne doit pas passer"]}})
+        self.assertEqual(code, 0, sortie)
+        apres = f.read_text(encoding="utf-8")
+        self.assertTrue(apres.startswith(avant.rstrip("\n").split("\nmaj:")[0]))      # le début, octet pour octet
+        lu = yaml.safe_load(apres)
+        self.assertEqual((lu["intro"], lu["relie"][0]["canevas"], lu["cases"]["apporte"]),
+                         ("Pour mes élèves.", "emploi", yaml.safe_load(avant)["cases"]["apporte"]))
+        code, sortie = self.cli("poser", "seances", "--ajout", "intro", dit={"intro": "Autre phrase."})   # rejouable
+        self.assertEqual(yaml.safe_load(f.read_text(encoding="utf-8"))["relie"], lu["relie"])
+        for args, dit, attendu in ((("poser", "absent", "--ajout", "intro"), {"intro": "x"}, "n'existe pas"),
+                                   (("poser", "seances", "--ajout", "cases"), {"cases": {}}, "--ajout : une ou plusieurs"),
+                                   (("poser", "seances", "--ajout", "intro"), {"relie": []}, "porte les clés"),
+                                   (("poser", "seances", "--ajout", "relie"), {"relie": [{"sens": "x"}]}, "relie[1]")):
+            with self.subTest(args):
+                tel = f.read_text(encoding="utf-8")
+                self.assertIn(attendu, self.cli(*args, dit=dit)[1])
+                self.assertEqual(f.read_text(encoding="utf-8"), tel)          # un refus n'écrit rien
+
+    def test_c070_c_une_branche_sans_projet_ne_s_affiche_pas(self):
+        b = {x["id"]: x["projets"] for x in canevas.donnees(self.d, J)["branches"]}
+        self.assertEqual(b["famille"], 0)
+        self.assertEqual(b[canevas.A_RANGER], 2)                               # témoin : les deux projets sans branche
+        page = (ROOT / "templates/canevas/page.html").read_text(encoding="utf-8")
+        self.assertIn('if (!n && (b.id === "a-ranger" || !b.projets)) continue;', page)

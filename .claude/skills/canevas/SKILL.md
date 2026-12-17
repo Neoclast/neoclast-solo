@@ -131,6 +131,9 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   `sens: sert` (ce canevas sert l'autre) ou `servi` (l'autre le sert), `mot` dit le lien (« donne naissance à »,
   « terrain d'essai », « tient les comptes »). Un lien s'écrit d'un seul côté : la page le montre des deux. Un moyen
   (un skill de l'assistant) s'écrit une fois et se relie par `sert` à chaque projet qu'il sert, jamais en double.
+  Ce qui n'a pas de canevas (un ancien métier, des missions) se relie par `nom` au lieu de `canevas`, en pointillé ;
+  `groupe` rassemble plusieurs liens dans une case du schéma. Pour ajouter ces clés à un canevas posé sans le
+  re-poser entier : `canevas poser <nom> --dit <f> --ajout intro,relie` (le reste du fichier ne bouge pas).
   Les `publics` du 🎤 se règlent sur le projet ou son savoir, à la boussole ; seuls les formats validés s'affichent.
 - **Une ligne, ses citations, le privé** (lot C, 16/12) : une ligne peut porter un `id` (on la cite par lui) ;
   `ressource: <chemin>#<ancre>` cite un document de l'instance, qui se déplie sur la page (R5 : citer, jamais recopier ;
@@ -146,7 +149,8 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   créent et ce qui les nourrit · « Le lien » : des routines qui tiennent la relation ET des OKR qui la font grandir
   (un OKR finit, une relation dure) · « Par où » : l'OKR choisit le canal, un skill l'opère s'il existe · « Pour qui »
   et « Avec qui » : à lui · ce que ça rapporte : mesuré par les OKR · ce que ça coûte : tenu par la comptabilité.
-  Sur la ligne : `execute: skill:<nom> | okr:<slug> | routine | manuel`, et `hybride: oui` quand le dernier geste est
+  Sur la ligne : `execute: skill:<nom> | okr:<slug> | routine | manuel` — **un seul exécutant, le principal** ; un
+  second geste (l'un trouve, l'autre décide) se dit dans le détail —, et `hybride: oui` quand le dernier geste est
   à lui — **tout ce qui sort (mail, publication, invitation, paiement) est hybride, jamais promis automatique**. Une
   KR sur un canal dont tu ne lis pas les chiffres est un relevé qu'il fait : dis-le dès que l'OKR est posé. Les
   signaux (❔ activité sans exécutant, lien sans routine ni OKR) disent les skills à construire ensuite : propose,

@@ -18,6 +18,17 @@ de solo, sans aucune exemption nouvelle dans le verrou, et ne lance le script qu
 
 `lancer` n'ouvre aucune lecture : après lui, `cat compta/…` reste refusé. Le contrat du script, écrit dans son
 SKILL.md : il rend des comptes, des identifiants et des confirmations, jamais le contenu d'un document.
+
+**Un skill à sortie privée** (v0.1.8, design C de Rex et décision du fondateur, 17/12/2026 — C-069 § 2) : le registre
+déclare un contrat par sous-commande, `<skill>.lancer.<commande>: reseau=<domaines|non> sortie=<comptes|fichier>`.
+- une sous-commande non déclarée ne se lance pas ; une commande qui va sur le réseau ne rend que des comptes (sortie
+  plus courte encore) et ses domaines se journalisent — une déclaration, rien ne l'impose (pas de mur système) ;
+- `sortie=fichier` : la sortie s'écrit dans le dossier privé du skill (`<motif>/.sorties/<commande>-<horodatage>.txt`,
+  jamais à travers un lien, gardée) ; la session voit une ligne, et lit le fichier par l'ouverture de 2 h ;
+- `<skill>.dependances: <empreinte de pyproject.toml> <empreinte de uv.lock>` : le script tourne avec l'interpréteur
+  d'un environnement préparé une fois par l'utilisateur hors de l'instance (`~/.config/solo/venvs/<skill>-<lock>`),
+  jamais `uv` à chaud ; un octet changé dans l'un des deux fichiers, rien ne se lance. Les jetons du skill vivent
+  hors de l'instance (le trousseau de préférence) et ne passent jamais par l'environnement, les arguments ou la sortie.
 """
 from __future__ import annotations
 
@@ -36,6 +47,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lectures import Refus, contrat  # noqa: E402
 
 SORTIE_MAX = 4096
+SORTIE_RESEAU = 1024                                      # une commande réseau : des comptes, jamais un texte venu d'un mail
+VENVS = Path(os.path.expanduser("~")) / ".config/solo/venvs"
 DUREE_MAX = 300
 ENV_GARDE = ("HOME", "LANG", "LC_ALL", "TZ", "SOLO_DONNEES")
 
@@ -89,25 +102,77 @@ def _arguments(args: list[str], motif: str) -> list[str]:
     return args
 
 
+def _interprete(racine: Path, skill: str) -> str:
+    """L'interpréteur du script : celui de l'instance, ou l'environnement préparé hors d'elle dont le lock est approuvé."""
+    attendu = contrat.dependances().get(skill)
+    projet = racine / ".claude/skills" / skill / "pyproject.toml"
+    if not attendu:
+        if projet.exists() or (projet.parent / "uv.lock").exists():
+            raise Refus(f"« {skill} » a des dépendances (pyproject.toml, uv.lock) sans empreinte au registre : "
+                        f"`fonds empreinte {skill} --dependances` te donne la ligne à coller")
+        return sys.executable
+    for nom, sha in zip(("pyproject.toml", "uv.lock"), attendu):
+        if not hmac.compare_digest(empreinte(_fichier(racine, skill, nom)), sha):
+            raise Refus(f"« {nom} » de « {skill} » a changé depuis que tu l'as approuvé : rien ne se lance. Relis-le, "
+                        f"puis `fonds empreinte {skill} --dependances`")
+    venv = VENVS / f"{skill}-{attendu[1][:16]}"
+    py = venv / "bin/python"
+    if venv.is_symlink() or not venv.is_dir() or not py.exists() or not venv.resolve().is_relative_to(VENVS.resolve()):
+        raise Refus(f"l'environnement de « {skill} » n'est pas préparé. Tape toi-même, une fois :\n! UV_PROJECT_ENVIRONMENT="
+                    f"{venv} uv sync --frozen --project .claude/skills/{skill}")
+    return str(py)
+
+
+def _ecrire_sortie(racine: Path, motif: str, commande: str, texte: str, quand: datetime) -> str:
+    """La sortie privée, dans le dossier du skill, sans jamais suivre un lien ; rend le chemin relatif."""
+    base = motif[:-2] if motif.endswith("/*") else motif
+    dossier = racine / base / ".sorties"
+    for d in (racine / base, dossier):
+        if d.is_symlink():
+            raise Refus(f"{d.relative_to(racine)} est un lien : la sortie ne s'écrit pas")
+    dossier.mkdir(parents=True, exist_ok=True)
+    if not dossier.resolve().is_relative_to((racine / base).resolve()):
+        raise Refus("le dossier des sorties sort du dossier du skill : rien n'est écrit")
+    rel = f"{base}/.sorties/{commande}-{quand.strftime('%Y%m%d-%H%M%S')}.txt"
+    fd = os.open(racine / rel, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(texte)
+    return rel
+
+
 def lancer(racine: Path, skill: str, args: list[str], maintenant: datetime | None = None) -> tuple[int, str]:
-    racine = racine.resolve()
+    racine, quand = racine.resolve(), maintenant or datetime.now()
     f, attendue = _script(racine, skill)
     if not hmac.compare_digest(empreinte(f), attendue):
         raise Refus(f"« {f.name} » a changé depuis que tu l'as approuvé (empreinte) : il ne se lance pas. Relis le "
                     f"changement, puis `fonds empreinte {skill}` te redonne la ligne à coller")
-    _arguments(args, contrat.registre()[skill])
+    motif, cmds = contrat.registre()[skill], contrat.commandes().get(skill)
+    cmd = None
+    if cmds is not None:                                    # un contrat par sous-commande : rien hors de la liste
+        if not args or args[0] not in cmds:
+            raise Refus(f"« {skill} » ne lance que ses commandes déclarées : {', '.join(sorted(cmds)) or 'aucune valide'}")
+        cmd = cmds[args[0]]
+    _arguments(args, motif)
+    py = _interprete(racine, skill)
+    reseau = f" · réseau : {','.join(cmd['reseau'])}" if cmd and cmd["reseau"] else ""
     try:                                                    # le journal d'abord : pas de trace, pas de lancement
-        contrat.ecrire_journal(racine, [f"{(maintenant or datetime.now()).isoformat(timespec='seconds')}\t[lancé pour {skill}] "
-                                        f"{contrat.propre(f.name)}"])
+        contrat.ecrire_journal(racine, [f"{quand.isoformat(timespec='seconds')}\t[lancé pour {skill}] "
+                                        f"{contrat.propre(f.name)}{' ' + args[0] if cmd else ''}{reseau}"])
     except OSError as e:
         raise Refus(f"le journal de l'instance ne s'écrit pas ({e}) : rien n'est lancé")
     env = {k: os.environ[k] for k in ENV_GARDE if k in os.environ} | {"PATH": "/usr/bin:/bin:/usr/local/bin"}
     try:
-        r = subprocess.run([sys.executable, "-I", str(f), *args], cwd=racine, env=env, capture_output=True, text=True,
+        r = subprocess.run([py, "-I", str(f), *args], cwd=racine, env=env, capture_output=True, text=True,
                            timeout=DUREE_MAX, shell=False)
         code, sortie = r.returncode, r.stdout
     except subprocess.TimeoutExpired:
         code, sortie = 124, ""
+    if cmd and cmd["sortie"] == "fichier" and sortie:
+        rel = _ecrire_sortie(racine, motif, args[0], sortie, quand)
+        sortie = (f"📄 résultat écrit : {rel} ({len(sortie.encode())} o), gardé dans le dossier du skill. Lis-le par "
+                  f"l'ouverture de 2 h (`fonds ouvrir {rel.rsplit('/', 1)[0]} --pour {skill}`)")
+    elif cmd and cmd["reseau"] and len(sortie) > SORTIE_RESEAU:
+        sortie = sortie[:SORTIE_RESEAU] + "\n… (sortie coupée : une commande réseau ne rend que des comptes)"
     if len(sortie) > SORTIE_MAX:
         sortie = sortie[:SORTIE_MAX] + "\n… (sortie coupée : un script de skill rend des comptes, pas des documents)"
     if code:
@@ -120,6 +185,10 @@ def ligne_empreinte(racine: Path, skill: str, nom: str | None) -> str:
     racine = racine.resolve()
     if not contrat.SKILL.match(str(skill or "")):
         raise Refus("empreinte <skill> [script.py]")
+    if nom == "--dependances":
+        a, b = (_fichier(racine, skill, x) for x in ("pyproject.toml", "uv.lock"))
+        return (f"Relis {a.relative_to(racine)} et {b.relative_to(racine)} avant de les approuver, puis colle toi-même "
+                f"cette ligne dans {contrat.registre_chemin()} :\n\n{skill}.dependances: {empreinte(a)} {empreinte(b)}")
     nom = nom or (contrat.lancements().get(skill) or (None,))[0]
     if not nom or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,80}\.py", nom):
         raise Refus(f"empreinte {skill} <script.py> : le nom du script, dans .claude/skills/{skill}/")

@@ -56,6 +56,12 @@ domaines_connus:
   fichiers_adresses: [70-organisations/*/_fiche.md, 80-personnes/*.md]
 
 regles:
+  - id: R2-contenu                        # C-071 D : un expéditeur connu qui n'envoie jamais d'offres (articles, lettres) ;
+    actif: false                          # avant les mots-clés de candidature, sinon jamais atteinte. Liste vide : ne prend rien
+    de: []
+    categorie: pubs
+    archiver: true
+    lu: true
   - id: R2-accuse
     objet: '(?i)(candidature (envoyée|reçue)|bien reçue|accusons bonne réception)'
     categorie: cand_envoyees

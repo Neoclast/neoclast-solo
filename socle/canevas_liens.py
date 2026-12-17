@@ -4,7 +4,8 @@ C-057, C-058, C-059, C-060), à côté de `canevas.py`.
 - `intro` : pourquoi ce canevas existe, en une ou deux phrases (`{texte, detail}` : la suite, repliée) ;
   `commanditaire` : qui l'a demandé ou le paie, distinct
   de « Pour qui » (ceux qu'il sert).
-- `relie` : ses liens à d'autres canevas, `[{canevas, sens, mot, pourquoi}]` ; `sens: sert` (ce canevas sert l'autre :
+- `relie` : ses liens à d'autres canevas, `[{canevas, sens, mot, pourquoi}]` (C-072 : `nom` au lieu de `canevas` pour
+  ce qui n'a pas de canevas, dessiné en pointillé ; `groupe` rassemble plusieurs liens dans une case du schéma) ; `sens: sert` (ce canevas sert l'autre :
   à droite du schéma) ou `sens: servi` (l'autre le sert : à gauche) ; `mot` dit le lien (« donne naissance à »,
   « terrain d'essai », « même savoir-faire ») ; `pourquoi` est facultatif. Le lien inverse se lit seul sur l'autre
   canevas : un moyen écrit une fois, relié à dix projets, s'affiche une fois, avec ses dix liens (C-059 point 2).
@@ -44,21 +45,31 @@ def valider(brut: dict, refus: type[Exception]) -> dict:
         out["commanditaire"] = brut["commanditaire"]
     if brut.get("relie") is not None:
         if not isinstance(brut["relie"], list):
-            raise refus("`relie` attend une liste : [{canevas, sens, mot, pourquoi}]")
+            raise refus("`relie` attend une liste : [{canevas | nom, sens, mot, pourquoi?, groupe?}]")
         vus = set()
         for k, r in enumerate(brut["relie"], 1):
-            if not isinstance(r, dict) or not arbre.ID.fullmatch(str(r.get("canevas") or "")):
-                raise refus(f"`relie[{k}].canevas` : le nom court d'un canevas")
+            if not isinstance(r, dict):
+                raise refus(f"`relie[{k}]` : {{canevas | nom, sens, mot, pourquoi?, groupe?}}")
+            if r.get("canevas") is None and r.get("nom") is not None:     # C-072 D2 : ce qui n'a pas de canevas
+                if not isinstance(r["nom"], str) or not r["nom"].strip() or len(r["nom"]) > MOT_MAX:
+                    raise refus(f"`relie[{k}].nom` : ce qui n'a pas de canevas, en quelques mots ({MOT_MAX} au plus)")
+            elif r.get("nom") is not None or not arbre.ID.fullmatch(str(r.get("canevas") or "")):
+                raise refus(f"`relie[{k}]` : `canevas` (le nom court d'un canevas) ou `nom` (ce qui n'en a pas), jamais les deux")
+            if r.get("groupe") is not None and (not isinstance(r["groupe"], str) or not r["groupe"].strip()
+                                                or len(r["groupe"]) > MOT_MAX):
+                raise refus(f"`relie[{k}].groupe` : la case qui rassemble plusieurs liens ({MOT_MAX} caractères au plus)")
             if r.get("sens") not in SENS:
                 raise refus(f"`relie[{k}].sens` : sert (ce canevas sert l'autre) · servi (l'autre le sert)")
             if not isinstance(r.get("mot"), str) or not r["mot"].strip() or len(r["mot"]) > MOT_MAX:
                 raise refus(f"`relie[{k}].mot` : le mot du lien ({MOT_MAX} caractères au plus)")
             if r.get("pourquoi") is not None and (not isinstance(r["pourquoi"], str) or len(r["pourquoi"]) > POURQUOI_MAX):
                 raise refus(f"`relie[{k}].pourquoi` : {POURQUOI_MAX} caractères au plus")
-            if (r["canevas"], r["sens"]) in vus:
-                raise refus(f"`relie` : le lien {r['sens']} « {r['canevas']} » est écrit deux fois")
-            vus.add((r["canevas"], r["sens"]))
-        out["relie"] = [{k: r[k] for k in ("canevas", "sens", "mot", "pourquoi") if r.get(k) is not None} for r in brut["relie"]]
+            cle = r.get("canevas") or "nom:" + r["nom"].strip().casefold()
+            if (cle, r["sens"]) in vus:
+                raise refus(f"`relie` : le lien {r['sens']} « {r.get('canevas') or r['nom']} » est écrit deux fois")
+            vus.add((cle, r["sens"]))
+        out["relie"] = [{k: r[k] for k in ("canevas", "nom", "sens", "mot", "pourquoi", "groupe") if r.get(k) is not None}
+                        for r in brut["relie"]]
     return out
 
 
@@ -109,8 +120,9 @@ def enrichir(racine: Path, cap: dict, tous: list[dict]) -> list[dict]:
         c["pitchs"] = pitchs(racine, c["projet"], publics_de(cap, c["projet"])) if c.get("dimension") == "reference" else []
     for c in tous:
         for r in c.get("relie") or []:
-            autre = par_id.get(r["canevas"])
-            ligne = {"canevas": r["canevas"], "nom": autre["nom"] if autre else None, "mot": r["mot"], "pourquoi": r.get("pourquoi")}
+            autre = par_id.get(r.get("canevas"))
+            ligne = {"canevas": r.get("canevas"), "nom": autre["nom"] if autre else r.get("nom"), "mot": r["mot"],
+                     "pourquoi": r.get("pourquoi"), "groupe": r.get("groupe"), "sans_canevas": "nom" in r}
             c["liens"]["droite" if r["sens"] == "sert" else "gauche"].append(ligne)
             if autre:                                        # le lien se lit aussi depuis l'autre canevas
                 autre["liens"]["gauche" if r["sens"] == "sert" else "droite"].append(
@@ -119,8 +131,9 @@ def enrichir(racine: Path, cap: dict, tous: list[dict]) -> list[dict]:
         for cote in ("gauche", "droite"):
             vus, garde = set(), []
             for x in c["liens"][cote]:
-                if x["canevas"] not in vus:
-                    vus.add(x["canevas"])
+                cle = x["canevas"] or "nom:" + x["nom"]
+                if cle not in vus:
+                    vus.add(cle)
                     garde.append(x)
             c["liens"][cote] = garde
     return [{"id": p["id"], "nom": p.get("nom") or p["id"], "branche": arbre.branche_de(cap, p["id"]) or arbre.A_RANGER}

@@ -26,14 +26,18 @@ qui demande son avis : les règles de ses consignes et ses réglages.
    tel quel, rien n'a été écrit. À la fin, la ligne « 🌱 PROCHAINE MARCHE » qu'elle affiche : redis-la avec tes mots, une
    fois, sans insister. Puis l'étape 1. Un moteur cloné par git, lui, se met à jour par `git pull`.
 1. **Voir, sans rien écrire** : `python3 scripts/<cli>.py init . --maj-reglages --plan`. Lis tout le plan : les lignes
-   `lien`, `fichier`, `remplacer`, `retirer`, les lignes `règle`, les fichiers gardés, et la fin sur ses skills
-   personnels. Rien à poser (« rien à faire ») → dis-le en une phrase et passe à l'étape 6.
+   `lien`, `fichier`, `remplacer`, `retirer`, les lignes `règle`, les fichiers gardés, le bloc **🧩 TON CUSTOM FACE À
+   CETTE MISE À JOUR**, et la fin sur ses skills personnels. Rien à poser (« rien à faire ») → dis-le en une phrase
+   et passe à l'étape 6.
 2. **Trier les règles annoncées en trois groupes**, face à ce que ses consignes disent déjà (`CLAUDE.md`, `AGENTS.md`) :
    - **déjà couverte à sa façon** : ses mots disent la même chose → on garde les siens, pas de doublon ;
    - **nouvelle** : rien chez lui n'en parle → à poser ;
    - **en conflit** : elle contredit une de ses règles → montrée, les deux textes côte à côte, il tranche.
-3. **Montrer avant de poser** : en mots simples, ce qui change (réglages, fichiers), puis un tableau des règles — une
-   ligne par règle : son titre · son groupe · ce que tu proposes. Puis une seule question :
+3. **Montrer avant de poser** : en mots simples, ce qui change (réglages, fichiers) ; puis **ce que la mise à jour
+   touche chez lui**, repris du bloc 🧩 (une ligne par fichier : ✅ rien de sien ne part, ou ⚠️ les lignes à lui qui
+   partiraient, citées) — une ligne ⚠️ se tranche avec lui avant la pose (la garder dans ses consignes après coup, ou
+   la laisser partir) ; puis un tableau des règles — une ligne par règle : son titre · son groupe · ce que tu
+   proposes. Puis une seule question :
    `🥾 1️⃣ je pose tout comme proposé · 2️⃣ avec tes choix · 3️⃣ plus tard`.
 4. **Poser, sur son oui** : la même commande sans `--plan`. Si elle répond qu'une opération est fermée en écriture
    (les réglages du harnais ne s'écrivent pas depuis une session), donne la ligne exacte qu'elle affiche, une seule
@@ -56,6 +60,7 @@ Fermeture : le bloc Sherpa en forme longue (§ 3 du contrat `socle_commun/_METHO
 
 ## Ce que tu ne fais jamais
 - Poser sans avoir montré, ou trancher un conflit de règles à sa place.
+- Poser une mise à jour dont le bloc 🧩 dit qu'une ligne à lui partirait, sans son oui sur cette ligne.
 - Remettre une règle qu'il a retirée exprès.
 - Toucher à un de ses fichiers (un skill, une commande, une note à lui) pour le faire ressembler au moteur.
 - Lui faire taper une commande que tu peux lancer toi-même : le seul geste à sa main est la ligne `!`, quand la pose

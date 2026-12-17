@@ -494,7 +494,7 @@ class Gmail:
             sys.exit(f"Jeton de {profil['emailAddress']}, attendu {adresse} : refus (pas de compte implicite).")
 
     def fils(self, q: str, maximum: int, libelles: list[str] | None = None) -> list[dict]:
-        ids, page = [], None
+        ids, page, self.estimation = [], None, None
         while len(ids) < maximum:
             rep = self._t.list(userId="me", q=q, labelIds=libelles or None,
                                maxResults=min(100, maximum - len(ids)), pageToken=page).execute(num_retries=instance.REPRISES)
@@ -502,6 +502,8 @@ class Gmail:
             page = rep.get("nextPageToken")
             if not page:
                 break
+        if page:                                  # C-071 C : le plafond est atteint, d'autres fils attendent
+            self.estimation = max(int(rep.get("resultSizeEstimate") or 0), len(ids) + 1)
         return [self._t.get(userId="me", id=i, format="metadata", metadataHeaders=HEADERS).execute(num_retries=instance.REPRISES) for i in ids]
 
     def etiqueter(self, fil_id: str, ajouter: list[str], retirer: list[str]) -> None:
@@ -531,9 +533,19 @@ def restreindre_attente(d: Decision) -> Decision:
     return d
 
 
+def conseil_lots(lus: int, total: int | None, maximum: int) -> str | None:
+    """C-071 C : un arriéré plus grand qu'une passe se dit d'avance — combien de lots, et comment les lancer (un
+    `--apply` puis `done` à part : chaque commande seule tient sous le plafond de 120 s de l'outil)."""
+    if not total or total <= maximum:
+        return None
+    lots = -(-total // maximum)
+    return (f"⚠️ {lus} premiers fils sur ~{total} en réception : {lots} lots de {maximum}. Un lot = `tri.py` à blanc, "
+            "jugement, `tri.py --apply` ; `done.py` se lance à part, après le dernier lot (chaque commande seule).")
+
+
 # ─────────────────────────────── CLI ───────────────────────────────
 
-def rapport(decisions: list[Decision], appliquer: bool) -> str:
+def rapport(decisions: list[Decision], appliquer: bool, lots: str | None = None) -> str:
     from collections import Counter
     par_regle = Counter(d.regle for d in decisions)
     lignes = [f"{'APPLIQUÉ' if appliquer else 'DRY-RUN'} · {len(decisions)} fils · "
@@ -549,6 +561,8 @@ def rapport(decisions: list[Decision], appliquer: bool) -> str:
     notes = [d for d in decisions if d.note and "avalé" in d.note]
     if notes:
         lignes.insert(1, "⚠️ ⏳ avalés par un filtre : " + ", ".join(d.fil for d in notes))
+    if lots:
+        lignes.insert(1, lots)
     return "\n".join(lignes)
 
 
@@ -575,12 +589,17 @@ def main(argv: list[str] | None = None) -> int:
         if a.apply:
             sys.exit("--apply refusé sur des fixtures.")
         brut, gmail = json.loads(a.fixtures.read_text(encoding="utf-8")), None
+        lots = None
     else:
         jeton = a.jeton or jeton_par_defaut(cfg)
         gmail = Gmail(cfg["adresse"], jeton)
         brut, vus, par_attente = [], set(), set()
+        lots = None
         for q, libelles in requetes(cfg, a.q):
-            for t in gmail.fils(q, a.max, libelles):
+            fils = gmail.fils(q, a.max, libelles)
+            if libelles is None:
+                lots = conseil_lots(len(fils), gmail.estimation, a.max)
+            for t in fils:
                 if t["id"] not in vus:
                     vus.add(t["id"])
                     brut.append(t)
@@ -614,7 +633,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.json:
         print(json.dumps([asdict(d) for d in decisions], ensure_ascii=False, indent=1))
     else:
-        print(rapport(decisions, a.apply))
+        print(rapport(decisions, a.apply, lots))
     return 0
 
 

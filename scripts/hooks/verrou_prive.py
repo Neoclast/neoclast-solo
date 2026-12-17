@@ -369,7 +369,8 @@ def juger(commande, ici, racine, maintenant=None, reg=None):
         if verbe == "mdfind" and "-onlyin" not in [m.texte for m in mt]:
             return "« mdfind » sans -onlyin cherche aussi dans l'instance entière"
         if verbe in INTERPRETES and any(re.match(r"^\w+=", m.texte) or m.texte == "env" for m in tete):
-            return f"une variable posée devant {verbe} change ce qu'il exécute (PYTHONPATH…) : la commande nue seulement"
+            return (f"une variable posée devant {verbe} change ce qu'il exécute (PYTHONPATH…) : la commande nue seulement"
+                    + (" ; pour le cache : `uv run --cache-dir <dossier>`" if verbe == "uv" else ""))   # C-072, check Rex
         if verbe in ("eval", "source", ".", "parallel", "exec"):
             return f"« {verbe} » exécute un texte qu'on ne voit pas"
         if verbe in INTERPRETES and verbe not in ("python", "python3", "uv") and any(

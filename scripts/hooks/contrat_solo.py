@@ -88,6 +88,42 @@ def lancements(chemin=None):
     return out
 
 
+COMMANDE = re.compile(r"^([a-z0-9][a-z0-9-]{0,40})\.lancer\.([a-z][a-z0-9-]{0,30}):\s*reseau=(non|[a-z0-9.-]+(?:,[a-z0-9.-]+)*)"
+                      r"\s+sortie=(comptes|fichier)$")
+DEPENDANCES = re.compile(r"^([a-z0-9][a-z0-9-]{0,40})\.dependances:\s*([0-9a-f]{64})\s+([0-9a-f]{64})$")
+
+
+def _lignes_registre(chemin=None):
+    f = Path(chemin) if chemin else registre_chemin()
+    try:
+        if f.is_symlink() or not f.is_file() or f.stat().st_size > 64 * 1024:
+            return []
+        return [re.sub(r"\s+#.*$", "", l).strip() for l in f.read_text(encoding="utf-8").splitlines()]
+    except (OSError, UnicodeDecodeError, ValueError):
+        return []
+
+
+def commandes(chemin=None):
+    """{skill: {commande: {reseau: [domaines], sortie}}} : le contrat par sous-commande (v0.1.8, design C de Rex et
+    décision du fondateur, 17/12/2026). Une commande qui va sur le réseau ne rend que des comptes : une ligne
+    `reseau=… sortie=fichier` est ignorée (jamais de texte libre venu du réseau). Le réseau déclaré se journalise ;
+    rien ne l'impose encore (pas de mur système) : une déclaration, pas une protection."""
+    out = {}
+    for ligne in _lignes_registre(chemin):
+        if (d := re.match(r"^([a-z0-9][a-z0-9-]{0,40})\.lancer\.", ligne)):
+            out.setdefault(d.group(1), {})              # une ligne de contrat, même fausse : plus jamais l'ancien mode
+        m = COMMANDE.match(ligne)
+        if m and not (m.group(3) != "non" and m.group(4) != "comptes"):
+            out.setdefault(m.group(1), {})[m.group(2)] = {
+                "reseau": [] if m.group(3) == "non" else m.group(3).split(","), "sortie": m.group(4)}
+    return out
+
+
+def dependances(chemin=None):
+    """{skill: (empreinte de pyproject.toml, empreinte de uv.lock)}, collées par l'utilisateur."""
+    return {m.group(1): (m.group(2), m.group(3)) for m in map(DEPENDANCES.match, _lignes_registre(chemin)) if m}
+
+
 def couvre(motif, rel):
     """Vrai si le dossier `rel` (relatif, NFC) est exactement celui du motif, ou l'enfant direct d'un motif `x/*`."""
     a, b = n(motif).split("/"), n(rel).strip("/").split("/")

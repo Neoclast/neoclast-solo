@@ -163,7 +163,8 @@ def validate(state, root):
                 errors.append(f"{key} : référence de preuve locale introuvable.")
     for action in state["actions"]:
         if not isinstance(action.get("due"), dict) or not isinstance(action["due"].get("text"), str):
-            errors.append(f"{action.get('id')} : échéance structurée invalide.")
+            errors.append(f"{action.get('id')} : échéance structurée invalide — `due` attendu "    # C-071 E
+                          f"{{\"text\": \"…\"}} (la date de revue va dans `review.date`), reçu {json.dumps(action.get('due'))[:60]}.")
         if not isinstance(action.get("priority", 50), int):
             errors.append(f"{action.get('id')} : priorité invalide.")
         if not isinstance(action.get("description", ""), str):

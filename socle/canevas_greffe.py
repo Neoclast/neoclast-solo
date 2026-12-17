@@ -116,7 +116,7 @@ def proposer(c: dict, decl: dict, skill: str, entite: str, porteur: str | None, 
             x["execute"] = f"skill:{skill}"
     if meme:                                                 # une même structure : un lien, jamais les partenaires en double
         relie = [dict(r) for r in apres.get("relie") or []]
-        if not any(r["canevas"] == meme["id"] for r in relie):
+        if not any(r.get("canevas") == meme["id"] for r in relie):
             relie.append({"canevas": meme["id"], "sens": "servi", "mot": f"son « {skill} » est porté par"})
             ajouts.append(("relie", meme["id"]))
         apres["relie"] = relie

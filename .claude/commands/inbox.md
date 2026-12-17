@@ -70,6 +70,9 @@ argument-hint: "[vide = toutes les boîtes] · pro · perso · --compte <boîte>
      accusés (le script refuse, la session aussi) ;
    - un expéditeur qui revient sans règle → une **règle proposée** pour `config/tri.yml` (`actif: false`), jamais
      activée sans GO.
+     Un expéditeur **de contenu** (articles, lettres d'information) dont l'objet contient un mot de candidature
+     (« recruteur », « candidature ») : son adresse s'ajoute à la règle `R2-contenu`, **en tête des règles**. Placée
+     plus bas, elle ne serait jamais atteinte : les mots-clés de candidature prendraient le fil d'abord (C-071 D).
 
 ④ **Le suivi** (la session, par la CLI) : chaque réponse rattachée à l'étape ③ s'écrit dans **sa** fiche et dans
    **l'unique action ouverte** de son dossier. Une ligne « 📨 RÉPONSE REÇUE » du brief (une action `en_attente` dont le `fil` a
@@ -175,6 +178,10 @@ Ce que faisait la commande du courrier, gardé tel quel : la passe de toutes les
   | **répondre** | Plume écrit le brouillon, la ligne passe `[~]` |
   | **classer** | Facteur étiquette et archive, la ligne passe `[x]` avec sa raison |
   | **clore** | la ligne passe `[x]` avec la raison de l'utilisateur, **mot pour mot** |
+  **Fin de chaque lot (C-071 B)** : les lignes closes gardent leur ⭐ dans la boîte, et `done inbox` resterait rouge.
+  Le lot finit donc par **une seule** question, avec le compte : « je retire ⭐ et j'archive les N fils clos ? ». Sur
+  le oui, Facteur retire ⭐ et archive ces fils, **sans les marquer lus** ; sur le non, rien ne bouge dans Gmail.
+  Jamais de geste Gmail sur une ligne close sans ce oui.
   Entre deux lots : l'indicateur de propreté est **recalculé** et affiché, puis « on continue ? ». Rien n'est
   supprimé, rien n'est envoyé.
 - **La boîte perso seule** : `/inbox perso` (= `--compte perso`) · `/inbox perso rapport` (lecture seule).

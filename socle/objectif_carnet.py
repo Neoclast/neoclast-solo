@@ -52,10 +52,11 @@ def noter(js: list[dict], texte: str, sujet: str, le: str | None, aujourd: date)
     import objectif_sprint
     if clos(js):
         raise Refus("cet OKR est clos : une phrase neuve va au carnet de l'OKR suivant")
-    if not isinstance(texte, str) or not texte.strip():
-        raise Refus("--texte : la phrase, mot pour mot, telle qu'il l'a dite")
-    if not isinstance(sujet, str) or not sujet.strip():
-        raise Refus("--sujet : de quoi elle parle, en quelques mots (pour la retrouver)")
+    manque = [m for v, m in ((texte, "--texte : la phrase, mot pour mot, telle qu'il l'a dite"),
+                             (sujet, "--sujet : de quoi elle parle, en quelques mots (pour la retrouver)"))
+              if not isinstance(v, str) or not v.strip()]
+    if manque:                                   # C-071 E : tout ce qui manque, en un seul refus
+        raise Refus(" · ".join(manque))
     try:
         d = date.fromisoformat(le) if le else aujourd
     except ValueError:

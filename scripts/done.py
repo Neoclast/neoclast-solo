@@ -934,6 +934,9 @@ def _main(argv: list[str] | None = None) -> int:
         photo.write_text(json.dumps({"quand": maintenant.isoformat(timespec="seconds"), "non_lus": c["threadsUnread"],
                                      "brouillons": g.brouillons()}), encoding="utf-8")
         print(f"Début de passe ({cfg['compte']}) : {c['threadsUnread']} non lus sur {c['threadsTotal']} en réception.")
+        lots = tri.conseil_lots(min(c["threadsTotal"], 200), c["threadsTotal"], 200)   # C-071 C : le défaut de tri.py
+        if lots:
+            print(lots)
         return 0
 
     debut = json.loads(photo.read_text(encoding="utf-8")) if photo.exists() else None

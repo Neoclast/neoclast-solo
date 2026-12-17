@@ -143,6 +143,7 @@ revue de l'action.
 | **Candidature ouverte / mail de prospection à un organisme** | **pro** (l'adresse pro, `comptes.pro.adresse` de `config/comptes.yml`, via l'alias pro) | **aucune étiquette** à l'envoi : il n'est que dans Envoyés, la fiche de l'organisme s'en souvient | — |
 | **Leur réponse** (organisme) | pro | reste en réception, non lu : `02 📨 Candidatures` + ⭐ + une ligne 💰 (règle 2) | `facteur` |
 | **L'utilisateur répond à leur réponse** | pro | `02 📨 Candidatures/⏳ j'attends d'une réponse`, sort de la réception, revient non lu à leur retour (règle 2 bis) | `facteur` |
+| **Réponse par formulaire à un mail reçu** (`canal=formulaire` : un appel avec un lien vers un questionnaire) | la boîte qui a reçu le mail | pro : `02 📨 Candidatures/2 - Réponses envoyées` · perso : `P4.b/2 - Réponses envoyées`, **jamais ⏳** : la réponse n'est pas passée par Gmail, le dernier message du fil reste le leur et le tri suivant le prendrait pour une réponse revenue (C-071 A) | `facteur` · `concierge` |
 
 - ⚠️ **Ne jamais deviner** : si le mail attendu n'existe pas (mesuré le 14/10 : aucun mail d'opportunité pour
   Freelance.com), on le dit, on ne range rien d'approchant. L'accusé peut arriver quelques minutes à quelques heures

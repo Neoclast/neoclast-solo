@@ -34,7 +34,7 @@ sys.path.insert(0, str(MOTEUR / "socle"))
 import codex  # noqa: E402
 import connecteur_google  # noqa: E402
 from courrier_branchement import branchement_courrier  # noqa: E402
-import droits, enregistrer  # noqa: E402  (enregistrer : la première sauvegarde, 05/12)
+import droits, enregistrer, maj_custom  # noqa: E402  (enregistrer : la première sauvegarde, 05/12)
 import gabarit as gabarit_md  # noqa: E402  (le module ; `gabarit` local = le modèle de réglages)
 import instance  # noqa: E402
 from scan import zones_ecriture, zones_rangement  # noqa: E402,F401  (lues aussi par codex.py)
@@ -743,7 +743,7 @@ def main(argv: list[str] | None = None) -> int:
         for g in gardes:
             print(gabarit_md.ligne_plan(g))
         if (code := droits.garde(ops, x.cible, "--maj-reglages", x.plan)): return code    # droits vérifiés avant d'écrire (01/12)
-        print(instance.dossier_projets(x.cible, x.plan), end="")    # décision B du 06/12/2026 : annoncé, jamais muet
+        print(instance.dossier_projets(x.cible, x.plan) + maj_custom.touche(x.cible, ops), end="")   # avant d'écrire (v0.1.8)
         if x.plan:
             print(f"— plan : {len(ops)} opération(s), rien n'est écrit")
         elif not ops:

@@ -11,6 +11,7 @@ secours. Aucun service extérieur obligatoire.
 
     solo canevas                                  les canevas posés, et leurs trous
     solo canevas poser <nom-court> --dit <fichier>   le canevas entier, en YAML : {projet, nom, cases, a_creuser, …}
+    solo canevas poser <nom-court> --dit <f> --ajout intro,relie   seulement ces clés, le reste du fichier intact
     solo canevas montrer <nom-court | exemple> [--cases a,b]   l'écran : un trait entre deux cases
     solo canevas page [--ouvrir]                  écrit `_vues/canevas.html` (vue générée) et donne son adresse
     solo canevas page --lien                      écrit `_vues/canevas-lien.html`, la même page à publier en lien privé
@@ -205,6 +206,46 @@ def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
     p.parent.mkdir(parents=True, exist_ok=True)
     tracking.atomic_write(p, yaml.safe_dump(c, allow_unicode=True, sort_keys=False, width=110))
     return c | {"id": nom_court, "_doubles": doubles}
+
+
+AJOUTS = ("intro", "commanditaire", "relie")
+
+
+def ajouter(racine: Path, nom_court: str, brut, cles: str, aujourd: date) -> dict:
+    """C-072 D3 : `poser --ajout intro,relie` n'écrit que ces clés, sur un canevas qui existe ; le reste du fichier ne
+    bouge pas d'un octet (sauf `maj`), et la relecture le prouve avant l'écriture."""
+    voulues = [k.strip() for k in (cles or "").split(",") if k.strip()]
+    if not voulues or any(k not in AJOUTS for k in voulues):
+        raise Refus(f"--ajout : une ou plusieurs de {', '.join(AJOUTS)}, séparées par des virgules")
+    if not isinstance(brut, dict) or any(k not in brut for k in voulues):
+        raise Refus(f"--dit : le YAML porte les clés de --ajout ({', '.join(voulues)})")
+    try:
+        p = maison.chemin(racine, nom_court)
+    except maison.HorsInstance as e:
+        raise Refus(str(e)) from None
+    if not p.is_file():
+        raise Refus(f"« {nom_court} » n'existe pas : --ajout complète un canevas posé ; pose-le d'abord en entier")
+    texte = p.read_text(encoding="utf-8")
+    ancien = yaml.safe_load(texte) or {}
+    cap = boussole.lire_cap(racine)
+    c = valider(nom_court, {k: v for k, v in ancien.items() if k != "maj"} | {k: brut[k] for k in voulues},
+                (cap or {}).get("projets") if cap else None, lignes_c.segments(racine))
+    garde, saute = [], False
+    for ligne in texte.splitlines(keepends=True):
+        if ligne[:1] not in (" ", "-", "\n", "#", "") or ligne.startswith("---"):
+            saute = ligne.split(":", 1)[0] in voulues
+            if ligne.startswith("maj:"):
+                ligne = f"maj: '{aujourd.isoformat()}'\n"
+        if not saute:
+            garde.append(ligne)
+    neuf = "".join(garde).rstrip("\n") + "\n" + "".join(
+        yaml.safe_dump({k: c[k]}, allow_unicode=True, sort_keys=False, width=110) for k in voulues if k in c)
+    relu = yaml.safe_load(neuf)
+    reste = [k for k in ancien.keys() | relu.keys() if k not in voulues and k != "maj" and ancien.get(k) != relu.get(k)]
+    if reste or any(relu.get(k) != c.get(k) for k in voulues):
+        raise Refus(f"--ajout : la relecture diffère hors de {', '.join(voulues)} ({', '.join(reste)}) : rien n'est écrit")
+    tracking.atomic_write(p, neuf)
+    return relu | {"id": nom_court}
 
 
 def citation(ids: list[str]) -> str:
@@ -442,7 +483,9 @@ def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = Fal
             "dimensions": [{"icone": i, "nom": n} for i, n in DIMENSIONS.values()], "puce_max": PUCE_MAX,
             "attente": [{"nom": n, **rangement(cap, {"projet": i}), "ancetres": liens.ancetres(cap, i)} for i, n in noms.items()
                         if i not in faits and not boussole.arbre.enfants(cap, i)],   # un parent n'attend jamais son tour (C-060)
-            "branches": [{"id": k, "titre": t} for k, t in titres.items() if k != "assistant"], "savoirs": savoirs,
+            "branches": [{"id": k, "titre": t, "projets": sum(1 for p in (cap or {}).get("projets") or []   # C-070 C
+                                                                if (boussole.branche_de(cap, p.get("id")) or A_RANGER) == k)}
+                         for k, t in titres.items() if k != "assistant"], "savoirs": savoirs,
             "mes_skills": mes_skills,
             "priorite": next(iter(noms.values()), ""), "lien": lien,
             "jour": f"{aujourd.day} {MOIS[aujourd.month - 1]} {aujourd.year}"}
@@ -462,7 +505,11 @@ def cassees(racine: Path) -> list[str]:
                 pourquoi = f"illisible — {str(e).splitlines()[0][:200]}"
             o.append(f"{f.relative_to(racine)} : {pourquoi}")
     for c in tous:
-        o += [f"{c['id']} : relié à « {r['canevas']} », qui n'existe pas" for r in c.get("relie") or [] if r["canevas"] not in ids]
+        o += [f"{c['id']} : relié à « {r['canevas']} », qui n'existe pas" for r in c.get("relie") or [] if r.get("canevas")
+              and r["canevas"] not in ids]
+        o += [f"{c['id']} : « {r['nom']} » a un canevas (« {x['id']} ») : cite-le par `canevas: {x['id']}`"   # C-072 D2
+              for r in c.get("relie") or [] if r.get("nom") for x in tous
+              if r["nom"].strip().casefold() in (x["id"].casefold(), str(x.get("nom") or "").strip().casefold())]
         for x in (x for v in c["cases"].values() for x in v):
             if x.get("ressource") and lignes_c.deplier(racine, x["ressource"])["etat"] == "introuvable":
                 o.append(f"{c['id']} : « {x['texte']} » cite {x['ressource']}, introuvable")
@@ -499,6 +546,7 @@ def main(argv: list[str] | None = None) -> int:
                    default="liste")
     p.add_argument("ident", nargs="?")
     p.add_argument("--dit", type=Path, help="le fichier YAML du canevas entier")
+    p.add_argument("--ajout", help="poser : seulement ces clés (intro, commanditaire, relie) sur un canevas qui existe")
     p.add_argument("--cases", help="montrer : seulement ces cases (clés séparées par des virgules)")
     p.add_argument("--ouvrir", action="store_true", help="page : l'ouvrir dans le navigateur")
     p.add_argument("--lien", action="store_true", help="page : la version à publier en lien privé (artefact)")
@@ -514,7 +562,13 @@ def main(argv: list[str] | None = None) -> int:
     racine = (a.racine or instance.racine()).resolve()
     aujourd = date.fromisoformat(a.date) if a.date else tracking.paris_today()
     try:
-        if a.action == "poser":
+        if a.action == "poser" and a.ajout is not None:      # C-072 D3
+            if not a.dit or not a.dit.is_file() or a.dit.stat().st_size > 64_000:
+                raise Refus("--dit <fichier> : un YAML de 64 Ko au plus")
+            c = ajouter(racine, a.ident or "", _lire_dit(a.dit), a.ajout, aujourd)
+            print(f"✅ « {c.get('nom') or c['id']} » : {a.ajout} posé(s) ; le reste du canevas n'a pas bougé (relu)"
+                  + aligner(racine, c["id"]))
+        elif a.action == "poser":
             if not a.dit or not a.dit.is_file() or a.dit.stat().st_size > 64_000:
                 raise Refus("--dit <fichier> : un YAML de 64 Ko au plus")
             c = poser(racine, a.ident or "", _lire_dit(a.dit), aujourd)
