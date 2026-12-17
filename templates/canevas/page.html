@@ -340,7 +340,10 @@ function sections() {
   const pq = document.getElementById("pourquoi"), tp = document.getElementById("texte-pourquoi");
   const intro = un && un.intro ? (typeof un.intro === "string" ? un.intro : un.intro.texte) : "";
   pq.hidden = !(intro || (un && un.commanditaire));
-  tp.replaceChildren(...(intro ? [el("p", "", intro)] : []), ...(un && un.commanditaire ? [el("p", "", "Commanditaire : " + un.commanditaire)] : []));
+  const suite = un && un.intro && typeof un.intro === "object" && un.intro.detail ? el("details", "suite") : null;
+  if (suite) suite.append(el("summary", "", "lire la suite"), el("p", "", un.intro.detail));   // C-072 : 500, la suite repliée
+  tp.replaceChildren(...(intro ? [el("p", "", intro)] : []), ...(suite ? [suite] : []),
+                     ...(un && un.commanditaire ? [el("p", "", "Commanditaire : " + un.commanditaire)] : []));
   const li = document.getElementById("liaisons"), g = un ? un.liens.gauche : [], d = un ? un.liens.droite : [];
   li.hidden = !(g.length || d.length);
   if (!li.hidden) {

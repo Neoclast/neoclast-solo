@@ -105,6 +105,19 @@ def _contenu(mois, objets, fiche_mois=None):
     return t.json_text({"mois": mois, **({"fiche": fiche_mois} if fiche_mois else {}), "objets": {o["id"]: o for o in objets}})
 
 
+def _ouvert(root, etat, mois, chemin):
+    """Les objets d'un mois que la migration a rangés sans le clore (C-073 A) : son mois n'était pas fini ce jour-là,
+    le fichier n'a pas de fiche ; sa vraie clôture le complète. `None` : le fichier n'existe pas ; sinon il est clos."""
+    if not t.local(root, chemin).exists():
+        return None
+    jours = [re.search(r"(20\d\d-\d\d)-\d\d\.json$", s["path"]) for s in etat.get("snapshots", [])
+             if s.get("purpose") == "copie_avant_migration_schema2"]
+    contenu = t.read_json(t.local(root, chemin))
+    if "fiche" in contenu or not any(j and mois >= j.group(1) for j in jours):
+        raise t.Invalid(f"{mois} est déjà clos ({chemin}) : un règlement tardif part à la clôture suivante.")
+    return contenu["objets"]
+
+
 def _decale(mois, n):
     a, m = map(int, mois.split("-"))
     k = a * 12 + m - 1 + n
@@ -283,8 +296,7 @@ def cloture(root, mois, essai=False, today=None):
     if etat.get("schema_version") != 2:
         raise t.Invalid(f"Le suivi est encore au schéma 1 : lance d'abord `{t.instance.cli()} migrer --essai`.")
     chemin = f"suivi/archives/{mois}.json"
-    if t.local(root, chemin).exists():
-        raise t.Invalid(f"{mois} est déjà clos ({chemin}) : un règlement tardif part à la clôture suivante.")
+    ouvert = _ouvert(root, etat, mois, chemin)
     if mois > (today or t.paris_today()).isoformat()[:7]:
         raise t.Invalid(f"{mois} n'est pas encore commencé : rien à clore.")
     erreurs = integrite_archives(etat, root)
@@ -302,8 +314,12 @@ def cloture(root, mois, essai=False, today=None):
                 continue
             pris.append((groupe, kind, o, closed_on, source))
     nouveau = deepcopy(etat)
-    nouveau["archive_files"].append({"path": chemin, "sha256": "", "count": len(pris)})
-    objets = []
+    deja = [(None, r["kind"], ouvert[r["id"]], r["closed_on"], r["closed_on_source"])
+            for r in etat["archives"] if ouvert is not None and r["path"] == chemin]
+    if ouvert is not None:
+        nouveau["archive_files"] = [f for f in nouveau["archive_files"] if f["path"] != chemin]
+    nouveau["archive_files"].append({"path": chemin, "sha256": "", "count": len(pris) + len(deja)})
+    objets = [o for _, _, o, _, _ in deja]
     for groupe, kind, o, closed_on, source in pris:
         nouveau[groupe] = [x for x in nouveau[groupe] if x["id"] != o["id"]]
         r = fiche(o, kind, chemin, closed_on, source)
@@ -315,13 +331,15 @@ def cloture(root, mois, essai=False, today=None):
     rattrapes = sum(1 for r in nouveau["archives"][len(etat["archives"]):] if r.get("rattrape_de"))
     lignes = [f"Clôture de {mois} : {len(pris)} à archiver ({compte['action']} actions, {compte['liaison']} liaisons, "
               f"{compte['decision']} décisions), dont {rattrapes} réglées avant {mois} ; {restent} réglées après restent."]
-    if not pris:
+    if deja:
+        lignes.append(f"{len(deja)} déjà rangées par la migration, avant la fin du mois : la clôture complète {chemin}.")
+    if not pris and not deja:
         return {"archives": 0, "texte": lignes[0] + "\nRien à archiver : aucun fichier n'est écrit."}
     avant, apres = invariants(etat, root), invariants(nouveau, root)
     if avant["blocages"] != apres["blocages"] or apres["erreurs"]:
         raise t.Invalid("\n".join(lignes) + "\nLe contrôle change après la clôture : rien n'est écrit.\n"
                         + "\n".join(apres["erreurs"]))
-    fm = fiche_du_mois(mois, pris, [a for a in nouveau["actions"] if a.get("status") not in t.TERMINAL])
+    fm = fiche_du_mois(mois, deja + pris, [a for a in nouveau["actions"] if a.get("status") not in t.TERMINAL])
     lignes.append(f"Fiche du mois : 🟢 {fm['terminees']} terminées · ⚪ {fm['abandonnees']} abandonnées · 🔴 "
                   f"{fm['reportees']} reportées (dont {len(fm['reportees_3_mois'])} depuis trois mois) · "
                   f"{fm['nouvelles']} nouvelles · {fm['ouvertes_debut']} ouvertes au début du mois.")
@@ -329,10 +347,17 @@ def cloture(root, mois, essai=False, today=None):
         return {"archives": len(pris), "fiche": fm, "texte": "\n".join(lignes) + "\nEssai à blanc : rien n'est écrit."}
     crees = []
     with t.writer(root):
+        avant_texte = t.local(root, chemin).read_text(encoding="utf-8") if deja else None
         try:
-            nouveau["archive_files"][-1]["sha256"] = _ecrire_neuf(root, chemin, _contenu(mois, objets, fm), crees)
+            if deja:                                    # C-073 A : le fichier ouvert de la migration, complété une fois
+                t.atomic_write(t.local(root, chemin), _contenu(mois, objets, fm))
+                nouveau["archive_files"][-1]["sha256"] = t.digest(t.local(root, chemin))
+            else:
+                nouveau["archive_files"][-1]["sha256"] = _ecrire_neuf(root, chemin, _contenu(mois, objets, fm), crees)
             t.save(root, nouveau, today)
         except BaseException:
+            if avant_texte is not None:
+                t.atomic_write(t.local(root, chemin), avant_texte)
             _defaire(root, etat, crees, [])
             raise
     return {"archives": len(pris), "texte": "\n".join(lignes) + f"\nClos : {chemin} (écrit une fois)."}

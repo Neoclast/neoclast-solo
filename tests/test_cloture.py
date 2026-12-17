@@ -188,9 +188,30 @@ class Cloture(Base):
         [a for a in e["actions"] if a["id"] == "ACT-SUITE"][0].update(status="terminee", evidence=[preuve(JOUR)])
         self.poser(e)
         self.assertEqual([a for a in self.etat()["actions"] if a["id"] == "ACT-SUITE"][0]["closed_on"], JOUR)
-        r = self.jouer("cloture", "2026-12")                    # décembre écrit par la migration : déjà clos
+        # C-073 A : la migration du 17 a rangé le début de décembre sans le clore ; sa vraie clôture le complète
+        r = self.jouer_le("2026-12-31", "cloture", "2026-11")   # témoin : un mois fini avant la migration reste clos
         self.assertEqual(r.returncode, 1)
         self.assertIn("déjà clos", r.stderr)
+        avant = self.photo()
+        r = self.jouer_le("2026-12-31", "cloture", "2026-12", "--essai")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("1 à archiver", r.stdout)
+        self.assertIn("1 déjà rangées par la migration", r.stdout)
+        self.assertIn("🟢 1 terminées · ⚪ 1 abandonnées", r.stdout)            # le mois entier, pas sa seconde moitié
+        self.assertEqual(self.photo(), avant)
+        r = self.jouer_le("2026-12-31", "cloture", "2026-12")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        dec = json.loads((self.d / "suivi/archives/2026-12.json").read_text(encoding="utf-8"))
+        self.assertEqual((sorted(dec["objets"]), dec["fiche"]["terminees"]), (["ACT-DEVIS", "ACT-SUITE"], 1))
+        self.assertEqual([f["count"] for f in self.etat()["archive_files"] if f["path"].endswith("2026-12.json")], [2])
+        self.ok("check", "--integrity")
+        r = self.jouer_le("2026-12-31", "cloture", "2026-12")   # clos pour de bon : écrit une fois
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("déjà clos", r.stderr)
+        e = self.etat()                                          # un règlement tardif de décembre
+        base = {k: v for k, v in self.anciens["ACT-DEVIS"][1].items() if k not in ("evidence", "closed_on")}
+        e["actions"].append({**base, "id": "ACT-TARD", "title": "Tard", "status": "terminee", "evidence": [preuve(JOUR)]})
+        self.poser(e)
         self.assertEqual(self.jouer_le(JOUR, "cloture", "2027-01").returncode, 1)   # mois pas commencé
         avant = self.photo()
         r = self.jouer_le("2027-01-31", "cloture", "2027-01", "--essai")
@@ -202,7 +223,7 @@ class Cloture(Base):
         self.assertEqual(r.returncode, 0, r.stderr)
         e = self.etat()
         self.assertEqual(e["actions"], [])
-        rec = {x["id"]: x for x in e["archives"]}["ACT-SUITE"]
+        rec = {x["id"]: x for x in e["archives"]}["ACT-TARD"]
         self.assertEqual((rec["path"], rec["rattrape_de"], rec["closed_on"]),
                          ("suivi/archives/2027-01.json", "2026-12", JOUR))
         self.ok("check", "--integrity")

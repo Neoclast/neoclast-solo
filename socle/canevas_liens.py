@@ -1,7 +1,8 @@
 """Pourquoi, pour qui, les liens d'un canevas, ses savoirs et ses pitchs (lot B du plan v2, 16/12/2026 — C-052 R1-R3,
 C-057, C-058, C-059, C-060), à côté de `canevas.py`.
 
-- `intro` : pourquoi ce canevas existe, en une ou deux phrases ; `commanditaire` : qui l'a demandé ou le paie, distinct
+- `intro` : pourquoi ce canevas existe, en une ou deux phrases (`{texte, detail}` : la suite, repliée) ;
+  `commanditaire` : qui l'a demandé ou le paie, distinct
   de « Pour qui » (ceux qu'il sert).
 - `relie` : ses liens à d'autres canevas, `[{canevas, sens, mot, pourquoi}]` ; `sens: sert` (ce canevas sert l'autre :
   à droite du schéma) ou `sens: servi` (l'autre le sert : à gauche) ; `mot` dit le lien (« donne naissance à »,
@@ -19,6 +20,7 @@ import boussole_arbre as arbre
 
 SENS = ("sert", "servi")
 MOT_MAX, POURQUOI_MAX, INTRO_MAX = 60, 300, 500
+INTRO_DETAIL_MAX = 3000          # C-072, décision du fondateur : 500 en tête, la suite repliée dans `detail`
 
 
 def valider(brut: dict, refus: type[Exception]) -> dict:
@@ -31,6 +33,10 @@ def valider(brut: dict, refus: type[Exception]) -> dict:
             raise refus(f"`intro` : une ou deux phrases ({INTRO_MAX} caractères au plus)")
         if isinstance(i, dict) and i.get("origine") not in (None, "proposition", "accepte"):
             raise refus("`intro.origine` : proposition · accepte")
+        if isinstance(i, dict) and (set(i) - {"texte", "origine", "detail"} or (i.get("detail") is not None and (
+                not isinstance(i["detail"], str) or not i["detail"].strip() or len(i["detail"]) > INTRO_DETAIL_MAX))):
+            raise refus(f"`intro` : {{texte, origine?, detail?}} — `detail`, la suite de ses mots ({INTRO_DETAIL_MAX} au plus), "
+                        "se lit en « lire la suite »")
         out["intro"] = i
     if brut.get("commanditaire") is not None:
         if not isinstance(brut["commanditaire"], str) or not brut["commanditaire"].strip():

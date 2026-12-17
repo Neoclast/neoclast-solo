@@ -520,6 +520,17 @@ class FrictionsC063(Instance):
         self.assertIn("sans introduction", self.cli("poser", "seances", dit=DIT)[1])           # C-052 : signalé
         self.assertNotIn("sans introduction", self.cli("poser", "seances", dit={**DIT, "intro": "Pour mes élèves."})[1])
         self.assertIn("sa dimension n'est pas dite", self.cli("poser", "seances", dit=DIT)[1])     # témoin : sans skill
+        # C-072 (décision du fondateur : 500, la suite dans le détail) : une introduction longue se replie
+        long = "Le soir, on range ensemble. " * 25
+        self.assertIn("une ou deux phrases", self.cli("poser", "seances", dit={**DIT, "intro": long})[1])
+        code, sortie = self.cli("poser", "seances", dit={**DIT, "intro": {"texte": "Pour que la règle tienne.", "detail": long}})
+        self.assertEqual(code, 0, sortie)
+        self.assertEqual(yaml.safe_load((self.d / "canevas/seances.yml").read_text(encoding="utf-8"))["intro"]["detail"], long)
+        for faux in ({"texte": "x", "detail": 3}, {"texte": "x", "detail": "y" * 3001}, {"texte": "x", "suite": "y"}):
+            with self.subTest(faux):
+                self.assertIn("lire la suite", self.cli("poser", "seances", dit={**DIT, "intro": faux})[1])
+        page = (ROOT / "templates/canevas/page.html").read_text(encoding="utf-8")
+        self.assertIn('el("summary", "", "lire la suite"), el("p", "", un.intro.detail)', page)
         f = self.d / "canevas/seances.yml"
         code, sortie = self.cli("poser", "seances", "--dit", str(f))
         self.assertEqual(code, 0, sortie)
