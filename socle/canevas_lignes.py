@@ -55,6 +55,18 @@ def noms_prives(racine: Path) -> dict[str, str]:
     return {str(k): str(v) for k, v in (_yaml(racine / PRIVE).get("segments") or {}).items()}
 
 
+def exports_prives(racine: Path) -> dict[str, str]:
+    """C-080 B : le texte qu'un skill de l'utilisateur a exporté d'un dossier privé, sur son oui (`canevas prive --dit
+    {ressources: {famille/x.md: texte}}`), hors de git avec les noms réels. Le moteur ne lit jamais le dossier privé."""
+    return {str(k): str(v) for k, v in (_yaml(racine / PRIVE).get("ressources") or {}).items()}
+
+
+def ids_segment(x: dict) -> list[str]:
+    """Les segments d'une ligne : un seul (`segment: aine`) ou plusieurs (`segment: [aine, cadet]`, C-080 B)."""
+    s = x.get("segment")
+    return [str(v) for v in s] if isinstance(s, list) else ([str(s)] if s else [])
+
+
 def valider_ligne(cle: str, x: dict, refus: type[Exception], connus: dict | None) -> dict:
     """Les champs du lot C d'une ligne, contrôlés (le texte, le détail et l'origine restent à `canevas.valider`)."""
     out = {}
@@ -68,11 +80,14 @@ def valider_ligne(cle: str, x: dict, refus: type[Exception], connus: dict | None
             raise refus(f"case `{cle}` : `ressource` : un chemin de l'instance (#ancre facultative) ou une adresse https")
         out["ressource"] = r
     if x.get("segment") is not None:
-        s = str(x["segment"])
-        if connus is not None and s not in connus:
-            raise refus(f"case `{cle}` : segment « {s} » inconnu — un segment se définit une fois (`canevas segment --dit`), "
-                        "puis se cite")
-        out["segment"] = s
+        ids = ids_segment(x)
+        if not ids or not all(ID.fullmatch(s) for s in ids):
+            raise refus(f"case `{cle}` : `segment` : un id de segment, ou une liste d'ids")
+        for s in ids:
+            if connus is not None and s not in connus:
+                raise refus(f"case `{cle}` : segment « {s} » inconnu — un segment se définit une fois (`canevas segment --dit`), "
+                            "puis se cite")
+        out["segment"] = ids[0] if len(ids) == 1 else ids
     if x.get("type") is not None:
         if cle != "avec_qui" or x["type"] not in TYPES:
             raise refus("`type` : seulement dans « Avec qui » — capacite (il te permet de produire) · acces (il t'amène "
@@ -131,13 +146,18 @@ def introuvables(racine: Path, moteur: Path, c: dict, okrs: list[str]) -> list[s
     return o
 
 
+def est_reference(c: dict) -> bool:
+    """📌 la référence de son projet : `dimension: reference`, ou `reference: oui` qui garde sa dimension (C-080 A)."""
+    return c.get("dimension") == "reference" or c.get("reference") is True
+
+
 def signaux(c: dict) -> list[str]:
     """Ce que la page attend encore des partenaires (C-060 § 5.2) et des exécutants (lot H) : rien n'est bloquant."""
     o, avec = [], c["cases"].get("avec_qui") or []
     toutes = [x for v in c["cases"].values() for x in v]
-    if c.get("dimension") == "reference" and (n := sum(1 for x in toutes if x.get("origine") == "proposition")):
+    if est_reference(c) and (n := sum(1 for x in toutes if x.get("origine") == "proposition")):
         o.append(f"📌 {n} proposition(s) en attente sur une référence : chacune se tranche (oui ou non) avant qu'elle fasse foi")
-    if c.get("dimension") == "reference" or any(x.get("execute") for x in toutes):     # le modèle s'applique ici
+    if est_reference(c) or any(x.get("execute") for x in toutes):     # le modèle s'applique ici
         if (n := sum(1 for x in c["cases"].get("fais") or [] if not x.get("execute"))):
             o.append(f"❔ {n} activité(s) sans exécutant dit : un skill, une routine, un OKR, ou toi (`execute:`)")
         if (n := sum(1 for x in c["cases"].get("lien") or [] if not str(x.get("execute", "")).startswith(("routine", "okr:")))):
@@ -146,8 +166,8 @@ def signaux(c: dict) -> list[str]:
         o.append(f"🤝 {n} partenaire(s) sans type : te permet-il de produire (capacite) ou t'amène-t-il ceux qui paient (acces) ?")
     if (n := sum(1 for x in avec if x.get("type") == "acces" and not x.get("proposition"))):
         o.append(f"🤝 {n} partenaire(s) d'accès sans ce qu'il y gagne (`proposition:`) : la ligne reste un vœu")
-    payeurs = {x["segment"] for x in c["cases"].get("pour_qui") or [] if x.get("segment")}
-    if any(x.get("segment") in payeurs for x in avec):
+    payeurs = {s for x in c["cases"].get("pour_qui") or [] for s in ids_segment(x)}
+    if any(set(ids_segment(x)) & payeurs for x in avec):
         o.append("🤝 un segment de « Pour qui » est aussi rangé en partenaire : celui qui paie est un client")
     return o
 
@@ -195,15 +215,22 @@ def pour_la_page(racine: Path, c: dict, partage: bool, skills: dict | None = Non
     """Ajoute à chaque ligne ce que la page montre : la ressource dépliée, le nom du segment (le nom réel seulement hors
     partage), le libellé du type et le partenaire d'un coût."""
     segs, prives = segments(racine), ({} if partage else noms_prives(racine))
+    exports = {} if partage else exports_prives(racine)       # C-080 B : jamais sur la page à partager
     par_id = {x["id"]: x for lignes in c["cases"].values() for x in lignes if x.get("id")}
     for lignes in c["cases"].values():
         for x in lignes:
             if x.get("ressource"):
                 x["deplie"] = deplier(racine, x["ressource"])
-            if x.get("segment"):
-                s = segs.get(x["segment"]) or {}
-                vrai = prives.get(x["segment"]) if s.get("prive") == "oui" else None
-                x["segment_nom"] = (f"{vrai} ({s.get('nom') or x['segment']})" if vrai else str(s.get("nom") or x["segment"]))
+                ex = exports.get(x["ressource"], exports.get(x["ressource"].partition("#")[0]))
+                if x["deplie"]["etat"] == "prive" and ex is not None:
+                    x["deplie"] = {"etat": "ici", "prive": True, "texte": ex[:DEPLIE_MAX] + ("…" if len(ex) > DEPLIE_MAX else "")}
+            noms = []
+            for sid in ids_segment(x):
+                s = segs.get(sid) or {}
+                vrai = prives.get(sid) if s.get("prive") == "oui" else None
+                noms.append(f"{vrai} ({s.get('nom') or sid})" if vrai else str(s.get("nom") or sid))
+            if noms:
+                x["segment_nom"] = " · ".join(noms)
             if x.get("type"):
                 x["type_nom"] = TYPES[x["type"]]
             if x.get("partenaire") in par_id:
@@ -272,14 +299,20 @@ def poser_segments(racine: Path, brut: dict, refus: type[Exception]) -> list[str
 
 
 def poser_prive(racine: Path, brut: dict, refus: type[Exception]) -> list[str]:
-    neufs, segs = (brut or {}).get("segments"), segments(racine)
-    if not isinstance(neufs, dict) or not neufs:
-        raise refus("--dit : {segments: {<id d'un segment privé>: <son nom réel>}}")
+    neufs, segs, res = (brut or {}).get("segments") or {}, segments(racine), (brut or {}).get("ressources") or {}
+    if not isinstance(neufs, dict) or not isinstance(res, dict) or not (neufs or res):
+        raise refus("--dit : {segments: {<id d'un segment privé>: <son nom réel>}, ressources: {<famille/…>: <texte exporté>}}")
+    for k, v in res.items():                                # C-080 B : seulement ce qu'un dossier privé tait
+        if not (Path(str(k).partition("#")[0]).parts[:1] and Path(str(k)).parts[0] in PRIVES) or not isinstance(v, str):
+            raise refus(f"ressource « {k} » : un chemin de {', '.join(p + '/' for p in PRIVES)} et son texte exporté "
+                        "(une ressource hors d'un dossier privé se déplie déjà seule)")
     for k in neufs:
         if (segs.get(str(k)) or {}).get("prive") != "oui":
             raise refus(f"« {k} » n'est pas un segment privé (`canevas segment`, `prive: oui`) : son nom réel n'a rien à faire ici")
     hors_git(racine, refus)                                 # les lignes de .gitignore d'abord, puis le fichier
     tous = noms_prives(racine) | {str(k): str(v) for k, v in neufs.items()}
+    ex = exports_prives(racine) | {str(k): v for k, v in res.items()}
     (racine / PRIVE).parent.mkdir(parents=True, exist_ok=True)
-    (racine / PRIVE).write_text(yaml.safe_dump({"segments": tous}, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    return sorted(str(k) for k in neufs)
+    (racine / PRIVE).write_text(yaml.safe_dump({"segments": tous} | ({"ressources": ex} if ex else {}), allow_unicode=True,
+                                               sort_keys=False), encoding="utf-8")
+    return sorted(str(k) for k in [*neufs, *res])

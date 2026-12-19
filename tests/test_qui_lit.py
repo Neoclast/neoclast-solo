@@ -46,6 +46,19 @@ class QuiLit(unittest.TestCase):
         self.assertIn("⚠️ canevas/donnees-plus.json : son seul lecteur est archivé", maj_custom.touche(self.d, []))
 
 
+    def test_un_point_d_entree_n_est_jamais_orphelin(self):
+        """C-080 D : un skill ou une commande se lance par son nom ; son lecteur archivé ne le rend pas orphelin."""
+        (self.d / ".claude/commands").mkdir(parents=True)
+        (self.d / ".claude/commands/bilan.md").write_text("mon bilan\n", encoding="utf-8")
+        (self.d / "canevas/couche.js").write_text("voir .claude/commands/bilan.md\n", encoding="utf-8")
+        perso.ecrire(self.d, perso.lire(self.d) + [{"chemin": ".claude/commands/bilan.md", "quoi": "q", "pourquoi": "p"}])
+        self.assertTrue(perso.retirer(self.d, "canevas/couche.js"))                      # n'en est pas le seul lecteur utile
+        (self.d / "canevas/_archive").mkdir()
+        (self.d / "canevas/couche.js").rename(self.d / "canevas/_archive/couche.js")
+        bloc = maj_custom.touche(self.d, [])
+        self.assertNotIn("bilan.md : son seul lecteur", bloc)
+        self.assertFalse(maj_custom.entree("canevas/donnees-plus.json"))                  # témoin : une donnée l'est
+
 class Couche(unittest.TestCase):
     PAGE = '<html><body><section id="liaisons"></section><div id="instance-apres-liaisons"></div></body></html>'
 

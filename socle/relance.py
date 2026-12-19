@@ -69,6 +69,14 @@ def charger(racine: Path) -> dict:
     return yaml.safe_load((racine / CONFIG).read_text(encoding="utf-8"))
 
 
+def mode(conf: dict, canal: str, categorie: str = "") -> str:
+    """« relance » ou « point » pour un envoi (C-075 F, C-080 E) : un canal de `sans_relance` reçoit un point, sauf
+    l'organisme dont la catégorie est dans `sans_relance_sauf` (ex. une école ou un organisme de formation)."""
+    if canal not in (conf.get("sans_relance") or []):
+        return "relance"
+    return "relance" if categorie and categorie in (conf.get("sans_relance_sauf") or []) else "point"
+
+
 def lire_etat(racine: Path) -> dict:
     return json.loads((racine / "suivi/etat.json").read_text(encoding="utf-8"))
 
@@ -390,11 +398,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--aide-issues", action="store_true")
+    p.add_argument("--canal", help="/envoye ③ : relance ou point pour ce canal (avec --categorie de l'organisme)")
+    p.add_argument("--categorie", default="")
     a = p.parse_args(argv)
     racine = a.racine.resolve()
     aujourd = date.fromisoformat(a.date) if a.date else date.today()
     if a.aide_issues:
         print(AIDE_ISSUES)
+        return 0
+    if a.canal:
+        print(mode(charger(racine), a.canal, a.categorie))
         return 0
     if a.issues:
         try:

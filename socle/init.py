@@ -292,7 +292,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
         fichier(d, gabarit_md.rendre(MOTEUR, d, dict(assistant=assistant, prenom=prenom, date=jour.isoformat(), raison=raison,
                 modules=", ".join(actifs), cli=cli, dossier=dossier, courrier=branchement_courrier(
                     cli, prenom, "claude" if d == "CLAUDE.md" else "codex") if "email" in actifs and comptes else "")))
-    fichier(gabarit_md.REGISTRE, gabarit_md.texte_registre({o[1]: [t for _, t, _ in gabarit_md.blocs(o[2])] for o in ops if o[1] in docs}))
+    gabarit_md.registres_neufs(fichier, {o[1]: [t for _, t, _ in gabarit_md.blocs(o[2])] for o in ops if o[1] in docs})
     ordre = []
     for rang, x in enumerate(rep.get("priorites") or ["projets"], 1):
         cle = x.get("cle") if isinstance(x, dict) else x
@@ -450,7 +450,7 @@ def plan_ajout(cible: Path, ajouts: list[str], prerequis: bool = True) -> tuple[
 
     def poser(op: tuple) -> None:
         if os.path.lexists(cible / op[1]):
-            if op[0] != "dossier":
+            if op[0] != "dossier" and not gabarit_md.meme(cible / op[1], op):   # C-080 C : le lien déjà juste se tait
                 gardes.append(op[1])
             return
         ops.append(op)

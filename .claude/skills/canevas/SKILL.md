@@ -125,7 +125,9 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   référence** d'un projet (C-057, C-058) : pour un métier, le canevas métier (ce qu'il fait, sa stack, ce qui va sur
   son CV) ; pour une entreprise, celui qu'on montre à un banquier ; pour un service d'une de ses sociétés, son canevas
   produit — `dimension: reference` (📌), un seul par projet, toujours affiché en premier, puis les offres ◆, les
-  stratégies 🧠 et le reste. Le premier canevas proposé pour un projet est sa référence.
+  stratégies 🧠 et le reste. Le premier canevas proposé pour un projet est sa référence. Un canevas qui est la
+  référence de son projet **et** un produit ou une stratégie garde sa dimension et porte `reference: oui` (📌 devant
+  son icône ; C-080 A).
 - **Pourquoi, pour qui, et ses liens** (lot B, 16/12) : `intro` (pourquoi ce canevas existe, une ou deux phrases),
   `commanditaire` (qui l'a demandé ou le paie, distinct de « Pour qui »), `relie: [{canevas, sens, mot, pourquoi}]` —
   `sens: sert` (ce canevas sert l'autre) ou `servi` (l'autre le sert), `mot` dit le lien (« donne naissance à »,
@@ -137,9 +139,12 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   Les `publics` du 🎤 se règlent sur le projet ou son savoir, à la boussole ; seuls les formats validés s'affichent.
 - **Une ligne, ses citations, le privé** (lot C, 16/12) : une ligne peut porter un `id` (on la cite par lui) ;
   `ressource: <chemin>#<ancre>` cite un document de l'instance, qui se déplie sur la page (R5 : citer, jamais recopier ;
-  un dossier privé ne se déplie jamais) ; `segment: <id>` cite un segment défini une fois (`canevas segment --dit`, son
-  `nom` dit un rôle). Une personne privée (un enfant, un proche) : le rôle dans le canevas, `prive: oui`, et son nom réel
-  par `canevas prive --dit`, hors de git ; `canevas page --partage` la laisse de côté. Dans « Avec qui », trois
+  un dossier privé ne se déplie jamais de lui-même) ; `segment: <id>` cite un segment défini une fois (`canevas segment
+  --dit`, son `nom` dit un rôle), `segment: [<id>, <id>]` plusieurs. Une personne privée (un enfant, un proche) : le
+  rôle dans le canevas, `prive: oui`, et son nom réel par `canevas prive --dit`, hors de git ; `canevas page --partage`
+  la laisse de côté. Une ressource d'un dossier privé qu'il veut voir sur sa page : le skill de son projet en exporte le
+  texte, sur son oui, par `canevas prive --dit {ressources: {famille/…: texte}}` (C-080 B) ; 🔒 sur sa page, jamais
+  sur la page à partager. Dans « Avec qui », trois
   questions : il te paie ? un client (« Pour qui ») · il te permet de produire ? `type: capacite`, ses coûts lui sont
   rattachés (`partenaire: <id>` dans « Ce que ça me coûte ») · il t'amène ceux qui paient ? `type: acces`, et
   `proposition:` dit ce qu'il y gagne. Une façon de ranger, pas une invention : tu le présentes ainsi.

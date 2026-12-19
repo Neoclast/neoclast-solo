@@ -49,6 +49,18 @@ class Liens(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         return r.stdout
 
+    def test_un_lien_deja_juste_vers_le_moteur_n_est_pas_dit_autre_contenu(self):
+        """C-080 C : un module qui arrive par la mise à jour retrouve son agent déjà lié au moteur : rien à dire."""
+        a = self.d / ".claude/agents/vitra.md"
+        a.parent.mkdir(parents=True, exist_ok=True)
+        if not os.path.lexists(a):
+            os.symlink(ROOT / ".claude/agents/vitra.md", a)
+        _, _, gardes = init.plan_ajout(self.d, ["catalogue"], prerequis=False)
+        self.assertNotIn(".claude/agents/vitra.md", gardes)
+        a.unlink()
+        a.write_text("mon agent à moi\n", encoding="utf-8")                             # témoin : un vrai autre contenu
+        self.assertIn(".claude/agents/vitra.md", init.plan_ajout(self.d, ["catalogue"], prerequis=False)[2])
+
     @requis
     def test_une_instance_neuve_est_alignee_et_le_demarrage_n_en_dit_rien(self):
         self.assertEqual(liens.morts(self.d), [])

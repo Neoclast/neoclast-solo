@@ -93,13 +93,21 @@ def cites(cible: Path, entrees: list[dict]) -> dict[str, dict]:
                 "archives": [a for a, t in archive.items() if _cite(t, c)]} for c in chemins}
 
 
+ENTREES = (".claude/skills/", ".claude/commands/", ".claude/agents/", ".agents/skills/")
+
+
+def entree(chemin: str) -> bool:
+    """Un point d'entrée (skill, commande, agent) se lance par son nom : personne n'a besoin de le citer (C-080 D)."""
+    return str(chemin).startswith(ENTREES)
+
+
 def qui_lit(cible: Path, entrees: list[dict]) -> str:
     """Les lignes « 🔗 » du bloc 🧩 : chaque fichier custom cité par un autre, et ceux dont le seul lecteur est archivé."""
     out = []
     for c, d in cites(cible, entrees).items():
         if d["par"]:
             out.append(f"🔗 {c} ← cité par {', '.join(d['par'])} : on n'archive pas l'un sans regarder l'autre")
-        elif d["archives"]:
+        elif d["archives"] and not entree(c):
             out.append(f"⚠️ {c} : son seul lecteur est archivé ({', '.join(d['archives'][:2])}) — orphelin, ou à rebrancher")
     return "".join(f"  {l}\n" for l in out)
 
@@ -107,4 +115,4 @@ def qui_lit(cible: Path, entrees: list[dict]) -> str:
 def seul_lecteur(cible: Path, entrees: list[dict], chemin: str) -> list[str]:
     """Les fichiers custom dont `chemin` est le seul lecteur : le retirer les rendrait orphelins (refus de `perso retirer`)."""
     c = chemin.strip().rstrip("/")
-    return [x for x, d in cites(cible, entrees).items() if d["par"] == [c]]
+    return [x for x, d in cites(cible, entrees).items() if d["par"] == [c] and not entree(x)]

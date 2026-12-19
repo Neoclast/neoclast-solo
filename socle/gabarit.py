@@ -39,6 +39,17 @@ class Note(str):
 
 
 
+def meme(chemin: Path, op: tuple) -> bool:
+    """Ce qui est déjà là est ce que le moteur poserait : le lien vers la même cible, ou le fichier mot pour mot (C-080 C :
+    un lien vers le moteur, identique, était dit « autre contenu »)."""
+    try:
+        if op[0] == "lien":
+            return chemin.resolve() == Path(op[2]).resolve()
+        return op[0] == "fichier" and chemin.is_file() and chemin.read_text(encoding="utf-8") == op[2]
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def ligne_plan(g: str) -> str:
     """La ligne du plan `--maj-reglages` pour un élément gardé : une règle des consignes, ou un fichier de l'instance."""
     if isinstance(g, Note):
@@ -127,6 +138,14 @@ def texte_registre(poses: dict[str, list[str]]) -> str:
     return ("# Les règles du gabarit déjà posées une fois dans CLAUDE.md / AGENTS.md. Écrit par solo : une règle que tu\n"
             "# supprimes de ton fichier ne revient pas à la mise à jour tant que son titre est ici.\n"
             + yaml.safe_dump({d: sorted(set(t)) for d, t in poses.items()}, allow_unicode=True, sort_keys=True))
+
+
+def registres_neufs(fichier, poses: dict[str, list[str]]) -> None:
+    """À la création : le registre des règles, et celui des notes de version — une instance neuve n'a rien à migrer,
+    les notes que son moteur livre déjà sont jouées d'office (v0.1.10)."""
+    import notes_version
+    fichier(REGISTRE, texte_registre(poses))
+    fichier(notes_version.REGISTRE, notes_version.texte([v for v, _ in notes_version.notes()]))
 
 
 def anterieures(moteur: Path, doc: str, valeurs: dict) -> dict[str, set[str]]:

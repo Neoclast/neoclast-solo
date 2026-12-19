@@ -117,7 +117,7 @@ def valider(nom_court: str, brut, projets: list[dict] | None, segs: dict | None 
         raise Refus("--dit : un YAML {projet, nom, cases}")
     brut = {k: v for k, v in brut.items() if k not in ("type", "maj", "id")}   # C-063 B : son propre fichier se repose
     inconnues = sorted(set(brut) - {"projet", "nom", "dimension", "skill", "cases", "sans_objet", "a_creuser", "hors_boussole", "branche",
-                                    "intro", "commanditaire", "relie", "greffes", "nature"})
+                                    "intro", "commanditaire", "relie", "greffes", "nature", "reference"})
     cases = brut.get("cases") or {}
     if inconnues or not isinstance(cases, dict) or set(cases) - set(CLES):
         raise Refus(f"clés inconnues : {inconnues or sorted(set(cases) - set(CLES))} ; les cases : {', '.join(CLES)}")
@@ -142,6 +142,10 @@ def valider(nom_court: str, brut, projets: list[dict] | None, segs: dict | None 
         if brut["dimension"] not in DIMENSIONS:
             raise Refus(f"`dimension` : {' · '.join(DIMENSIONS)} (ou rien, tant qu'il ne l'a pas dite)")
         out["dimension"] = brut["dimension"]
+    if brut.get("reference") is not None:                   # C-080 A : 📌 la référence, sans perdre sa dimension
+        if brut["reference"] not in (True, "oui") or brut.get("dimension") == "reference":
+            raise Refus("`reference: oui` : la référence de son projet, à côté de sa dimension (produit, stratégie)")
+        out["reference"] = True
     if brut.get("skill"):
         out["skill"] = _texte(brut["skill"], "skill")
     if brut.get("nature") is not None:                      # lot 6 (C-069) : un moyen sert plusieurs projets
@@ -194,9 +198,9 @@ def creuser_va(x) -> str:
 def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
     cap = boussole.lire_cap(racine)
     c = valider(nom_court, brut, (cap or {}).get("projets") if cap else None, lignes_c.segments(racine)) | {"maj": aujourd.isoformat()}
-    if c.get("dimension") == "reference":                   # C-057 d12 : un seul canevas de référence par projet
+    if lignes_c.est_reference(c):                          # C-057 d12 : un seul canevas de référence par projet
         autre = next((x["id"] for x in poses(racine) if x["id"] != nom_court and x.get("projet") == c["projet"]
-                      and x.get("dimension") == "reference"), None)
+                      and lignes_c.est_reference(x)), None)
         if autre:
             raise Refus(f"« {c['projet']} » a déjà son canevas de référence (« {autre} ») : un seul par projet. "
                         "Change d'abord la dimension de l'autre, sur son oui.")
@@ -210,7 +214,7 @@ def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
     return c | {"id": nom_court, "_doubles": doubles}
 
 
-AJOUTS = ("intro", "commanditaire", "relie", "nature", "hors_boussole", "skill")   # C-078 C : les clés de rangement aussi
+AJOUTS = ("intro", "commanditaire", "relie", "nature", "hors_boussole", "skill", "reference")   # C-078 C : les clés de rangement aussi
 
 
 def ajouter(racine: Path, nom_court: str, brut, cles: str, aujourd: date) -> dict:
@@ -338,7 +342,7 @@ def longues(c: dict) -> int:
 
 
 def icone(c: dict) -> str:
-    return DIMENSIONS[c["dimension"]][0] + " " if c.get("dimension") in DIMENSIONS else ""
+    return ("📌 " if c.get("reference") is True else "") + (DIMENSIONS[c["dimension"]][0] + " " if c.get("dimension") in DIMENSIONS else "")
 
 
 def signaux(c: dict, racine: Path | None = None) -> str:
@@ -377,7 +381,8 @@ def poses(racine: Path) -> list[dict]:
         except (Refus, yaml.YAMLError, AttributeError) as e:
             print(f"⚠️ {f.relative_to(racine)} ignoré : {e}", file=sys.stderr)
     ordre = {d: i for i, d in enumerate(DIMENSIONS)}          # C-057 d5 : la référence, les offres, les stratégies, puis le reste
-    return sorted(out, key=lambda c: (rang.get(c["projet"], len(rang)), ordre.get(c.get("dimension"), len(ordre)), c["id"]))
+    return sorted(out, key=lambda c: (rang.get(c["projet"], len(rang)), 0 if lignes_c.est_reference(c) else
+                                      ordre.get(c.get("dimension"), len(ordre)), c["id"]))
 
 
 def exemple(racine: Path, aujourd: date) -> dict:
@@ -482,6 +487,8 @@ def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = Fal
         c["okr"] = [] if c["exemple"] else objectif_page.du_canevas(racine, c["id"], lien)
         c["trous"] = trous(c)
         c["icone"], c["dimension_nom"] = DIMENSIONS.get(c.get("dimension"), ("", ""))
+        c["reference"] = lignes_c.est_reference(c)                   # C-080 A : 📌 devant sa propre dimension
+        c["icone"] = ("📌 " + c["icone"]).strip() if c.get("dimension") != "reference" and c["reference"] else c["icone"]
         c["a_creuser"] = [creuser_texte(x) + (f" ({TRI[creuser_va(x)]})" if creuser_va(x) else "") for x in c["a_creuser"]]
     titres = {k: (lui if k == "assistant" else t) for k, t in {**boussole.branches(racine), A_RANGER: "À ranger"}.items()}
     mes_skills = skills_c.page(racine, ROOT, tous, titres, noms, partage)      # lot 6 (C-069) : quatre étages, « Mes skills »
@@ -520,8 +527,9 @@ def cassees(racine: Path) -> list[str]:
         for x in (x for v in c["cases"].values() for x in v):
             if x.get("ressource") and lignes_c.deplier(racine, x["ressource"])["etat"] == "introuvable":
                 o.append(f"{c['id']} : « {x['texte']} » cite {x['ressource']}, introuvable")
-            if x.get("segment") and x["segment"] not in segs:
-                o.append(f"{c['id']} : « {x['texte']} » cite le segment « {x['segment']} », absent du registre")
+            for sid in lignes_c.ids_segment(x):
+                if sid not in segs:
+                    o.append(f"{c['id']} : « {x['texte']} » cite le segment « {sid} », absent du registre")
     return o
 
 
@@ -614,7 +622,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.action in ("segment", "prive"):           # lot C : un segment défini une fois ; son nom réel hors de git
             if not a.dit or not a.dit.is_file():
                 raise Refus("--dit <fichier> : " + ("{segments: {<id>: {nom, prive: oui|non}}}" if a.action == "segment"
-                                                   else "{segments: {<id d'un segment privé>: <son nom réel>}}"))
+                                                   else "{segments: {<id privé>: <nom réel>}, ressources: {<famille/…>: <texte>}}"))
             brut = _lire_dit(a.dit)
             faits = (lignes_c.poser_segments if a.action == "segment" else lignes_c.poser_prive)(racine, brut, Refus)
             print(f"✅ {', '.join(faits)} · " + (str(lignes_c.SEGMENTS) if a.action == "segment"

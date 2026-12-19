@@ -60,8 +60,10 @@ la banque `10-<prénom>/plume/exemples/reponses-formulaires.md`, et la valeur du
 Une seule date de relance **R**, calculée une fois : envoi **+10 jours** pour une offre, **J+7** pour un organisme.
 Elle s'écrit trois fois, à l'identique : `relance_le` de l'échange, `echeance` de l'opportunité (offre) et date de
 revue de l'action. **Un canal sans relance** (`sans_relance:` de `config/relances.yml`, lu d'abord ; C-075 F) : le
-même R devient un **point** — `point_le=<R>` au lieu de `relance_le`, l'action dit « faire le point le R, sans
-relancer », et aucune action de relance ne naît.
+même R devient un **point**, sauf pour un organisme dont la `categorie` est dans `sans_relance_sauf:` (C-080 E : la
+règle de l'utilisateur gagne) ; `solo relance --canal <canal> --categorie <categorie>` dit lequel. Un point :
+`point_le=<R>` au lieu de `relance_le`, l'action dit « faire le point le R, sans relancer », et aucune action de
+relance ne naît.
 1. **L'échange** (le message, gelé une fois `envoye`) :
    ```
    python3 scripts/solo.py fiche new echange organisation=<slug> type_echange=<candidature|relance-1|relance-2|reponse|…> \

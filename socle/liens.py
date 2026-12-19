@@ -88,7 +88,8 @@ def realigner(racine: Path, ecrire: bool = True) -> tuple[list[str], list[str], 
     retires += [op[1] for op in surs if op[0] == "retirer" and op[1] not in retires]
     if ecrire and surs:
         init.appliquer_ajout(surs, racine)
-    return retires, [op[1] for op in surs if op[0] in ("lien", "fichier")], len(reste)
+    import notes_version                               # une note de version pas encore jouée attend aussi (v0.1.10)
+    return retires, [op[1] for op in surs if op[0] in ("lien", "fichier")], len(reste) + len(notes_version.a_jouer(racine))
 
 
 def _nom(rel: str) -> str:
@@ -282,7 +283,7 @@ def message(retires: list[str], poses: list[str], reste: int, table: dict[str, s
                       "règle(s) attendent, mais ne propose pas `/update-assistant` maintenant ; dis-lui qu'on attend la fin "
                       "du travail sur le moteur (C-068 B2). La routine passe.")
     elif reste:
-        lignes.append(f"🔄 MISE À JOUR EN ATTENTE — {reste} réglage(s) ou règle(s) du moteur ne sont pas encore posés chez "
+        lignes.append(f"🔄 MISE À JOUR EN ATTENTE — {reste} réglage(s), règle(s) ou note(s) de version du moteur attendent chez "
                       "lui : propose `/update-assistant` en premier, avant la routine du matin (une mise à jour en cours "
                       "passe avant le reste). « Plus tard » est une réponse : tu le rediras à la prochaine session.")
     return "\n".join(lignes)

@@ -245,6 +245,10 @@ if __name__ == "__main__":
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/lint.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["canevas"]:  # le canevas d'une proposition de valeur, à l'écran et sur sa page locale (socle/canevas.py)
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/canevas.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["notes"]:  # la note de version livrée avec le moteur, jouée par /update-assistant (v0.1.10)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "socle"))
+        import notes_version
+        sys.exit(notes_version.main(sys.argv[2:]))
     if sys.argv[1:2] == ["lexique"]:  # les noms propres de l'utilisateur (socle/lexique.py, C-069 F) : PyYAML via uv
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/lexique.py"), *sys.argv[2:]])
     if sys.argv[1:3] == ["skill", "progres"]:  # le skill qui progresse avec des faits réels (socle/progres.py, 19/12)

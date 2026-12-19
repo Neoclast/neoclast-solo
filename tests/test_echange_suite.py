@@ -58,6 +58,15 @@ class Suite(base.Pour):
         import yaml
         self.assertEqual(yaml.safe_load((ROOT / "templates/config/relances.yml").read_text(encoding="utf-8"))["sans_relance"], [])
 
+    def test_e_l_exception_declaree_a_sans_relance_gagne(self):
+        """C-080 E : la plateforme reçoit un point, sauf la catégorie d'organisme relancée quand même."""
+        import relance
+        conf = {"sans_relance": ["plateforme"], "sans_relance_sauf": ["organisme_formation"]}
+        self.assertEqual(relance.mode(conf, "plateforme", "organisme_formation"), "relance")
+        self.assertEqual(relance.mode(conf, "plateforme", "entreprise"), "point")               # témoin : hors exception
+        self.assertEqual(relance.mode({"sans_relance": ["plateforme"]}, "plateforme", "organisme_formation"), "point")
+        self.assertEqual(relance.mode(conf, "email_pro", "entreprise"), "relance")               # un canal ordinaire
+
 
 if __name__ == "__main__":
     unittest.main()

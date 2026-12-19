@@ -242,7 +242,7 @@ const el = (nom, classe, texte) => { const e = document.createElement(nom); if (
 const pastille = c => { const p = el("span", "pt"); p.style.setProperty("--c", c.couleur); p.title = c.projet_nom; return p; };
 const dim = c => { const s = el("span", "dim", c.icone || ""); s.setAttribute("aria-hidden", "true"); return s; };
 const dimNom = c => { const f = document.createDocumentFragment(); if (c.icone) f.append(dim(c), " "); f.append(c.nom); return f; };
-const montres = () => choix === "global" ? visibles() : choix === "recap" ? visibles().filter(c => !c.exemple && c.dimension === "reference")
+const montres = () => choix === "global" ? visibles() : choix === "recap" ? visibles().filter(c => !c.exemple && c.reference)
   : C.filter(c => c.id === (vueSkills() ? skillChoisi() : choix));
 const fichesSkills = () => [...D.mes_skills.assistant, ...D.mes_skills.solo, ...D.mes_skills.moi, ...D.mes_skills.moyens];
 function skillChoisi() {                                 // C-079 A : jamais un panneau vide — l'ancre, sinon la première fiche
@@ -276,7 +276,7 @@ function filtres() {
   rs.lastChild.dataset.savoir = "tous";
   for (const s of sv) { const x = bouton(s.nom, savoir === s.id, "", null); x.dataset.savoir = s.id; rs.append(x); }
   if (branche !== "toutes") {                            // le récap d'une branche : ses canevas de référence superposés
-    const refs = visibles().filter(c => !c.exemple && c.dimension === "reference").length;
+    const refs = visibles().filter(c => !c.exemple && c.reference).length;
     const t = (D.branches.find(b => b.id === branche) || {}).titre || branche;
     rb.append(bouton("📌 Récap " + t + (refs ? "" : " — rien encore"), choix === "recap", refs ? "recap" : "", null, !refs));
   }
@@ -325,7 +325,7 @@ function caseDe(k) {
     if (plus) corps.append(el("small", "", plus));
     if (x.deplie) {                                        // R5 : la ressource citée se déplie, jamais recopiée
       const d = el("details", "ressource"), e = x.deplie.etat;
-      d.append(el("summary", "", "Ressource : " + x.ressource));
+      d.append(el("summary", "", (x.deplie.prive ? "🔒 Ressource privée, sur ta page seulement : " : "Ressource : ") + x.ressource));
       d.append(el(e === "ici" ? "pre" : "p", "", e === "ici" ? x.deplie.texte : e === "hors" ? "Hors de portée, non vérifiée."
         : e === "prive" ? "Dans un dossier privé : ouvre-la chez toi." : "Introuvable : ton assistant la cherchera."));
       corps.append(d);

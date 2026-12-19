@@ -28,7 +28,13 @@ qui demande son avis : les règles de ses consignes et ses réglages.
 1. **Voir, sans rien écrire** : `python3 scripts/<cli>.py init . --maj-reglages --plan`. Lis tout le plan : les lignes
    `lien`, `fichier`, `remplacer`, `retirer`, les lignes `règle`, les fichiers gardés, le bloc **🧩 TON CUSTOM FACE À
    CETTE MISE À JOUR**, et la fin sur ses skills personnels. Rien à poser (« rien à faire ») → dis-le en une phrase
-   et passe à l'étape 6.
+   et passe à l'étape 1 bis.
+1 bis. **La note de version** (le moteur la livre depuis la v0.1.10) : `python3 scripts/<cli>.py notes`. Une note
+   affichée se suit dans l'ordre qu'elle donne, son préambule d'abord (commiter l'état en cours avant toute pose).
+   Chaque point dit « Concerne ton instance si … » : vérifie ce signe chez lui ; absent → « rien à migrer » en une
+   ligne ; présent → son AVANT → APRÈS, montré à l'étape 3 avec le reste, migré sur son oui. Un custom qu'il garde,
+   meilleur ou différent, se propose aux autres par `/contribute`. Note jouée jusqu'au bout → `notes jouee
+   <version>` ; jamais sur un « plus tard ». Aucune note et rien à poser → l'étape 6.
 2. **Trier les règles annoncées en trois groupes**, face à ce que ses consignes disent déjà (`CLAUDE.md`, `AGENTS.md`) :
    - **déjà couverte à sa façon** : ses mots disent la même chose → on garde les siens, pas de doublon ;
    - **nouvelle** : rien chez lui n'en parle → à poser ;

@@ -70,6 +70,20 @@ class Instance(unittest.TestCase):
 
 
 class Poser(Instance):
+    def test_la_reference_garde_sa_dimension(self):
+        """C-080 A : 📌 la référence d'un projet qui est aussi un produit, sans perdre ◆."""
+        self.assertEqual(self.cli("poser", "offre", dit={**DIT, "dimension": "produit", "reference": "oui"})[0], 0)
+        self.assertEqual(self.cli("poser", "atelier", dit={**DIT, "dimension": "strategie"})[0], 0)
+        c = {x["id"]: x for x in canevas.donnees(self.d, J)["canevas"]}
+        self.assertEqual((c["offre"]["dimension"], c["offre"]["reference"], c["offre"]["icone"]), ("produit", True, "📌 ◆"))
+        self.assertFalse(c["atelier"]["reference"])                                       # témoin : sans le champ
+        ids = [x["id"] for x in canevas.poses(self.d) if x["projet"] == "seances"]
+        self.assertEqual(ids[0], "offre")                                                 # en tête de ses canevas
+        code, _ = self.cli("poser", "autre", dit={**DIT, "dimension": "reference"})
+        self.assertNotEqual(code, 0)                                                      # une seule référence par projet
+        code, _ = self.cli("poser", "double", dit={**DIT, "dimension": "reference", "reference": "oui"})
+        self.assertNotEqual(code, 0)                                                      # le champ ne double pas la dimension
+
     def test_le_canevas_se_garde_et_ses_trous_se_comptent(self):
         code, sortie = self.cli("poser", "seances-eleves", dit=DIT)
         self.assertEqual(code, 0, sortie)
@@ -259,6 +273,30 @@ class LotC(Instance):
         mauvais = {**dit, "cases": {**dit["cases"], "coute": [{"texte": "x", "partenaire": "mairie"}]}}
         self.assertIn("type capacite", self.cli("poser", "seances", dit=mauvais)[1])  # témoin : un coût rattaché à rien
         self.assertIn("n'est pas un segment privé", self.dire("prive", {"segments": {"autre": "Zoé"}})[1])
+
+    def test_une_ressource_privee_exportee_se_deplie_sur_sa_page_seulement(self):
+        """C-080 B : le skill exporte le texte (hors de git) ; la page de l'utilisateur le montre, la page à partager le tait.
+        Plusieurs segments sur une ligne."""
+        (self.d / "famille").mkdir(exist_ok=True)
+        (self.d / "famille/maison.md").write_text("le vrai fichier, jamais lu par le moteur\n", encoding="utf-8")
+        self.dire("segment", {"segments": {"aine": {"nom": "L'aîné", "prive": "oui"}, "cadet": {"nom": "Le cadet", "prive": "oui"}}})
+        self.assertEqual(self.dire("prive", {"segments": {"aine": "Paul"}, "ressources": {"famille/maison.md": "Coucher 21 h"}})[0], 0)
+        self.assertIn("Paul", (self.d / "canevas/_prive.yml").read_text(encoding="utf-8"))  # les deux clés gardées
+        self.assertIn("chemin de famille/", self.dire("prive", {"ressources": {"docs/x.md": "t"}})[1])   # témoin : hors privé
+        dit = {**DIT, "cases": {**DIT["cases"], "pour_qui": [{"texte": "Mes deux fils", "segment": ["aine", "cadet"]}],
+                                "appui": [{"texte": "Le règlement", "ressource": "famille/maison.md"}]}}
+        self.assertEqual(self.cli("poser", "maison", dit=dit)[0], 0)
+        moi = {c["id"]: c for c in canevas.donnees(self.d, J)["canevas"]}["maison"]["cases"]
+        self.assertEqual(moi["appui"][0]["deplie"], {"etat": "ici", "prive": True, "texte": "Coucher 21 h"})
+        self.assertEqual(moi["pour_qui"][0]["segment_nom"], "Paul (L'aîné) · Le cadet")
+        part = {c["id"]: c for c in canevas.donnees(self.d, J, partage=True)["canevas"]}["maison"]["cases"]
+        self.assertEqual(part["appui"][0]["deplie"], {"etat": "prive"})                   # témoin : la page à partager
+        self.assertEqual(part["pour_qui"][0]["segment_nom"], "L'aîné · Le cadet")
+        html = canevas.page(self.d, J, partage=True).read_text(encoding="utf-8")
+        self.assertNotIn("Coucher 21 h", html)
+        self.assertNotIn("jamais lu par le moteur", canevas.page(self.d, J).read_text(encoding="utf-8"))
+        bad = {**dit, "cases": {**dit["cases"], "pour_qui": [{"texte": "x", "segment": ["aine", "inconnu"]}]}}
+        self.assertIn("segment « inconnu » inconnu", self.cli("poser", "maison", dit=bad)[1])
 
     def test_un_nom_prive_n_entre_jamais_dans_une_page_suivie_par_git(self):
         import subprocess

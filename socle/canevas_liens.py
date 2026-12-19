@@ -117,7 +117,7 @@ def enrichir(racine: Path, cap: dict, tous: list[dict]) -> list[dict]:
     for c in tous:
         c["ancetres"] = [] if c.get("exemple") else ancetres(cap, c["projet"])
         c["liens"] = {"gauche": [], "droite": []}
-        c["pitchs"] = pitchs(racine, c["projet"], publics_de(cap, c["projet"])) if c.get("dimension") == "reference" else []
+        c["pitchs"] = pitchs(racine, c["projet"], publics_de(cap, c["projet"])) if c.get("dimension") == "reference" or c.get("reference") is True else []
     for c in tous:
         for r in c.get("relie") or []:
             autre = par_id.get(r.get("canevas"))
