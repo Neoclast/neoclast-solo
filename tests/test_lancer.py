@@ -194,6 +194,49 @@ class SortiePrivee(Lancer):
         (sk / "uv.lock").write_text("version = 1\n# un paquet de plus\n", encoding="utf-8")
         self.assertIn("« uv.lock » de « compta » a changé", self.lance("inscrire")[1])
 
+    def test_un_script_pep723_tire_ses_dependances_de_son_en_tete(self):
+        """C-076 E1 : un script d'un seul fichier, en-tête `# /// script`, sans pyproject.toml ; refusé tant que le
+        verrou n'est pas écrit et approuvé, lancé dans son environnement hors de l'instance une fois préparé."""
+        tete = '# /// script\n# requires-python = ">=3.10"\n# dependencies = ["six"]\n# ///\n'
+        sk = self.d / ".claude/skills/compta"
+        self.f.write_text(tete + SCRIPT, encoding="utf-8")
+        self.approuver()
+        self.assertIn("sans empreinte au registre", self.lance("inscrire")[1])   # avant : lancé sans ses paquets
+        with self.assertRaises(self.l.Refus) as r:
+            self.l.ligne_empreinte(self.d, "compta", "--dependances")
+        self.assertIn("! uv lock --script .claude/skills/compta/compta.py", str(r.exception))
+        (sk / "compta.py.lock").write_text("version = 1\n", encoding="utf-8")
+        texte = self.l.ligne_empreinte(self.d, "compta", "--dependances")
+        self.assertIn("l'en-tête `# /// script` de compta.py", texte)
+        ligne = texte.splitlines()[-1]
+        self.contrat(ligne)
+        code, sortie = self.lance("inscrire")
+        self.assertIsNone(code)
+        self.assertIn("uv sync --script .claude/skills/compta/compta.py --active --frozen", sortie)
+        venv = self.venvs / f"compta-{ligne.split()[-1][:16]}"
+        (venv / "bin").mkdir(parents=True)
+        (venv / "bin/python").symlink_to(sys.executable)
+        self.assertEqual(self.lance("inscrire")[0], 0)                          # préparé : il se lance
+        self.f.write_text(tete + SCRIPT + "# une ligne de code\n", encoding="utf-8")   # le code change, pas l'en-tête
+        self.contrat(ligne)
+        self.assertEqual(self.lance("inscrire")[0], 0)
+        self.f.write_text(tete.replace('"six"', '"six", "requests"') + SCRIPT, encoding="utf-8")
+        self.contrat(ligne)                                                     # script réapprouvé, en-tête changé
+        self.assertIn("l'en-tête `# /// script` de compta.py » de « compta » a changé", self.lance("inscrire")[1])
+        self.f.write_text(tete + SCRIPT, encoding="utf-8")
+        self.contrat(ligne)
+        (sk / "compta.py.lock").write_text("version = 1\n# un paquet de plus\n", encoding="utf-8")
+        self.assertIn("« compta.py.lock » de « compta » a changé", self.lance("inscrire")[1])
+        self.f.write_text(tete + "x = 1\n" + tete + SCRIPT, encoding="utf-8")     # deux en-têtes : refusé
+        self.contrat(ligne)
+        self.assertIn("plusieurs en-têtes", self.lance("inscrire")[1])
+
+    def test_un_script_sans_en_tete_ni_projet_n_a_pas_de_dependances(self):
+        with self.assertRaises(self.l.Refus) as r:
+            self.l.ligne_empreinte(self.d, "compta", "--dependances")
+        self.assertIn("ne déclare pas de dépendances", str(r.exception))
+        self.assertEqual(self.lance("inscrire")[0], 0)                          # témoin : il se lance comme avant
+
     def test_le_refus_devant_uv_donne_la_forme_qui_passe(self):
         raison = self.refus("UV_CACHE_DIR=/tmp/c uv run scripts/ada.py status")
         self.assertIn("pour le cache : `uv run --cache-dir <dossier>`", raison)

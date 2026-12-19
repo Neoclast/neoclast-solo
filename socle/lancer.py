@@ -29,6 +29,10 @@ déclare un contrat par sous-commande, `<skill>.lancer.<commande>: reseau=<domai
   d'un environnement préparé une fois par l'utilisateur hors de l'instance (`~/.config/solo/venvs/<skill>-<lock>`),
   jamais `uv` à chaud ; un octet changé dans l'un des deux fichiers, rien ne se lance. Les jetons du skill vivent
   hors de l'instance (le trousseau de préférence) et ne passent jamais par l'environnement, les arguments ou la sortie.
+- **Un script d'un seul fichier** (v0.1.9, C-076 E1) : sans `pyproject.toml`, ses dépendances se lisent dans son
+  en-tête `# /// script` (PEP 723, la forme du skill creator et de `uv`). La même ligne `<skill>.dependances` porte
+  alors l'empreinte de l'en-tête et celle de `<script>.py.lock` (écrit par `uv lock --script`) ; l'environnement se
+  prépare par `uv sync --script --active --frozen`, toujours hors de l'instance.
 """
 from __future__ import annotations
 
@@ -102,24 +106,66 @@ def _arguments(args: list[str], motif: str) -> list[str]:
     return args
 
 
+PEP723 = re.compile(r"(?m)^# /// (?P<type>[a-zA-Z0-9-]+)$\s(?P<contenu>(^#(| .*)$\s)+)^# ///$")
+
+
+def _entete(f: Path) -> str | None:
+    """Le bloc `# /// script` (PEP 723) du script, tel quel ; None s'il n'en a pas, refus s'il en a deux."""
+    blocs = [m.group(0) for m in PEP723.finditer(f.read_text(encoding="utf-8")) if m.group("type") == "script"]
+    if len(blocs) > 1:
+        raise Refus(f"« {f.name} » a plusieurs en-têtes `# /// script` : un seul est permis (PEP 723)")
+    return blocs[0] if blocs else None
+
+
+def _sources(racine: Path, skill: str, verrou: bool = True) -> tuple[str, list[tuple[str, str]]] | None:
+    """Ce qui déclare les dépendances du skill : (forme, [(nom montré, empreinte)]), ou None s'il n'en déclare pas.
+    Forme « projet » : pyproject.toml et uv.lock ; forme « script » : l'en-tête PEP 723 du script et `<script>.lock`."""
+    sk = racine / ".claude/skills" / skill
+    if (sk / "pyproject.toml").exists() or (sk / "uv.lock").exists():
+        return "projet", [(n, empreinte(_fichier(racine, skill, n))) for n in ("pyproject.toml", "uv.lock")]
+    nom = (contrat.lancements().get(skill) or (None,))[0]
+    if not nom or not (sk / nom).exists():
+        return None
+    tete = _entete(_fichier(racine, skill, nom))
+    if tete is None:
+        return None
+    if not verrou:                                          # la question est seulement « en déclare-t-il ? »
+        return "script", []
+    if not (sk / f"{nom}.lock").exists():
+        raise Refus(f"« {nom} » déclare ses dépendances (en-tête `# /// script`) mais n'a pas de verrou. Tape toi-même, "
+                    f"une fois :\n! uv lock --script .claude/skills/{skill}/{nom}\npuis `fonds empreinte {skill} "
+                    f"--dependances`")
+    return "script", [(f"l'en-tête `# /// script` de {nom}", hashlib.sha256(tete.encode("utf-8")).hexdigest()),
+                      (f"{nom}.lock", empreinte(_fichier(racine, skill, f"{nom}.lock")))]
+
+
 def _interprete(racine: Path, skill: str) -> str:
     """L'interpréteur du script : celui de l'instance, ou l'environnement préparé hors d'elle dont le lock est approuvé."""
     attendu = contrat.dependances().get(skill)
-    projet = racine / ".claude/skills" / skill / "pyproject.toml"
     if not attendu:
-        if projet.exists() or (projet.parent / "uv.lock").exists():
-            raise Refus(f"« {skill} » a des dépendances (pyproject.toml, uv.lock) sans empreinte au registre : "
-                        f"`fonds empreinte {skill} --dependances` te donne la ligne à coller")
+        if _sources(racine, skill, verrou=False):
+            raise Refus(f"« {skill} » a des dépendances (pyproject.toml et uv.lock, ou un en-tête `# /// script`) sans "
+                        f"empreinte au registre : `fonds empreinte {skill} --dependances` te donne la ligne à coller")
         return sys.executable
-    for nom, sha in zip(("pyproject.toml", "uv.lock"), attendu):
-        if not hmac.compare_digest(empreinte(_fichier(racine, skill, nom)), sha):
+    src = _sources(racine, skill)
+    if not src:
+        raise Refus(f"le registre approuve des dépendances pour « {skill} », mais le skill n'en déclare plus "
+                    f"(ni pyproject.toml, ni en-tête `# /// script`) : rien ne se lance")
+    forme, faits = src
+    for (nom, sha), sha_ok in zip(faits, attendu):
+        if not hmac.compare_digest(sha, sha_ok):
             raise Refus(f"« {nom} » de « {skill} » a changé depuis que tu l'as approuvé : rien ne se lance. Relis-le, "
                         f"puis `fonds empreinte {skill} --dependances`")
     venv = VENVS / f"{skill}-{attendu[1][:16]}"
     py = venv / "bin/python"
     if venv.is_symlink() or not venv.is_dir() or not py.exists() or not venv.resolve().is_relative_to(VENVS.resolve()):
-        raise Refus(f"l'environnement de « {skill} » n'est pas préparé. Tape toi-même, une fois :\n! UV_PROJECT_ENVIRONMENT="
-                    f"{venv} uv sync --frozen --project .claude/skills/{skill}")
+        if forme == "script":
+            nom = contrat.lancements()[skill][0]
+            prep = (f"uv venv {venv} && VIRTUAL_ENV={venv} uv sync --script .claude/skills/{skill}/{nom} "
+                    f"--active --frozen")
+        else:
+            prep = f"UV_PROJECT_ENVIRONMENT={venv} uv sync --frozen --project .claude/skills/{skill}"
+        raise Refus(f"l'environnement de « {skill} » n'est pas préparé. Tape toi-même, une fois :\n! {prep}")
     return str(py)
 
 
@@ -186,9 +232,14 @@ def ligne_empreinte(racine: Path, skill: str, nom: str | None) -> str:
     if not contrat.SKILL.match(str(skill or "")):
         raise Refus("empreinte <skill> [script.py]")
     if nom == "--dependances":
-        a, b = (_fichier(racine, skill, x) for x in ("pyproject.toml", "uv.lock"))
-        return (f"Relis {a.relative_to(racine)} et {b.relative_to(racine)} avant de les approuver, puis colle toi-même "
-                f"cette ligne dans {contrat.registre_chemin()} :\n\n{skill}.dependances: {empreinte(a)} {empreinte(b)}")
+        src = _sources(racine, skill)
+        if not src:
+            raise Refus(f"« {skill} » ne déclare pas de dépendances : ni pyproject.toml et uv.lock, ni en-tête "
+                        f"`# /// script` dans son script approuvé (approuve d'abord le script : `fonds empreinte "
+                        f"{skill} <script.py>`)")
+        (a, sha_a), (b, sha_b) = src[1]
+        return (f"Relis {a} et {b} (dans .claude/skills/{skill}/) avant de les approuver, puis colle toi-même "
+                f"cette ligne dans {contrat.registre_chemin()} :\n\n{skill}.dependances: {sha_a} {sha_b}")
     nom = nom or (contrat.lancements().get(skill) or (None,))[0]
     if not nom or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,80}\.py", nom):
         raise Refus(f"empreinte {skill} <script.py> : le nom du script, dans .claude/skills/{skill}/")
