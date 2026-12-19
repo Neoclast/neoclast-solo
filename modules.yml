@@ -8,46 +8,51 @@ version: 1
 # des 27 noms. Le monter se fait dans un commit à part, avec sa raison ici ; une commande nouvelle doit en plus dire ce
 # qu'elle remplace (`remplace:`, en bas). commandes : celles des modules · installation : ce qu'un inconnu voit dans le
 # menu `/` (modules `toujours` + `problem` et `contribute` du socle) · skills_installation : les skills `toujours`.
+# 19/12/2026 : `installation` 13 → 17, sur décision du fondateur (tri de la coquille du 18/12, « 1 » du 19/12) :
+# l'alignement, le suivi des relances (/envoye, /relance), le courrier (/inbox) et /transmettre deviennent natifs,
+# le ménage de l'ordinateur sort de l'installation (docs/chantiers/2026-12-18-solo-coquille-tri.md §§ 4 et 5).
 plafond:
   commandes: 27
-  installation: 13
+  installation: 17
   skills_installation: 4
-  modules: 19
+  modules: 17
+# Les modules retirés (19/12/2026) : un ancien nom, dans la ligne `modules:` d'une instance ou dans les réponses de
+# /installer, se lit comme le nouveau (`socle/modules.py` normaliser) ; vide = ce n'est plus un module, son dossier reste.
+# jobs → pipeline : un seul skill de prospection pour les clients, les missions et l'emploi, deux agents (tri § 5).
+anciens:
+  jobs: pipeline
+  famille: ""
 modules:
   core:
     toujours: true
-    commandes: [routine-matin, routine-soir, hebdo, interview, boussole, update-assistant]   # boussole (28/11/2026) : ce qui compte, l'ordre des projets
+    commandes: [routine-matin, routine-soir, hebdo, interview, boussole, update-assistant, transmettre]   # boussole (28/11/2026) : ce qui compte, l'ordre des projets ; transmettre (19/12 : natif, sorti du business plan)
     agents: []
     skills: [modules, canevas, cahier-des-charges]   # modules : proposer d'activer (20/11) ; canevas : la méthode du savoir-faire (04/12) ; cahier-des-charges : du canevas au cahier des charges (08/12)
     configs: [alertes, interview]
-    dossiers: [00-boussole, journal, suivi, _vues, "<dossier>/manifeste", "<dossier>/plume/exemples", "<dossier>/matiere/convictions", "<dossier>/entretiens"]
+    dossiers: [00-boussole, journal, suivi, _vues, famille, "<dossier>/manifeste", "<dossier>/plume/exemples", "<dossier>/matiere/convictions", "<dossier>/entretiens"]
   messages:                                # écrire un mail ou un message dans sa voix (28/11/2026) : pour tous, avec ou
     declencheurs: ["ecrire un mail", "ecris a", "reponds a", "message", "brouillon", "donner des nouvelles"]   # sans boîte connectée
     toujours: true                         # Plume et Greffier sortent de la prospection (décision de l'utilisateur) ;
-    commandes: []                          # sans boîte ni prospection, le brouillon est local (socle/brouillon.py)
-    agents: [plume, greffier]
+    commandes: [envoye, relance]           # sans boîte ni prospection, le brouillon est local (socle/brouillon.py) ;
+    agents: [plume, greffier]              # le suivi des relances (19/12 : natif) avec ses fiches et sa loi
     skills: []
-    configs: [lint]
-    dossiers: [journal/brouillons]
-  pipeline:
-    declencheurs: ["prospection", "prospecter", "relancer", "relance", "opportunite", "opportunites", "trouver des clients", "rendez vous"]   # `solo modules --pour` (20/11)
+    configs: [lint, relances]
+    dossiers: [journal/brouillons, 70-organisations, 80-personnes]
+  pipeline:                                # la prospection (19/12/2026) : clients, missions ET emploi, un seul skill, deux agents
+    declencheurs: ["prospection", "prospecter", "opportunite", "opportunites", "trouver des clients", "rendez vous"]   # `solo modules --pour` (20/11)
+    # 19/12 : ceux de la recherche ; sans config/jobs.yml, `solo modules --pour` propose `--ajouter jobs`
+    declencheurs_recherche: ["offre d emploi", "offres d emploi", "chercher un emploi", "chercher un job",
+                             "chercher des missions", "candidature", "entretien d embauche"]
     requiert: [messages]
-    commandes: [opportunite, create-opportunities, relance, envoye, rdv]   # rdv : avant ET après (10/12, ex-merci-rdv)
-    agents: [atout, passeur]
-    skills: []
-    configs: [relances]
-    dossiers: [70-organisations, 80-personnes]
-  jobs:
-    declencheurs: ["offre d emploi", "offres d emploi", "chercher un emploi", "chercher un job", "chercher des missions", "candidature", "entretien d embauche"]   # `solo modules --pour` (20/11)
-    requiert: [pipeline]
-    commandes: [jobs, entretien]
-    agents: [radar, souffleur, dix]
-    skills: [scoring]
+    commandes: [opportunite, create-opportunities, rdv, jobs, entretien]   # rdv : avant ET après (10/12, ex-merci-rdv) ; jobs, entretien : ex-module jobs
+    agents: [atout, passeur, radar, souffleur, dix]   # clients et leads : atout, passeur · offres, missions, emploi : radar, souffleur, dix
+    skills: [prospection, scoring]
     configs: [jobs]
     dossiers: [journal/veille-offres, "<dossier>/assets"]
   catalogue:
     declencheurs: ["catalogue", "mes offres", "mes services"]   # `solo modules --pour` (20/11)
     requiert: [pipeline]
+    vient_avec: [pipeline]                 # 19/12 : choisir la prospection amène le catalogue, relié (tri § 3)
     commandes: []
     agents: [vitra]
     skills: []
@@ -77,8 +82,8 @@ modules:
     dossiers: [60-strategie/presse/communiques, 60-strategie/presse/dossiers]
   alignement:                              # /aligner : CV, plateformes et supports d'un objectif, vérifiés contre l'ADN
     declencheurs: ["cv", "aligner", "mettre a jour mon cv", "profil malt"]   # `solo modules --pour` (20/11)
-    requiert: [pipeline]                   # un discours absent n'est pas une erreur : l'ADN seul est suivi
-    commandes: [aligner]
+    toujours: true                         # 19/12 : natif, un principe de la méthode (« jamais deux endroits ») ; plus de requiert :
+    commandes: [aligner]                   # l'ADN seul est suivi, un discours absent n'est pas une erreur
     agents: []
     skills: []
     configs: [objectifs]
@@ -92,16 +97,11 @@ modules:
     dossiers: [90-veille/digests, journal/veille]
   email:
     declencheurs: ["mails", "emails", "boite mail", "boite de reception", "courrier", "inbox"]   # `solo modules --pour` (20/11)
+    toujours: true                         # 19/12 : natif ; les comptes se demandent au branchement, pas au module
     commandes: [inbox]                     # toutes les boîtes : `/inbox tout` (10/12, ex-courrier)
     agents: [facteur, concierge]
     skills: []
     dossiers: [journal/courrier]
-  famille:
-    declencheurs: ["famille", "enfants"]   # `solo modules --pour` (20/11)
-    commandes: []
-    agents: []
-    skills: []
-    dossiers: [famille]
   admin:                                   # le relais d'expert (18/11/2026) : les questions des projets pour avocat,
     declencheurs: ["avocat", "expert comptable", "comptable", "dpo", "rgpd", "juridique"]   # `solo modules --pour` (20/11)
     commandes: [experts]                   # DPO, expert-comptable, conservées jusqu'à ce qu'un expert existe. Le registre
@@ -150,13 +150,12 @@ modules:
     dossiers: [videos, journal/video]
   ventures:                                # business-plan (18/11/2026) : le dossier de financement de chaque projet
     declencheurs: ["business plan", "previsionnel", "levee de fonds", "financement", "banque", "bpi"]   # `solo modules --pour` (20/11)
-    commandes: [business-plan, transmettre]   # transmettre (19/11/2026) : une note vers l'inbox d'un projet
+    commandes: [business-plan]             # transmettre (19/11/2026) est passé au cœur le 19/12
     agents: []
     skills: []
     dossiers: [20-ventures, business-plans]
-  rangement:                               # le ménage de l'ordinateur (25/11/2026) : règle de base, pour tous
+  rangement:                               # le ménage de l'ordinateur (25/11/2026) ; sur demande depuis le 19/12 (ClastHub, tri § 4)
     declencheurs: ["menage", "bureau", "ranger", "rangement", "scan", "scanner", "disque", "espace disque", "faire de la place", "doublon", "doublons", "trier mes telechargements", "bazar", "menage de mon ordinateur", "ranger mon ordinateur", "cache", "caches"]   # photos, captures, onglets : à l'ouverture des lots 2 et 3
-    toujours: true
     commandes: [clean-ordinateur]          # le ménage, le scan seul (`/clean-ordinateur scan`) : 10/12
     agents: []
     skills: []
@@ -209,11 +208,11 @@ remplace:
 priorites:
   projets:          {module: core,      titre: "Avancée des projets", sources: [etat_revue_due, etat_debloque, etat_echeance, projet_sans_action]}   # 28/11 : l'échéance datée (≤ 7 j), le projet du cap sans action
   formation:        {module: formation, titre: "Ma formation, la séance due", sources: [formation_due]}
-  retours_offres:   {module: jobs,      titre: "Retours sur les offres d'emploi", sources: [file_📨, entretien_sans_preparation]}
+  retours_offres:   {module: pipeline,  titre: "Retours sur les offres d'emploi", sources: [file_📨, entretien_sans_preparation]}
   admin:            {module: email,     titre: "Urgences administratives", sources: [file_🧾]}
-  nouvelles_offres: {module: jobs,      titre: "Nouvelles offres", sources: [veille_pas_faite]}
+  nouvelles_offres: {module: pipeline,  titre: "Nouvelles offres", sources: [veille_pas_faite]}
   cash:             {module: email,     titre: "Clients bloqués à l'activation", sources: [file_💰]}
-  canaux:           {module: jobs,      titre: "Santé des canaux datée", sources: []}
+  canaux:           {module: pipeline,  titre: "Santé des canaux datée", sources: []}
   sortant:          {module: pipeline,  titre: "Le sortant du jour (prospection)", sources: [sortant_2j]}
   perso:            {module: core,      titre: "Perso daté ≤ 7 j", sources: []}
   infra:            {module: ventures,  titre: "Alertes d'infra", sources: []}
@@ -230,8 +229,8 @@ boussole:
       titre: "Trouver des revenus"
       sous:
         clients:  {titre: "Trouver des clients", modules: [pipeline], sert: {commandes: [opportunite, relance, rdv], agents: [atout, plume]}}
-        missions: {titre: "Trouver des missions (freelance)", modules: [jobs], sert: {commandes: [jobs, entretien], agents: [radar, souffleur]}}
-        emploi:   {titre: "Trouver un travail (CDD, CDI, stage, alternance)", modules: [jobs], sert: {commandes: [jobs, entretien], agents: [radar, souffleur, dix]}}
+        missions: {titre: "Trouver des missions (freelance)", modules: [pipeline], sert: {commandes: [jobs, entretien], agents: [radar, souffleur]}}
+        emploi:   {titre: "Trouver un travail (CDD, CDI, stage, alternance)", modules: [pipeline], sert: {commandes: [jobs, entretien], agents: [radar, souffleur, dix]}}
     financement:
       titre: "Trouver du financement"
       sous:

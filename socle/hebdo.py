@@ -502,7 +502,7 @@ def ecran(r: dict) -> str:
     o = r["ordre"]
     out.append(f"🧭 ORDRE      confirmé le {date.fromisoformat(o['maj']):%d/%m} (il y a {o['age']} j)")
     m = r["menage"]
-    out.append("🧹 MÉNAGE     " + ("sans objet (aucun module courrier)" if m.get("sans_courrier") else
+    out.append("🧹 MÉNAGE     " + ("sans objet (aucune boîte branchée)" if m.get("sans_courrier") else
                                   f"pas encore relevé : `{instance.commande()} hebdo --menage`" if m["releve"] is None
                                   else f"{m['nouveaux']} nouvel(s) expéditeur(s) sur {m['messages']} messages"
                                        + (f" · prochain lot n° {m['prochain_lot']}" if m["nouveaux"] else "")))

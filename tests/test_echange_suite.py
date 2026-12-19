@@ -1,0 +1,63 @@
+"""C-075 F et G (solo v0.1.9 lot 4) : un second échange du même jour prend un suffixe ; un canal sans relance pose un
+point au lieu d'une relance. Données fictives seulement."""
+import importlib
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "socle"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_fonds_pour as base  # noqa: E402
+
+ORGA = "70-organisations/ecole"
+JOUR = "2026-12-01"
+INVITE = {"statut": "envoye", "type_echange": "linkedin", "canal": "linkedin", "envoye_le": JOUR, "preuve": "écran",
+          "relance_le": "2026-12-11", "resume": "Invitation", "organisation": "[[ecole]]"}
+
+
+class Suite(base.Pour):
+    def setUp(self):
+        super().setUp()
+        patch = mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)})
+        patch.start()
+        self.addCleanup(patch.stop)
+        global fiches
+        fiches = importlib.import_module("fiches")
+        (self.d / ORGA / "echanges").mkdir(parents=True)
+
+    def poser(self, **champs):
+        return fiches.nouvelle(self.d, "echange", {**INVITE, **champs}, JOUR, "Bonjour.\n")
+
+    def test_g_le_second_du_meme_jour_prend_son_destinataire_puis_son_rang(self):
+        a = self.poser(destinataire="[[claire-tapir]]")
+        b = self.poser(destinataire="[[paul-loutre]]")
+        c = self.poser(destinataire="contact@ecole.example")
+        self.assertEqual([p.name for p in (a, b, c)],
+                         ["20261201_linkedin.md", "20261201_linkedin_paul-loutre.md", "20261201_linkedin_contact.md"])
+        for dest in ("[[paul-loutre]]", "[[claire-tapir]]"):                             # le même destinataire : refusé
+            with self.assertRaisesRegex(fiches.Refus, "existe déjà"):
+                self.poser(destinataire=dest)
+        self.assertEqual(len(list((self.d / ORGA / "echanges").glob("*.md"))), 3)
+        d = self.poser(destinataire="contact@autre.example")                             # même nom court : son rang
+        self.assertEqual(d.name, "20261201_linkedin_2.md")
+        self.assertEqual(fiches.lire(a)[0]["destinataire"], "[[claire-tapir]]")          # le premier n'a pas bougé
+
+    def test_f_un_point_tient_lieu_de_relance_et_se_montre_comme_point(self):
+        champs = {k: v for k, v in INVITE.items() if k != "relance_le"}
+        with self.assertRaisesRegex(fiches.Refus, "relance_le"):                         # témoin : ni l'un ni l'autre
+            fiches.nouvelle(self.d, "echange", {**champs, "destinataire": "[[rh]]"}, JOUR, "Bonjour.\n")
+        f = fiches.nouvelle(self.d, "echange", {**champs, "destinataire": "[[rh]]", "point_le": "2026-12-11"}, JOUR, "Bonjour.\n")
+        rel = str(f.relative_to(self.d))
+        dues = fiches.relances({"echange": [(rel, fiches.lire(f)[0])]}, {rel}, "2026-12-11")
+        self.assertEqual([q for _, q, _, _ in dues], ["point, sans relance · [[rh]]"])
+
+    def test_f_le_reglage_par_canal_existe_et_vide_par_defaut(self):
+        import yaml
+        self.assertEqual(yaml.safe_load((ROOT / "templates/config/relances.yml").read_text(encoding="utf-8"))["sans_relance"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

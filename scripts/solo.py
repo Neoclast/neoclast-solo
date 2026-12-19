@@ -129,6 +129,14 @@ if __name__ == "__main__":
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/inventaire.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["jobs"]:  # alertes emploi (socle/jobs.py) : PyYAML et lecture Gmail via uv
         import os
+        import instance
+        ici = instance.racine()                                          # comme toute commande : en remontant
+        if not (ici / "config/jobs.yml").is_file():                    # 19/12 : la veille des offres, pour qui cherche
+            import re
+            cli = re.search(r"(?m)^cli:\s*([a-z][a-z0-9-]*)", (ici / "config/instance.yml").read_text(encoding="utf-8")
+                            if (ici / "config/instance.yml").is_file() else "")
+            sys.exit("⛔ pas de veille des offres dans cet assistant (config/jobs.yml absent) : pour chercher un emploi ou "
+                     f"des missions, `python3 scripts/{cli.group(1) if cli else 'solo'}.py init . --ajouter jobs --plan`, puis ton « oui »")
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/jobs.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["relance"]:  # échéances dues et leurs issues (socle/relance.py) : PyYAML via uv
         import os
@@ -237,6 +245,11 @@ if __name__ == "__main__":
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/lint.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["canevas"]:  # le canevas d'une proposition de valeur, à l'écran et sur sa page locale (socle/canevas.py)
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/canevas.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["lexique"]:  # les noms propres de l'utilisateur (socle/lexique.py, C-069 F) : PyYAML via uv
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/lexique.py"), *sys.argv[2:]])
+    if sys.argv[1:3] == ["skill", "progres"]:  # le skill qui progresse avec des faits réels (socle/progres.py, 19/12)
+        import progres
+        sys.exit(progres.main(sys.argv[3:]))
     if sys.argv[1:2] == ["perso"]:  # la zone personnelle et son registre config/perso.yml (socle/perso.py) : PyYAML via uv
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/perso.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["alignement"]:  # les liens vers le moteur, réalignés seuls au démarrage (socle/liens.py, 07/12)

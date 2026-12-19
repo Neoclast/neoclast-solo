@@ -36,8 +36,10 @@ qui demande son avis : les règles de ses consignes et ses réglages.
 3. **Montrer avant de poser** : en mots simples, ce qui change (réglages, fichiers) ; puis **ce que la mise à jour
    touche chez lui**, repris du bloc 🧩 (une ligne par fichier : ✅ rien de sien ne part, ou ⚠️ les lignes à lui qui
    partiraient, citées) — une ligne ⚠️ se tranche avec lui avant la pose (la garder dans ses consignes après coup, ou
-   la laisser partir) ; puis un tableau des règles — une ligne par règle : son titre · son groupe · ce que tu
-   proposes. Puis une seule question :
+   la laisser partir). Les lignes **🔗** du bloc disent qui cite quoi dans son custom (C-074 B) : avant de proposer
+   d'archiver un fichier que le moteur remplace, regarde s'il est le seul lecteur d'un autre (`perso retirer` le
+   refuse alors) ; une ligne ⚠️ « orphelin » se tranche avec lui ; puis un tableau des règles — une ligne par règle :
+   son titre · son groupe · ce que tu proposes. Puis une seule question :
    `🥾 1️⃣ je pose tout comme proposé · 2️⃣ avec tes choix · 3️⃣ plus tard`.
 4. **Poser, sur son oui** : la même commande sans `--plan`. Si elle répond qu'une opération est fermée en écriture
    (les réglages du harnais ne s'écrivent pas depuis une session), donne la ligne exacte qu'elle affiche, une seule

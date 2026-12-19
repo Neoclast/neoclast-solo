@@ -25,6 +25,9 @@ argument-hint: "[vide = le soir du jour]"
    pour chaque priorité du matin et chaque revue due, la session propose une issue (la plus probable d'abord) et il
    tranche : `avancee <preuve> [prochaine revue]` · `reporter <date> <raison>` · `bloquer <ACT-…> <date> <raison>` ·
    `clore <preuve>`. Jamais de date ni de raison inventée : c'est l'utilisateur qui les donne. Par lots de 5.
+   Une ligne « 🧪 ESSAI » (un skill qui progresse, 19/12) : sa question, une seule, mot pour mot ; sa réponse →
+   `solo skill progres <skill> resultat <n> --dit "…"` avec `--valide`, `--laisse --raison "…"` ou `--pas-encore --le
+   <prochaine occasion>`. Après un ✅, l'AVANT → APRÈS du skill (`appliquer <n> --regle "…"`), écrit sur son oui.
 4. Le fichier (`solo soir --aide-issues`) dans `journal/soir/issues.yml`, puis
    `python3 scripts/solo.py soir --issues journal/soir/issues.yml` (un refus n'écrit rien ; un deuxième report
    d'affilée sans fait nouveau est refusé, `assume: true` seulement si l'utilisateur l'a dit), puis

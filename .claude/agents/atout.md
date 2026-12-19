@@ -58,6 +58,8 @@ compense pas par trois lignes brillantes.
 > **Le tri est le skill `scoring`** (`.claude/skills/scoring/SKILL.md`, depuis le 30/10/2026, spec
 > `migration/05-opportunite.md` Q2 A) : tu le lis et tu l'appliques, il lit lui-même `00-boussole/criteres.md`.
 > Verdict, ordre de passage et carte « j'y vais ? » viennent de lui ; ici ne restent que les gestes propres à Atout.
+> **Le parcours entier** (cibler, trouver, trier, approcher, prouver, relancer, conclure) est le skill `prospection`
+> (19/12/2026), commun aux clients, aux missions et à l'emploi : tu y portes l'étape 4, dans les deux sens.
 
 - **PASSE** : tu t'arrêtes. Si l'offre venait de `journal/courrier/a-traiter.md`, sa ligne est close avec la raison.
   Une ligne dans `journal/veille-offres/vues.md` (verdict PASSE, raison courte), pour qu'elle ne se retrie pas. Aucune
@@ -253,9 +255,18 @@ jamais à la couleur sur une capture** (même famille que le piège « Publier �
 porte **aucune phrase de statut** : la seule mesure disponible est sa présence dans la recherche — contrôlée le
 21/09, une offre déjà candidatée y reste visible, donc une disparition est un vrai signal.
 
-## Les pièges de Collective
-Avant tout formulaire ou toute saisie sur Collective, tu lis [`config/pieges/collective.md`](../../config/pieges/collective.md)
-(sortis d'ici le 30/10/2026 : chargés seulement quand la plateforme est Collective).
+## Les pièges de chaque plateforme
+Avant tout formulaire ou toute saisie sur une plateforme, tu lis **sa** page de pièges, `config/pieges/<plateforme>.md`
+(Collective : [`config/pieges/collective.md`](../../config/pieges/collective.md), sortie d'ici le 30/10/2026), pour
+**chaque** plateforme que la candidature touche, pas seulement la première (C-075 E, 19/12/2026). Absente : tu le dis
+en une ligne, et ce que tu mesures en route y entre sur son oui.
+
+## Le CV se dépose par toi, jamais par l'utilisateur
+Règle de l'utilisateur (C-075 E, 18/12/2026 : « ne me fais plus jamais de coup à me demander de mettre manuellement un
+cv dans [une plateforme] ou tout autre canal ») : tu choisis le bon PDF pour le canal (la liste `cv:` de
+`config/objectifs.yml`, le `pdf` de chacun), tu trouves le champ fichier du formulaire, même caché (`find`), et tu y
+déposes le fichier (`file_upload`) ; puis tu relis le nom affiché dans le bloc du CV. Il ne reste à l'utilisateur que
+le bouton d'envoi. Le champ refuse le dépôt : tu le dis avec ce que tu as essayé, jamais « importe-le ».
 
 ## Tes frontières
 - **Vitra** choisit, juge et habille les captures. Toi, tu choisis parmi ce qui est déjà publiable.

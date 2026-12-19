@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT / "socle"))
 import init  # noqa: E402
 
 NOMS = re.compile(r"(?i)brieg|willvan|monsant")
-TOUS = ["pipeline", "jobs", "catalogue", "marketing", "discours", "media", "veille", "email", "famille",
-        "admin", "ventures", "alignement", "video"]
+TOUS = ["pipeline", "catalogue", "marketing", "discours", "media", "veille", "email",   # 19/12 : jobs → pipeline ;
+        "admin", "ventures", "alignement", "video", "rangement"]                          # famille n'est plus un module
 REP = {"assistant": "Ada", "protagoniste": {"prenom": "Lou", "nom": "Martin"}, "cli": "ada",
        "raison": "être carrée et trouver des clients", "modules": TOUS,
        "comptes": {"pro": "lou@exemple.fr", "perso": "lou.martin@exemple.fr"},
@@ -80,7 +80,8 @@ class Init(unittest.TestCase):
         return subprocess.run([sys.executable, *args], cwd=self.d, capture_output=True, text=True, env=e)
 
     def test_les_commandes_des_modules_tournent(self):  # hors réseau : agenda et Gmail non lus, jamais un plantage
-        self.creer({**REP, "modules": [m for m in TOUS if m not in ("email", "veille")], "priorites": ["projets", "retours_offres"]})
+        self.creer({**REP, "modules": [m for m in TOUS if m not in ("email", "veille")], "priorites": ["projets", "retours_offres"],
+                    "recherche": "CDI ou missions"})                    # 19/12 : la veille des offres, pour qui cherche
         (self.d / "vide.json").write_text("{}", encoding="utf-8")
         (self.d / "b.md").write_text(
             "---\ntype: echange\nstatut: brouillon\nresume: x\ncree: 2026-11-08\nmaj: 2026-11-08\n"
@@ -92,7 +93,7 @@ class Init(unittest.TestCase):
                      ["socle/jobs.py", "--fixtures", "vide.json"], ["socle/lint.py", "b.md"]):
             r = self.jouer(*args)
             self.assertEqual(r.returncode, 0, f"{args} : {r.stdout[-400:]}{r.stderr[-800:]}")
-        self.assertIn("sans objet (aucun module courrier)", self.jouer("socle/hebdo.py").stdout)
+        self.assertIn("🧹 MÉNAGE     pas encore relevé", self.jouer("socle/hebdo.py").stdout)   # le courrier, natif (19/12)
 
     def test_temoin_loi_absente_le_lint_echoue(self):
         self.creer()
@@ -114,7 +115,7 @@ class Init(unittest.TestCase):
 
     def test_courrier_libelles_puis_tri(self):
         with mock.patch.dict(os.environ, {"GOOGLE_OAUTH_CLIENT_ID": "id-fictif", "GOOGLE_OAUTH_CLIENT_SECRET": "secret-fictif"}):   # F6 : le connecteur s'inscrit avec les clés
-            self.creer()
+            self.creer({**REP, "recherche": "CDI ou missions"})          # les alertes d'offres : pour qui cherche (19/12)
         sys.path.insert(0, str(ROOT / "scripts"))
         import libelles
         import tri
@@ -216,15 +217,18 @@ class Init(unittest.TestCase):
     def test_seulement_les_modules_actifs(self):
         self.creer({**REP, "modules": [], "comptes": None, "priorites": ["projets"]})
         self.assertEqual(sorted(p.stem for p in (self.d / ".claude/commands").iterdir()),
-                         ["boussole", "clean-ordinateur", "contribute", "formation", "hebdo", "interview", "objectif", "outils", "problem", "promoter", "routine-matin", "routine-soir", "update-assistant"])   # 10/12 : scan, clean-bureau et infra fondus · update-assistant : pour tous (07/12) · scan : pour tous (25/11) · problem : socle 1.1.0 · contribute : T7 (25/11) · formation : pour tous (18/11) · outils : pour tous (20/11) · objectif, promoter : pour tous (21/11)
-        self.assertEqual(sorted(p.stem for p in (self.d / ".claude/agents").iterdir()), ["greffier", "plume"])   # messages : pour tous (28/11)
+                         ["aligner", "boussole", "contribute", "envoye", "formation", "hebdo", "inbox", "interview", "objectif", "outils", "problem",
+                          "promoter", "relance", "routine-matin", "routine-soir", "transmettre", "update-assistant"])   # 19/12 : le tri de la coquille (aligner, envoye, relance, inbox, transmettre natifs ; clean-ordinateur sur demande)   # 10/12 : scan, clean-bureau et infra fondus · update-assistant : pour tous (07/12) · scan : pour tous (25/11) · problem : socle 1.1.0 · contribute : T7 (25/11) · formation : pour tous (18/11) · outils : pour tous (20/11) · objectif, promoter : pour tous (21/11)
+        self.assertEqual(sorted(p.stem for p in (self.d / ".claude/agents").iterdir()),
+                         ["concierge", "facteur", "greffier", "plume"])   # messages : pour tous (28/11) ; le courrier, natif (19/12)
+        self.assertFalse((self.d / "config/jobs.yml").exists())             # aucune veille d'offres sans recherche (19/12)
         self.assertFalse((self.d / "config/comptes.yml").exists())
 
     def test_refus_rien_n_est_ecrit(self):
         cas = [({**REP, "modules": ["media"]}, "requiert"),
                ({**REP, "cli": "solo"}, "pas « solo »"),
-               ({**REP, "modules": ["pipeline"], "priorites": ["nouvelles_offres"]}, "module jobs inactif"),
-               ({**REP, "modules": ["email"], "comptes": {}}, "comptes"),
+               ({**REP, "modules": [], "priorites": ["nouvelles_offres"]}, "module pipeline inactif"),
+               ({**REP, "modules": ["pipeline"], "comptes": {}}, "comptes"),   # le courrier, natif (19/12), ne les exige plus
                ({**REP, "assistant": ""}, "requis")]
         for rep, motif in cas:
             with self.assertRaisesRegex(init.Refus, motif):
@@ -315,34 +319,35 @@ class Ajouter(unittest.TestCase):
     def modules(self):
         return (self.d / "config/instance.yml").read_text(encoding="utf-8")
 
-    def test_ajoute_alignement(self):
-        self.assertFalse((self.d / ".claude/commands/aligner.md").exists())
-        _, ajoutes, _ = self.ajouter("alignement")
-        self.assertEqual(ajoutes, ["alignement"])
-        self.assertTrue((self.d / ".claude/commands/aligner.md").is_symlink())
-        self.assertTrue((self.d / ".claude/commands/aligner.md").resolve().is_file())   # lien valide vers le moteur
-        self.assertIn("objectifs:", (self.d / "config/objectifs.yml").read_text(encoding="utf-8"))
-        self.assertRegex(self.modules(), r"(?m)^modules: .*alignement")
+    def test_ajoute_le_menage(self):                    # 19/12 : l'alignement est natif ; le ménage, sur demande
+        self.assertFalse((self.d / ".claude/commands/clean-ordinateur.md").exists())
+        _, ajoutes, _ = self.ajouter("rangement")
+        self.assertEqual(ajoutes, ["rangement"])
+        self.assertTrue((self.d / ".claude/commands/clean-ordinateur.md").is_symlink())
+        self.assertTrue((self.d / ".claude/commands/clean-ordinateur.md").resolve().is_file())   # lien valide vers le moteur
+        self.assertTrue((self.d / "config/rangement.yml").is_file())
+        self.assertRegex(self.modules(), r"(?m)^modules: .*rangement")
 
     def test_idempotent(self):
-        self.ajouter("alignement")
+        self.ajouter("rangement")
         avant = self.modules()
-        ops, ajoutes, _ = self.ajouter("alignement")
+        ops, ajoutes, _ = self.ajouter("rangement")
         self.assertEqual((ops, ajoutes), ([], []))
         self.assertEqual(self.modules(), avant)
 
     def test_temoin_fichier_de_l_instance_garde(self):  # une commande locale déjà là n'est jamais remplacée
-        p = self.d / ".claude/commands/aligner.md"
+        p = self.d / ".claude/commands/clean-ordinateur.md"
+        self.assertFalse(os.path.lexists(p))                # jamais écrire à travers un lien : il mène au moteur (19/12)
         p.write_text("ma version\n", encoding="utf-8")
-        _, _, gardes = self.ajouter("alignement")
-        self.assertIn(".claude/commands/aligner.md", gardes)
+        _, _, gardes = self.ajouter("rangement")
+        self.assertIn(".claude/commands/clean-ordinateur.md", gardes)
         self.assertEqual(p.read_text(encoding="utf-8"), "ma version\n")
         self.assertFalse(p.is_symlink())
 
     def test_prerequis_manquant_refuse_sans_rien_ecrire(self):
         avant = self.modules()
         with self.assertRaises(init.Refus):
-            init.plan_ajout(self.d, ["veille"])                 # requiert email, inactif
+            init.plan_ajout(self.d, ["media"])                  # requiert marketing, inactif
         self.assertEqual(self.modules(), avant)
         self.assertFalse((self.d / "config/veille.yml").exists())
 
@@ -358,3 +363,113 @@ class Ajouter(unittest.TestCase):
         r = subprocess.run([sys.executable, "scripts/ada.py", "check"], cwd=self.d, capture_output=True, text=True, env=e)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertTrue((self.d / ".claude/agents/radar.md").is_symlink())
+
+
+class CoquilleTriee(unittest.TestCase):
+    """19/12/2026 (tri de la coquille, C-075 A) : jobs a rejoint pipeline, famille n'est plus un module, le catalogue
+    vient avec la prospection, la veille des offres seulement pour qui cherche. Instance fictive seulement."""
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.d = Path(self.t.name).resolve() / "ada"
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def creer(self, **rep):
+        init.appliquer(init.plan({**REP, "priorites": ["projets"], **rep}, self.d, date(2026, 12, 19)), self.d)
+
+    def ligne(self):
+        return re.search(r"(?m)^modules: (.*)$", (self.d / "config/instance.yml").read_text(encoding="utf-8")).group(1)
+
+    def test_une_instance_d_avant_garde_ses_agents_et_son_dossier_famille(self):
+        self.creer(modules=["pipeline"])
+        conf = self.d / "config/instance.yml"
+        conf.write_text(re.sub(r"(?m)^modules: .*$", "modules: core, messages, pipeline, jobs, famille", conf.read_text(encoding="utf-8")),
+                        encoding="utf-8")
+        (self.d / "famille/agenda.md").write_text("une note\n", encoding="utf-8")
+        import modules
+        self.assertEqual(modules.actifs(self.d)[:3], ["core", "messages", "pipeline"])   # lue au nouveau nom
+        ops, ajoutes, _ = init.plan_ajout(self.d, [])
+        init.appliquer_ajout(ops, self.d)
+        mods = [m.strip() for m in self.ligne().split(",")]
+        self.assertIn("pipeline", mods)
+        self.assertNotIn("jobs", mods)
+        self.assertNotIn("famille", mods)
+        for a in ("radar", "souffleur", "dix", "atout", "passeur"):
+            self.assertTrue((self.d / f".claude/agents/{a}.md").is_symlink(), a)
+        self.assertEqual((self.d / "famille/agenda.md").read_text(encoding="utf-8"), "une note\n")   # jamais touché
+        self.assertIn("alignement", ajoutes)                                       # les natifs arrivent à la mise à jour
+
+    def test_les_reponses_d_avant_jobs_et_famille_s_installent(self):
+        self.creer(modules=["jobs", "famille"])
+        self.assertIn("pipeline", self.ligne())
+        self.assertTrue((self.d / "famille").is_dir())                              # le dossier reste, pour tous
+        self.assertTrue((self.d / ".claude/agents/radar.md").is_symlink())
+
+    def test_famille_reste_privee_sans_module_a_son_nom(self):
+        self.creer(modules=["pipeline"])
+        (self.d / "famille/agenda.md").write_text("une note\n", encoding="utf-8")
+        sys.path.insert(0, str(ROOT / "scripts/hooks"))
+        import verrou_fichiers as v
+        c = "cat famille/agenda.md"
+        self.assertTrue(v.lecture_privee(c, self.d, self.d) or v.decider(c, set(), [], [], self.d), c)
+        self.assertIn("famille/", (self.d / ".gitignore").read_text(encoding="utf-8"))   # hors de git, comme avant
+        self.assertFalse(v.lecture_privee("cat 00-boussole/cap.md", self.d, self.d)
+                         or v.decider("cat 00-boussole/cap.md", set(), [], [], self.d))      # témoin : le reste se lit
+
+    @requis
+    def test_une_instance_d_avant_recoit_le_skill_neuf_d_un_module_deja_actif(self):
+        self.creer(modules=["pipeline"])
+        conf = self.d / "config/instance.yml"                           # une instance née avant le 19/12 :
+        conf.write_text(re.sub(r"(?m)^modules: .*$", "modules: core, messages, pipeline, jobs, famille", conf.read_text(encoding="utf-8")),
+                        encoding="utf-8")                               # l'ancienne ligne, et pas encore le skill neuf
+        lien = self.d / ".claude/skills/prospection"
+        lien.unlink()
+        ops, _ = init.plan_maj_reglages(self.d)                          # la mise à jour (/update-assistant)
+        self.assertIn((".claude/skills/prospection"), [o[1] for o in ops if o[0] == "lien"])
+        ligne = re.search(r"(?m)^modules: (.*)$", next(o[2] for o in ops if o[1] == "config/instance.yml")).group(1).split(", ")
+        self.assertTrue({"pipeline", "catalogue", "alignement", "email"} <= set(ligne), ligne)   # le catalogue par vient_avec
+        self.assertFalse({"jobs", "famille"} & set(ligne), ligne)
+
+    def test_qui_cherche_des_clients_et_dit_chercher_un_emploi_recoit_le_bon_geste(self):
+        self.creer(modules=["pipeline"], recherche="non")
+        import modules
+        x = next(x for x in modules.etat(self.d, "je veux chercher un emploi")["modules"] if x["module"] == "pipeline")
+        self.assertFalse(x["actif"])
+        self.assertTrue(x["activer"].endswith("init . --ajouter jobs"))
+        y = next(x for x in modules.etat(self.d, "trouver des clients")["modules"] if x["module"] == "pipeline")
+        self.assertTrue(y["actif"])                                         # témoin : côté clients, rien à ajouter
+        e = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"} | {"SOLO_DONNEES": str(self.d)}
+        r = subprocess.run([sys.executable, "scripts/ada.py", "jobs"], cwd=self.d, capture_output=True, text=True, env=e)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("python3 scripts/ada.py init . --ajouter jobs --plan", r.stderr)
+        (self.d / "config/jobs.yml").write_text("canaux: []\n", encoding="utf-8")   # témoin : qui cherche, depuis un sous-dossier
+        e.pop("SOLO_DONNEES")
+        r = subprocess.run([sys.executable, str(self.d / "scripts/ada.py"), "jobs", "--aide"], cwd=self.d / "journal",
+                           capture_output=True, text=True, env=e)
+        self.assertNotIn("pas de veille des offres", r.stdout + r.stderr)
+
+    def test_le_catalogue_vient_avec_la_prospection(self):
+        self.creer(modules=["pipeline"])
+        self.assertIn("catalogue", self.ligne())
+        self.assertTrue((self.d / ".claude/agents/vitra.md").is_symlink())
+        self.assertTrue((self.d / ".claude/skills/prospection/SKILL.md").is_file())   # un seul parcours, deux agents
+
+    def test_temoin_sans_prospection_ni_catalogue_ni_veille_des_offres(self):
+        self.creer(modules=[], comptes=None, recherche="non")
+        self.assertNotIn("catalogue", self.ligne())
+        self.assertNotIn("pipeline", self.ligne())
+        for c in ("aligner", "envoye", "relance", "inbox", "transmettre"):     # natifs, même sans prospection
+            self.assertTrue((self.d / f".claude/commands/{c}.md").is_symlink(), c)
+        self.assertTrue((self.d / "config/relances.yml").is_file())               # ce que /relance lit
+        self.assertTrue((self.d / "70-organisations").is_dir())
+        self.assertFalse((self.d / ".claude/commands/clean-ordinateur.md").exists())
+
+    def test_qui_cherche_des_clients_n_a_pas_la_veille_des_offres_jusqu_a_ce_qu_il_la_demande(self):
+        self.creer(modules=["pipeline"], recherche="non")
+        self.assertFalse((self.d / "config/jobs.yml").exists())
+        ops, ajoutes, _ = init.plan_ajout(self.d, ["jobs"])                       # « je veux chercher un emploi »
+        init.appliquer_ajout(ops, self.d)
+        self.assertTrue((self.d / "config/jobs.yml").is_file())
+        self.assertEqual(init.plan_ajout(self.d, ["jobs"])[:2], ([], []))          # deux fois = une fois

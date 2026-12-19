@@ -42,10 +42,10 @@ class ModuleAbsent(unittest.TestCase):
 
     def test_l_activation_en_un_geste_puis_le_module_repond(self):
         ops, ajoutes, _ = init.plan_ajout(self.d, ["outils", "video"])
-        self.assertEqual(ajoutes, ["messages", "discours", "objectif", "outils", "video", "rangement"])   # infra fondu dans outils (10/12) · messages : pour tous (28/11) · rangement : pour tous (25/11) · objectif, discours (/promoter) : pour tous (21/11)
+        self.assertEqual(ajoutes, ["messages", "discours", "alignement", "email", "objectif", "outils", "video"])   # infra fondu dans outils (10/12) · messages : pour tous (28/11) · objectif, discours (/promoter) : pour tous (21/11) · 19/12 : alignement et courrier natifs, le ménage sur demande
         init.appliquer_ajout(ops, self.d)
         self.assertTrue((self.d / ".claude/commands/video.md").exists())
-        self.assertIn("Modules actifs : core, messages, discours, famille, formation, objectif, outils, video, rangement. Commande",
+        self.assertIn("Modules actifs : core, messages, discours, alignement, email, formation, objectif, outils, video. Commande",   # famille : plus un module (19/12)
                       (self.d / "CLAUDE.md").read_text(encoding="utf-8"))           # la ligne suit l'activation
         x = modules.etat(self.d, "je veux me mettre à la vidéo")["modules"][0]
         self.assertEqual((x["actif"], x["activer"]), (True, None))                 # témoin : actif, rien à proposer

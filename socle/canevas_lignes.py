@@ -86,9 +86,10 @@ def valider_ligne(cle: str, x: dict, refus: type[Exception], connus: dict | None
         if not EXECUTE.fullmatch(str(x["execute"])):
             raise refus(f"case `{cle}` : `execute` : skill:<nom> · okr:<slug> · routine · manuel (qui exécute la ligne)")
         out["execute"] = str(x["execute"])
-    if x.get("hybride") is not None:
-        if x["hybride"] not in (True, "oui") or "execute" not in out:
-            raise refus(f"case `{cle}` : `hybride: oui` (le dernier geste est à toi) va avec un `execute`")
+    if x.get("hybride") is not None:                     # C-078 D : seul, il vaut `execute: manuel` (le geste est à toi)
+        if x["hybride"] not in (True, "oui"):
+            raise refus(f"case `{cle}` : `hybride: oui` (le dernier geste est à toi), ou rien")
+        out.setdefault("execute", "manuel")
         out["hybride"] = True
     if x.get("partenaire") is not None:
         if cle != "coute":

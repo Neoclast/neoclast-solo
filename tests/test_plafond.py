@@ -30,8 +30,8 @@ SOCLE = {"problem", "contribute"}          # posées dans chaque instance par `i
 # Les 27 commandes de modules promises par la V1 (10/12/2026). Ne se modifie qu'avec une décision écrite au chantier.
 V1 = frozenset({
     "routine-matin", "routine-soir", "hebdo", "interview", "boussole", "update-assistant",       # core
-    "opportunite", "create-opportunities", "relance", "envoye", "rdv",                          # pipeline
-    "jobs", "entretien",                                                                        # jobs
+    "opportunite", "create-opportunities", "relance", "envoye", "rdv",                          # pipeline (relance, envoye :
+    "jobs", "entretien",                                                                        # messages, et jobs rejoint pipeline, 19/12)
     "editorial", "promoter", "presse", "aligner", "veille", "inbox", "experts", "formation",
     "objectif", "outils", "video", "business-plan", "transmettre", "clean-ordinateur",
 })
@@ -104,7 +104,7 @@ class Plafond(unittest.TestCase):
 
     def test_les_comptes_de_la_v1(self):
         t = table()
-        self.assertEqual(comptes(t), {"commandes": 27, "installation": 13, "skills_installation": 4, "modules": 19})
+        self.assertEqual(comptes(t), {"commandes": 27, "installation": 17, "skills_installation": 4, "modules": 17})   # 19/12 : tri de la coquille
         self.assertEqual(set(des_modules(t)), V1)
         self.assertEqual(len(V1), 27)
 
@@ -141,7 +141,7 @@ class Temoins(unittest.TestCase):
         self.t["modules"]["core"]["commandes"].append("nouvelle")
         self.f.add("nouvelle")
         self.t["plafond"]["commandes"] = 28
-        self.t["plafond"]["installation"] = 14
+        self.t["plafond"]["installation"] = 18
         self.assertEqual(ecarts(self.t, self.f),
                          ["« nouvelle » n'est pas une commande de la V1 et ne dit pas ce qu'elle remplace (`remplace:`)"])
 

@@ -382,7 +382,7 @@ class Commande(unittest.TestCase):
         avant = p.read_text(encoding="utf-8")
         self.assertIn("il manque sortant", self.dire({"cles": ["projets"]}, code=1))          # l'ordre se donne complet
         self.assertIn("priorité 'poterie' inconnue", self.dire({"cles": ["projets", "sortant", "poterie"]}, code=1))
-        self.assertIn("demande le module jobs, inactif", self.dire({"cles": ["projets", "sortant", "canaux"]}, code=1))
+        self.assertIn("demande le module ventures, inactif", self.dire({"cles": ["projets", "sortant", "infra"]}, code=1))   # 19/12 : canaux suit pipeline
         self.assertEqual(p.read_text(encoding="utf-8"), avant)
         self.dire({"cles": ["sortant", "cash", "projets"]}, quand="2026-12-04T10:00")
         fm = yaml.safe_load(p.read_text(encoding="utf-8").split("---\n")[1])

@@ -11,7 +11,8 @@ secours. Aucun service extérieur obligatoire.
 
     solo canevas                                  les canevas posés, et leurs trous
     solo canevas poser <nom-court> --dit <fichier>   le canevas entier, en YAML : {projet, nom, cases, a_creuser, …}
-    solo canevas poser <nom-court> --dit <f> --ajout intro,relie   seulement ces clés, le reste du fichier intact
+    solo canevas poser <nom-court> --dit <f> --ajout intro,relie   seulement ces clés (chacune : sa valeur entière, telle
+                                                                    qu'elle doit être), à leur place ; le reste intact
     solo canevas montrer <nom-court | exemple> [--cases a,b]   l'écran : un trait entre deux cases
     solo canevas page [--ouvrir]                  écrit `_vues/canevas.html` (vue générée) et donne son adresse
     solo canevas page --lien                      écrit `_vues/canevas-lien.html`, la même page à publier en lien privé
@@ -47,6 +48,7 @@ import canevas_maison as maison  # noqa: E402
 import canevas_skills as skills_c  # noqa: E402
 import formation_banque as banque  # noqa: E402
 import formation_page as fpage  # noqa: E402
+import canevas_couche as couche  # noqa: E402  (C-074 A)
 import instance  # noqa: E402
 import tracking  # noqa: E402
 
@@ -208,7 +210,7 @@ def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
     return c | {"id": nom_court, "_doubles": doubles}
 
 
-AJOUTS = ("intro", "commanditaire", "relie")
+AJOUTS = ("intro", "commanditaire", "relie", "nature", "hors_boussole", "skill")   # C-078 C : les clés de rangement aussi
 
 
 def ajouter(racine: Path, nom_court: str, brut, cles: str, aujourd: date) -> dict:
@@ -230,16 +232,21 @@ def ajouter(racine: Path, nom_court: str, brut, cles: str, aujourd: date) -> dic
     cap = boussole.lire_cap(racine)
     c = valider(nom_court, {k: v for k, v in ancien.items() if k != "maj"} | {k: brut[k] for k in voulues},
                 (cap or {}).get("projets") if cap else None, lignes_c.segments(racine))
-    garde, saute = [], False
+    def bloc(k: str) -> str:
+        return yaml.safe_dump({k: c[k]}, allow_unicode=True, sort_keys=False, width=110) if k in c else ""
+    garde, saute, poses_ = [], False, set()
     for ligne in texte.splitlines(keepends=True):
         if ligne[:1] not in (" ", "-", "\n", "#", "") or ligne.startswith("---"):
-            saute = ligne.split(":", 1)[0] in voulues
+            k = ligne.split(":", 1)[0]
+            saute = k in voulues
+            if saute and k not in poses_:                    # C-076 : la clé reprend sa place, l'ordre du fichier tient
+                garde.append(bloc(k))
+                poses_.add(k)
             if ligne.startswith("maj:"):
                 ligne = f"maj: '{aujourd.isoformat()}'\n"
         if not saute:
             garde.append(ligne)
-    neuf = "".join(garde).rstrip("\n") + "\n" + "".join(
-        yaml.safe_dump({k: c[k]}, allow_unicode=True, sort_keys=False, width=110) for k in voulues if k in c)
+    neuf = "".join(garde).rstrip("\n") + "\n" + "".join(bloc(k) for k in voulues if k not in poses_)
     relu = yaml.safe_load(neuf)
     reste = [k for k in ancien.keys() | relu.keys() if k not in voulues and k != "maj" and ancien.get(k) != relu.get(k)]
     if reste or any(relu.get(k) != c.get(k) for k in voulues):
@@ -477,7 +484,7 @@ def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = Fal
         c["icone"], c["dimension_nom"] = DIMENSIONS.get(c.get("dimension"), ("", ""))
         c["a_creuser"] = [creuser_texte(x) + (f" ({TRI[creuser_va(x)]})" if creuser_va(x) else "") for x in c["a_creuser"]]
     titres = {k: (lui if k == "assistant" else t) for k, t in {**boussole.branches(racine), A_RANGER: "À ranger"}.items()}
-    mes_skills = skills_c.page(racine, ROOT, tous, titres, noms)      # lot 6 (C-069) : quatre étages, « Mes skills »
+    mes_skills = skills_c.page(racine, ROOT, tous, titres, noms, partage)      # lot 6 (C-069) : quatre étages, « Mes skills »
     faits = {c["projet"] for c in tous}
     return {"cases": [{"id": k, "fr": fr, "en": en, "zone": z, "aide": a} for k, fr, en, z, a in CASES], "canevas": tous,
             "dimensions": [{"icone": i, "nom": n} for i, n in DIMENSIONS.values()], "puce_max": PUCE_MAX,
@@ -536,19 +543,25 @@ def page(racine: Path, aujourd: date, lien: bool = False, partage: bool = False)
         for c in poses(racine):
             for o in objectif_page.du_canevas(racine, c["id"]):
                 objectif_page.page(racine, o["slug"], aujourd)
-    tracking.atomic_write(p, gabarit.replace("__CSP__", meta).replace("__DONNEES__", fpage._json_inerte(donnees(racine, aujourd, lien, partage))))
+    rendu, empreintes = couche.joindre(racine, gabarit.replace("__DONNEES__", fpage._json_inerte(donnees(racine, aujourd, lien, partage))),
+                                       partage, Refus)                     # C-074 A : la couche déclarée de l'instance
+    if meta and empreintes:
+        meta = meta.replace("; style-src", " " + " ".join(empreintes) + "; style-src", 1)
+    tracking.atomic_write(p, rendu.replace("__CSP__", meta, 1))
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("action", nargs="?", choices=["liste", "poser", "montrer", "page", "lien", "scan", "segment", "prive", "greffer", "check"],
+    p.add_argument("action", nargs="?", choices=["liste", "poser", "montrer", "page", "lien", "scan", "segment", "prive", "greffer", "check", "defaut"],
                    default="liste")
     p.add_argument("ident", nargs="?")
     p.add_argument("--dit", type=Path, help="le fichier YAML du canevas entier")
-    p.add_argument("--ajout", help="poser : seulement ces clés (intro, commanditaire, relie) sur un canevas qui existe")
+    p.add_argument("--ajout", help=f"poser : seulement ces clés ({', '.join(AJOUTS)}) sur un canevas qui existe ; chacune "
+                                   "reçoit sa valeur entière (une liste : la liste entière, telle qu'elle doit être)")
     p.add_argument("--cases", help="montrer : seulement ces cases (clés séparées par des virgules)")
     p.add_argument("--ouvrir", action="store_true", help="page : l'ouvrir dans le navigateur")
+    p.add_argument("--oui", action="store_true", help="defaut : le poser (sans lui : le montrer seulement)")
     p.add_argument("--lien", action="store_true", help="page : la version à publier en lien privé (artefact)")
     p.add_argument("--skill", help="greffer : le skill à greffer (lot G)")
     p.add_argument("--entite", help="greffer : la sorte d'entité servie (societe, foyer, personne…)")
@@ -610,7 +623,23 @@ def main(argv: list[str] | None = None) -> int:
             casse = cassees(racine)
             print("✅ aucune citation cassée dans les canevas" if not casse else
                   "⛔ citation(s) cassée(s) — la page ne se fabrique pas tant qu'elles restent :\n" + "\n".join(f"  - {x}" for x in casse))
+            print("".join(f"ℹ️ skill cité sans canevas : {n} → `{instance.cli()} canevas defaut {n}` (C-078 A)\n"
+                          for n in skills_c.cites_sans_canevas(poses(racine))), end="")
             return 1 if casse else 0
+        elif a.action == "defaut":                        # C-078 A : le canevas par défaut d'un skill, sur son oui
+            try:
+                brut = skills_c.defaut(racine, ROOT, a.ident or "")
+            except ValueError as e:
+                raise Refus(str(e)) from None
+            if maison.chemin(racine, brut["skill"]).exists() or brut["skill"] in {c["id"] for c in poses(racine)}:
+                raise Refus(f"un canevas « {brut['skill']} » existe déjà : il reste tel quel")
+            if not a.oui:
+                print(yaml.safe_dump(brut, allow_unicode=True, sort_keys=False, width=110)
+                      + f"→ sur son oui : `{instance.cli()} canevas defaut {brut['skill']} --oui` ; il accepte ou retouche ensuite")
+                return 0
+            c = poser(racine, brut["skill"], brut, aujourd)
+            print(f"✅ canevas par défaut de « {c['skill']} » posé ({DOSSIER}/{c['id']}.yml) : sa case centrale est une "
+                  "proposition, à accepter ou retoucher ; il apparaît sur « 🧰 Mes skills »")
         elif a.action == "greffer":                       # lot G : proposer, puis écrire sur son oui
             tous = poses(racine)
             c = next((x for x in tous if x["id"] == a.ident), None)

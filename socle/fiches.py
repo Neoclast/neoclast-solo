@@ -207,7 +207,8 @@ def slugify(texte: str) -> str:
 # ─────────────────────────────── validation ───────────────────────────────
 
 def _condition(expr: str, fm: dict, t: dict) -> bool:
-    """`si ouverte` · `si actif` · `si email` · `si canal email_*` · `si X in [a, b]` · `si A et B` · `si X != v`."""
+    """`si ouverte` · `si actif` · `si email` · `si canal email_*` · `si X in [a, b]` · `si A et B` · `si X != v` ·
+    `si sans X` (X absent)."""
     expr = expr.strip()
     if not expr.startswith("si "):
         raise Refus(f"condition de schéma non comprise : {expr!r}")
@@ -215,7 +216,9 @@ def _condition(expr: str, fm: dict, t: dict) -> bool:
     ok = True
     for p in parts:
         p = p.strip()
-        if m := re.fullmatch(r"(\w+) in \[(.*)\]", p):
+        if m := re.fullmatch(r"sans (\w+)", p):           # C-075 F (19/12) : un champ absent (`si … et sans point_le`)
+            ok &= fm.get(m[1]) in (None, "")
+        elif m := re.fullmatch(r"(\w+) in \[(.*)\]", p):
             ok &= fm.get(m[1]) in [x.strip() for x in m[2].split(",")]
         elif m := re.fullmatch(r"(\w+) != (\S+)", p):
             ok &= fm.get(m[1]) != m[2]
@@ -336,7 +339,19 @@ def chemin_nouvelle(t: dict, fm: dict, root: Path, aujourd: str) -> Path:
             except echange_recu.Refus as e:
                 raise Refus(str(e)) from e
         if typ == "echange":
-            return base / "echanges" / f"{jour}_{fm.get('type_echange')}.md"
+            p = base / "echanges" / f"{jour}_{fm.get('type_echange')}.md"
+            if not p.exists():
+                return p
+            # C-075 G : un second le même jour, à UN AUTRE destinataire, prend son nom (sinon son rang) ; le même
+            # destinataire reste refusé (`existe déjà`) — un `new` rejoué ne double jamais une relance
+            dest = str(fm.get("destinataire") or "")
+            for q in p.parent.glob(f"{p.stem}*.md"):
+                if dest and str(lire(q)[0].get("destinataire") or "") == dest:
+                    return q
+            qui = slugify(re.sub(r"@.*$", "", dest.strip("[]")))[:40]
+            if qui and not p.with_name(f"{p.stem}_{qui}.md").exists():
+                return p.with_name(f"{p.stem}_{qui}.md")
+            return next(p.with_name(f"{p.stem}_{n}.md") for n in range(2, 100) if not p.with_name(f"{p.stem}_{n}.md").exists())
         jour_rdv = str(fm.get("date") or "")[:10].replace("-", "")     # une réunion porte la date de l'appel
         jour_rdv = jour_rdv if re.fullmatch(r"\d{8}", jour_rdv) else jour
         return base / "reunions" / f"{jour_rdv}_{slugify(str(fm.get('objet') or fm.get('resume') or ''))}.md"   # objet : champ du type
@@ -508,6 +523,9 @@ def relances(par: dict, vivantes: set[str], jusqu_au: str) -> list[tuple[str, st
     dues += [(str(fm["relance_le"]), f"relance {fm.get('type_echange')} · {_cell(fm.get('destinataire'))}", rel, fm.get("objet") or fm.get("resume"))
              for rel, fm in par.get("echange", []) if fm.get("statut") == "envoye" and fm.get("relance_le")
              and str(fm["relance_le"]) <= jusqu_au and rel in vivantes]   # relance faite ou bloquée : hors de la vue
+    dues += [(str(fm["point_le"]), f"point, sans relance · {_cell(fm.get('destinataire'))}", rel, fm.get("objet") or fm.get("resume"))
+             for rel, fm in par.get("echange", []) if fm.get("statut") == "envoye" and fm.get("point_le")
+             and str(fm["point_le"]) <= jusqu_au and rel in vivantes]     # C-075 F : un canal où l'on ne relance pas
     return dues
 
 

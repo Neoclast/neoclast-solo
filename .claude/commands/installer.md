@@ -93,7 +93,7 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    | un projet à lui (venture, dépôt de code) | 4, 10 |
    | autre, ou « je ne sais pas » | 4, 8 |
 
-   Les autres ne se posent pas. La session le dit en une phrase : « Le reste (réseaux, vidéo, papiers, famille…)
+   Les autres ne se posent pas. La session le dit en une phrase : « Le reste (réseaux, vidéo, papiers…)
    viendra quand tu voudras : dis-le simplement à ton assistant. » Le skill `modules` l'activera ce jour-là. Le premier
    jour n'installe que ce qui sert sa priorité n° 1.
    0. « Avec quel outil vas-tu parler à ton assistant : Claude Code, Codex (l'outil de ChatGPT), ou les deux ? » →
@@ -127,9 +127,11 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
       réponse « pas important pour l'instant » s'écrit telle quelle, sans relance.
       « Tu travailles comment aujourd'hui ? » salarié · freelance · entrepreneur · plusieurs · sans emploi, en
       recherche · autre, avec ses mots → `travail` (`salarie` · `freelance` · `entrepreneur` · `plusieurs`, sinon sa phrase telle quelle) ; active
-      `pipeline` dès qu'il cherche ou vend, `jobs` s'il cherche, `catalogue` s'il vend
+      `pipeline` dès qu'il cherche des clients, des missions ou un emploi (19/12 : la prospection, un seul parcours
+      pour les trois, servi par deux agents ; le catalogue vient avec)
    5. « Cherches-tu un emploi ou des missions ? » (contrat, plancher, lieu, télétravail) → `recherche` ; oui =
-      `alignement` aussi (`/aligner job` : CV et plateformes tenus alignés sur l'ADN). Puis, si oui, deux questions
+      `pipeline` et la veille des offres (`config/jobs.yml`, écrite pour qui cherche seulement) ; l'alignement est là
+      pour tous (`/aligner job` : CV et plateformes tenus alignés sur l'ADN). Puis, si oui, deux questions
       courtes → `jobs:` (`solo init --aide-reponses`) :
       - **la fraîcheur** : « Jusqu'à combien de jours après sa publication veux-tu encore répondre à une offre ? » —
         conseil à dire : être réactif, car les premières candidatures sont celles qu'on lit ; **3 jours** marqués
@@ -138,8 +140,9 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
         LinkedIn, Indeed, Collective en alertes mail ; LinkedIn, Indeed, Welcome to the Jungle, Collective, Malt,
         Free-Work, France Travail, Google for Jobs en site) ; chaque canal choisi sera sondé à chaque veille due (alertes chaque jour,
         sites le vendredi sauf « chaque jour » demandé), ou nommé avec sa raison.
-   6. « Vends-tu une offre (atelier, mission, produit) ? » (formats et prix) → `offre` ; oui = `catalogue`,
-      `marketing`, `discours`, `alignement` (`/aligner clients`, `/aligner offre`)
+   6. « Vends-tu une offre (atelier, mission, produit) ? » (formats et prix) → `offre` ; oui = `pipeline`
+      (le catalogue vient avec) et `marketing` ; le discours et l'alignement sont là pour tous (`/aligner clients`,
+      `/aligner offre`)
    7. « Parles-tu déjà de ton travail sur les réseaux pros (LinkedIn, Instagram, X), ou veux-tu t'y mettre ? » → oui =
       `marketing` (`/editorial`, sans offre à vendre). La presse (`media`) ne se propose que s'il a déjà son activité à
       lui et le demande (F8, 02/12 : les réseaux pros d'abord, l'attaché de presse plus tard).
@@ -148,13 +151,15 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
       de licence du moteur de rendu se lit, datée, sur la carte `outils choisir rendu` : la montrer si l'entreprise
       compte plusieurs personnes.
    8. « Quelles boîtes mail ton assistant doit-il lire ? » (lecture et brouillons seulement, jamais d'envoi) →
-      `comptes: {pro: …, perso: …}` ; au moins une = `email`. Une seule boîte suffit, et une adresse ne sert qu'une
+      `comptes: {pro: …, perso: …}` ; le courrier (`email`) est là pour tous depuis le 19/12 : sans boîte dite, il
+      attend son branchement. Une seule boîte suffit, et une adresse ne sert qu'une
       boîte (G1, refusé par `init`). Chaque adresse se relit avec lui, lettre à lettre, avant le récapitulatif (G3 :
       une faute de frappe enverrait tout ailleurs).
    9. « Quelles newsletters ou sources veux-tu suivre, et pour quelle cible ? » → `veille` ; oui = module `veille`
    10. « As-tu des projets à toi (ventures, dépôts de code) ? » → `ventures` ; oui = `ventures` et `admin`
        (le relais d'expert : ce que tes projets ne peuvent pas trancher sans avocat, DPO ou expert-comptable, `/experts`)
-   11. « Une famille dont le rythme compte pour ton agenda ? » → `famille` ; oui = module `famille`
+   11. (retirée le 19/12 : famille n'est plus un module ; le dossier `famille/` existe pour tous, privé, et une
+       ancienne réponse `famille` est ignorée sans refus)
    12. « Veux-tu que ton assistant tienne tes papiers, pro et perso ? Où les ranges-tu ? » → `admin` ; oui = module `admin`
    13. « Qu'est-ce qui compte pour toi en ce moment ? » — ses projets, dans son ordre, **avec ses mots** → `cap.projets`
        (`id`, `nom`, `contexte` : personnel · professionnel · artistique, demandé et jamais deviné, `description` mot pour

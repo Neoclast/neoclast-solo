@@ -104,6 +104,7 @@ argument-hint: "<objectif en une phrase> · point <slug> · oublier <slug> · (v
     souvent sous le nez »). Une phrase forte qu'il dit pendant un OKR (🔥) s'écrit **dans le tour**, mot pour mot :
     `objectif carnet <slug> noter --texte "…" --sujet "…"` (le sprint en cours s'y attache seul) ; elle n'engage ni
     le produit ni un canevas. Tu dis : « 🔥 c'est ta phrase, je la garde au carnet de l'OKR ; à la revue, on décide ».
+    Puis `lexique verifier --texte "…"` (C-069 F) : un nom de son lexique mal dicté se propose, jamais réécrit seul.
     À la revue de sprint, les phrases du sprint se trient une par une : `carnet <slug> garder --phrase N --ou "…"`
     (où elle entre durablement — l'y écrire est un autre geste, sur son oui) ou `laisser` (archivée avec l'OKR). Le
     carnet se voit sur la page de l'OKR. **Le bilan de fin**, atteint, manqué ou abandonné : `objectif clore <slug>

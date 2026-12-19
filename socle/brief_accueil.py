@@ -60,7 +60,7 @@ def gestes(rep: dict, pitch: dict | None, root: Path | None = None) -> list[str]
     mods = set(rep.get("modules") or [])
     out = []
     projets = _projets(root, rep)
-    sert = ("jobs" in mods and en_recherche(rep)) or "pipeline" in mods      # le pitch sert tout de suite à qui cherche ou vend
+    sert = "pipeline" in mods                           # 19/12 : qui cherche un poste ou des clients a la prospection      # le pitch sert tout de suite à qui cherche ou vend
     if projets and not sert:                            # séance d'essai du 04/12 : « pourquoi est-ce que je dois faire ce pitch »
         nom = _une_ligne(projets[0].get("nom") or projets[0].get("id"))
         out.append(f"Avancer sur « {nom} », ta priorité n° 1 : dis-moi par quoi tu veux commencer")
@@ -71,7 +71,7 @@ def gestes(rep: dict, pitch: dict | None, root: Path | None = None) -> list[str]
         return out[:3]
     if pitch:                                           # lot C (02/12) : la commande seule, jamais ses arguments internes
         out.append("Écrire ton pitch court, à dire en deux phrases (/promoter, 5 min)")
-    if "jobs" in mods and en_recherche(rep):            # F13 : qui cherche un poste commence par une offre, pas par des clients
+    if "pipeline" in mods and en_recherche(rep):        # F13 : qui cherche un poste commence par une offre, pas par des clients
         out.append("Me coller une offre qui te plaît (son lien ou son texte) : je te dis si elle te correspond (/opportunite, 10 min)")
         out.append("Me dire ce qui compte pour toi en ce moment, dans l'ordre (/boussole)")
     if "pipeline" in mods:
@@ -101,12 +101,12 @@ def avant_le_matin(root: Path, rep: dict) -> str:
 
 def sortant_voulu(root: Path) -> bool:
     """F15 (02/12, répétition du kit) : la prospection (`pipeline`) est installée comme prérequis de la recherche d'emploi.
-    Le « sortant du jour » ne se propose à qui cherche un poste (`jobs` actif) que s'il a mis `sortant` dans l'ordre de
-    son matin ; sans `jobs`, rien ne change."""
+    Le « sortant du jour » ne se propose à qui cherche un poste (sa réponse à la question 5, depuis que `jobs` a rejoint
+    `pipeline` le 19/12) que s'il a mis `sortant` dans l'ordre de son matin ; sinon, rien ne change."""
     try:
         import boussole
-        mods = (yaml.safe_load((root / "config/instance.yml").read_text(encoding="utf-8")) or {}).get("modules") or ""
-        if "jobs" not in [m.strip() for m in str(mods).split(",")]:
+        rep = yaml.safe_load((root / REPONSES).read_text(encoding="utf-8")) or {}
+        if not en_recherche(rep):
             return True
         return any(o.get("cle") == "sortant" for o in boussole.cles_du_matin(root))
     except Exception:                                   # un doute ne retire jamais une routine
@@ -173,7 +173,7 @@ def accueil(root: Path) -> str:
     avant = avant_le_matin(root, rep)
     if avant:
         l[1:1] = [avant]
-    statut = "En recherche d'un poste" if "jobs" in set(rep.get("modules") or []) and en_recherche(rep) else TRAVAIL.get(str(rep.get("travail") or ""), _court(rep.get("travail")))   # hors liste : sa phrase, telle quelle
+    statut = "En recherche d'un poste" if en_recherche(rep) else TRAVAIL.get(str(rep.get("travail") or ""), _court(rep.get("travail")))   # hors liste : sa phrase, telle quelle
     metier = " · ".join(x for x in (statut, _une_ligne(rep.get("offre"))) if x)
     if metier:
         l.append(f"  · {metier}")

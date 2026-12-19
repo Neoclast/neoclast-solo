@@ -184,3 +184,36 @@ def clore(cap: dict, pid: str, racine: Path, jour, etat: dict | None, refus: typ
         lignes.append("  pas de maison déclarée (`maison:`) : aucun dossier ne se déplace")
     tete = retirer(cap, pid, racine, etat, refus)
     return [tete[0].replace("projet retiré de la boussole", "projet clos"), *lignes, *tete[1:]], deplacement
+
+
+BRANCHES = Path("config/branches.yml")
+
+
+def retirees(racine: Path) -> set[str]:
+    """C-077 E4 (19/12/2026) : les branches du modèle que l'instance a retirées (`retirer:` de son config/branches.yml)."""
+    f = racine / BRANCHES
+    d = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.is_file() else {}
+    return {str(x) for x in (d.get("retirer") or [])} if isinstance(d, dict) else set()
+
+
+def retirer_branches(racine: Path, ids: list[str], connues: dict, cap: dict, refus: type[Exception]) -> tuple[str, list[str]]:
+    """Le texte du config/branches.yml qui retire ces branches, et les lignes du « ce qui change ». Refus : une branche
+    inconnue, celle de l'assistant, ou une branche qui porte encore un projet (il se range d'abord ailleurs)."""
+    for b in ids:
+        if b not in connues or b == "assistant":
+            raise refus(f"retirer_branches : {b!r} n'est pas une branche qui se retire ({' · '.join(k for k in connues if k != 'assistant')})")
+        portent = [p["id"] for p in cap.get("projets") or [] if branche_de(cap, p.get("id")) == b]
+        import canevas_maison                         # un canevas hors boussole peut porter sa branche (C-049)
+        for nom, f in canevas_maison.fichiers(racine).items():
+            try:
+                d = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            except yaml.YAMLError:
+                continue
+            if isinstance(d, dict) and d.get("branche") == b:
+                portent.append(f"le canevas « {nom} »")
+        if portent:
+            raise refus(f"retirer_branches : {b!r} porte encore {', '.join(portent)} — range-les d'abord (`branche:`)")
+    f = racine / BRANCHES
+    d = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.is_file() else {}
+    d["retirer"] = sorted(retirees(racine) | set(ids))
+    return yaml.safe_dump(d, allow_unicode=True, sort_keys=False), [f"branche retirée du modèle : {connues[b]}" for b in ids]

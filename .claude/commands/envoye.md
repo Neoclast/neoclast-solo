@@ -59,7 +59,9 @@ la banque `10-<prénom>/plume/exemples/reponses-formulaires.md`, et la valeur du
 **③ FICHES** (une écriture par fait, la CLI valide tout).
 Une seule date de relance **R**, calculée une fois : envoi **+10 jours** pour une offre, **J+7** pour un organisme.
 Elle s'écrit trois fois, à l'identique : `relance_le` de l'échange, `echeance` de l'opportunité (offre) et date de
-revue de l'action.
+revue de l'action. **Un canal sans relance** (`sans_relance:` de `config/relances.yml`, lu d'abord ; C-075 F) : le
+même R devient un **point** — `point_le=<R>` au lieu de `relance_le`, l'action dit « faire le point le R, sans
+relancer », et aucune action de relance ne naît.
 1. **L'échange** (le message, gelé une fois `envoye`) :
    ```
    python3 scripts/solo.py fiche new echange organisation=<slug> type_echange=<candidature|relance-1|relance-2|reponse|…> \
@@ -67,8 +69,10 @@ revue de l'action.
      expediteur=<adresse> objet="<objet>" opportunite="[[<nom de l'opportunité sans .md>]]" resume="<une ligne>" \
      statut=envoye envoye_le=<AAAA-MM-JJ> preuve="<①>" relance_le=<R> capitalise="<②>" --corps <fichier du texte envoyé>
    ```
-   `opportunite=` seulement pour une offre. Deux échanges du même type, le même jour, chez la même organisation : la
-   CLI refuse le second (`existe déjà`) → on le dit, on n'écrase rien.
+   `opportunite=` seulement pour une offre. **Un envoi au dossier d'un relais d'expert** (C-069 H) n'a ni
+   organisation ni fiche d'échange : il se dit par `solo experts --issues` (`issue: envoyee`, date, preuve, et
+   `capitalise` = la valeur du ② ci-dessus). Deux échanges du même type, le même jour, chez la même organisation (la RH
+   puis le dirigeant) : le second prend un suffixe, son destinataire (sinon son rang) — jamais un refus (C-075 G).
    **Un échange `brouillon` existe déjà** pour ce message (déposé par `plume`, `/rdv next`, `/create-opportunities`) :
    pas de nouvelle fiche, il **passe** `envoye`. Lire d'abord son corps (la version de départ, pour `greffier`), puis
    `fiche set <échange> statut=envoye envoye_le=… preuve="…" relance_le=<R> capitalise="…" --corps <texte envoyé>`

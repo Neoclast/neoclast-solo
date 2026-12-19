@@ -45,6 +45,7 @@ Candidates :
 
 
 class PremierMatin(unittest.TestCase):
+    maxDiff = None
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
         self.d = Path(self.t.name).resolve() / "ada"
@@ -52,8 +53,8 @@ class PremierMatin(unittest.TestCase):
     def tearDown(self):
         self.t.cleanup()
 
-    def creer(self, modules=(), comptes=None, priorites=("projets",)):
-        rep = {**BASE, "modules": list(modules), "priorites": list(priorites)}
+    def creer(self, modules=(), comptes=None, priorites=("projets",), **extra):
+        rep = {**BASE, "modules": list(modules), "priorites": list(priorites), **extra}
         if comptes:
             rep["comptes"] = comptes
         init.appliquer(init.plan(rep, self.d, date(2026, 11, 30)), self.d)
@@ -148,13 +149,13 @@ class PremierMatin(unittest.TestCase):
 
     def test_recherche_d_emploi_sans_sortant(self):
         """F15 (02/12, répétition du kit) : la prospection, prérequis de la recherche d'emploi, ne pousse plus le sortant."""
-        self.creer(modules=["pipeline", "jobs"], comptes=PRO)
+        self.creer(modules=["pipeline", "jobs"], comptes=PRO, recherche="CDI")   # 19/12 : la réponse 5, pas le module
         ecran = self.brief()
         self.assertNotIn("SORTANT", ecran)                    # ni la routine, ni la ligne d'état
         self.assertNotIn("sortant", ecran.lower())
 
     def test_temoin_recherche_avec_sortant_choisi(self):
-        self.creer(modules=["pipeline", "jobs"], comptes=PRO, priorites=("projets", "sortant"))
+        self.creer(modules=["pipeline", "jobs"], comptes=PRO, priorites=("projets", "sortant"), recherche="CDI")
         self.assertIn("SORTANT", self.brief())
 
     # ── deux boîtes ──

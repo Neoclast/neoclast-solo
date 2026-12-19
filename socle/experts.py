@@ -68,6 +68,7 @@ AIDE_ISSUES = """Fichier YAML : une liste, une entrée par question (identifiant
   issue: envoyee                   # le dossier est parti : date et preuve obligatoires
   date: 2026-11-20
   preuve: "fil Gmail 1a18… (SENT)"
+  capitalise: "2026-11-20 → plume/…"   # facultatif (C-069 H) : ce que /envoye ② a capitalisé du texte envoyé
 
 - id: boutique--q-rgpd-01
   issue: reponse                   # l'expert a répondu : la question est levée
@@ -180,7 +181,7 @@ def preparer_depot(racine: Path, entrees: list[dict], aujourd: date) -> dict[Pat
             if ancien.get("etat") == "leve":
                 raise Refus(f"{qid} : déjà levée le {ancien.get('repondu')} ; une nouvelle question prend une nouvelle `ref`")
             fm["depose"] = ancien.get("depose", j)
-            fm |= {k: ancien[k] for k in ("envoye", "preuve_envoi", "dossier") if ancien.get(k)}
+            fm |= {k: ancien[k] for k in ("envoye", "preuve_envoi", "dossier", "capitalise") if ancien.get(k)}
         textes[p] = rendre(fm, f"## Contexte\n\n{contexte}\n")
     return textes
 
@@ -328,6 +329,8 @@ def appliquer(racine: Path, issues: list[dict], aujourd: date) -> list[str]:
                 if fm.get("etat") == "leve":
                     raise Refus(f"{qid} : déjà levée")
                 fm |= {"envoye": _jour(e, aujourd), "preuve_envoi": _req(e, "preuve")}
+                if e.get("capitalise"):                   # C-069 H : la valeur du greffier (/envoye ②) a sa place
+                    fm["capitalise"] = str(e["capitalise"])
             elif i == "reponse":
                 if e.get("verdict") not in VERDICTS:
                     raise Refus(f"{qid} : reponse exige `verdict` ({' · '.join(VERDICTS)})")

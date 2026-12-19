@@ -34,7 +34,7 @@ sys.path.insert(0, str(MOTEUR / "socle"))
 import codex  # noqa: E402
 import connecteur_google  # noqa: E402
 from courrier_branchement import branchement_courrier  # noqa: E402
-import droits, enregistrer, maj_custom  # noqa: E402  (enregistrer : la première sauvegarde, 05/12)
+import droits, enregistrer, maj_custom, modules  # noqa: E402  (enregistrer : la première sauvegarde, 05/12)
 import gabarit as gabarit_md  # noqa: E402  (le module ; `gabarit` local = le modèle de réglages)
 import instance  # noqa: E402
 from scan import zones_ecriture, zones_rangement  # noqa: E402,F401  (lues aussi par codex.py)
@@ -48,7 +48,7 @@ protagoniste: {prenom: Lou, nom: Martin}  # Q2 (dossier facultatif : 10-<prénom
 cli: ada                                # nom de la commande (minuscules) ; « solo » reste le moteur
 outil: claude                           # Q0 : claude · codex · les-deux (absent = claude)
 raison: "…"                             # Q3, mot pour mot
-modules: [pipeline, jobs, catalogue, marketing, discours, media, veille, email, famille, admin, ventures, video]
+modules: [pipeline, catalogue, marketing, media, veille, admin, ventures, video]   # 19/12 : jobs → pipeline
 travail: plusieurs                      # Q4
 recherche: "…"                          # Q5 (module jobs)
 jobs:                                   # Q5 bis (module jobs) : fraîcheur et canaux ; absent = 3 j / 7 j, aucun canal
@@ -60,7 +60,7 @@ signature: "Conseil en organisation · ada-conseil.fr"   # facultatif : ajouté 
 veille: "…"                             # Q9
 ventures: "…"                           # Q10
 amorce: {reponse: "…", public: recruteur-rh}   # Q3 bis (module discours, pour tous) : ses mots, et le persona choisi
-famille: "…"                            # Q11
+famille: "…"                            # Q11, retirée le 19/12 : ignorée
 admin: "…"                              # Q12
 cap:                                    # Q13 : ce qui compte pour lui en ce moment (00-boussole/cap.md, /boussole ensuite)
   projets:                              # ses projets, dans son ordre ; ses mots dans `description` ; `rythme: "…"` = quand et combien de temps, ses mots
@@ -115,10 +115,11 @@ def charger_modules() -> dict:
 
 
 def modules_actifs(choisis: list[str], table: dict, prerequis: bool = True) -> list[str]:
+    choisis = modules.normaliser(choisis, table)              # 19/12 : un ancien nom (jobs, famille) se lit au nouveau
     inconnus = [m for m in choisis if m not in table["modules"]]
     if inconnus:
         raise Refus(f"module(s) inconnu(s) : {', '.join(inconnus)} (connus : {', '.join(table['modules'])})")
-    actifs = [m for m, d in table["modules"].items() if d.get("toujours") or m in choisis]
+    actifs = [m for m, d in table["modules"].items() if d.get("toujours") or m in choisis or set(d.get("vient_avec") or ()) & set(choisis)]
     for m in actifs if prerequis else []:
         manque = [r for r in table["modules"][m].get("requiert") or [] if r not in actifs]
         if manque:
@@ -193,9 +194,8 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
         raise Refus(str(e))
     actifs = [m for m in modules_actifs(list(rep.get("modules") or []), table) if m != "veille" or {"pro", "perso"} <= set(rep.get("comptes") or {})]
     comptes = rep.get("comptes") or {}
-    for m in ("email", "pipeline"):
-        if m in actifs and not comptes:
-            raise Refus(f"module {m} : `comptes` attendus (question 8 : au moins l'adresse d'où partent les brouillons)")
+    if "pipeline" in actifs and not comptes:          # le courrier, natif (19/12), demande ses comptes au branchement
+        raise Refus("module pipeline : `comptes` attendus (question 8 : au moins l'adresse d'où partent les brouillons)")
     ops: list[tuple] = []
     fichier = lambda rel, t: ops.append(("fichier", rel, t))  # noqa: E731
 
@@ -231,11 +231,11 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
 
     # lois des modules (templates/config/)
     for m in actifs:
-        for c in table["modules"][m].get("configs") or []:
+        for c in modules.configs(m, table, modules.cherche(rep)):   # jobs : pour qui cherche (19/12)
             fichier(f"config/{c}.yml", texte_loi(c, dossier, actifs, comptes, rep))
 
     # courrier : la classification standard dans chaque boîte (jetons <id:…> remplis par `solo libelles --ecrire`)
-    if "email" in actifs:
+    if "email" in actifs and comptes:                  # 19/12 : natif ; sans boîte dite, rien à classer (le branchement)
         boites = {k: str(v).strip().lower() for k, v in comptes.items()}
         principale = "pro" if "pro" in boites else next(iter(boites))
         a_moi = "\n".join(f"  - {x}" for x in boites.values())
@@ -291,7 +291,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
     for d in docs:
         fichier(d, gabarit_md.rendre(MOTEUR, d, dict(assistant=assistant, prenom=prenom, date=jour.isoformat(), raison=raison,
                 modules=", ".join(actifs), cli=cli, dossier=dossier, courrier=branchement_courrier(
-                    cli, prenom, "claude" if d == "CLAUDE.md" else "codex") if "email" in actifs else "")))
+                    cli, prenom, "claude" if d == "CLAUDE.md" else "codex") if "email" in actifs and comptes else "")))
     fichier(gabarit_md.REGISTRE, gabarit_md.texte_registre({o[1]: [t for _, t, _ in gabarit_md.blocs(o[2])] for o in ops if o[1] in docs}))
     ordre = []
     for rang, x in enumerate(rep.get("priorites") or ["projets"], 1):
@@ -429,16 +429,16 @@ def plan_ajout(cible: Path, ajouts: list[str], prerequis: bool = True) -> tuple[
     inst = yaml.safe_load(conf.read_text(encoding="utf-8")) or {}
     table = charger_modules()                                # 10/12 : un module sorti du moteur (demandes, infra) quitte la ligne
     brut = [m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip()]
-    deja = [m for m in brut if m in table["modules"]]
+    deja = [m for m in modules.normaliser(brut, table) if m in table["modules"]]   # jobs → pipeline (19/12)
     nouveaux = [m for m in dict.fromkeys(ajouts) if m not in deja]
     actifs = modules_actifs(deja + nouveaux, table, prerequis)
-    ajoutes = [m for m in actifs if m not in deja]           # nouveaux et modules `toujours` absents de la ligne
+    ajoutes = [m for m in actifs if m not in deja or m == "pipeline" and "jobs" in ajouts and not (cible / "config/jobs.yml").exists()]
     comptes = {}
     cpt = cible / "config/comptes.yml"
     if cpt.is_file():
         comptes = {k: v.get("adresse") for k, v in ((yaml.safe_load(cpt.read_text(encoding="utf-8")) or {})
                                                      .get("comptes") or {}).items()}
-    for m in ("email", "pipeline", "veille"):
+    for m in ("pipeline", "veille"):                 # email : natif (19/12), ses comptes viennent au branchement
         if m in ajoutes and not comptes:
             raise Refus(f"module {m} : l'instance n'a pas de config/comptes.yml (question 8 de /installer)")
     if not ajoutes and deja == brut:
@@ -457,7 +457,7 @@ def plan_ajout(cible: Path, ajouts: list[str], prerequis: bool = True) -> tuple[
 
     for m in ajoutes:
         d = table["modules"][m]
-        for c in d.get("configs") or []:
+        for c in modules.configs(m, table, modules.cherche_instance(cible, ajouts)):
             poser(("fichier", f"config/{c}.yml", texte_loi(c, dossier, actifs, comptes)))
         for x in d.get("dossiers") or []:
             poser(("dossier", x.replace("<dossier>", dossier)))
@@ -531,7 +531,7 @@ def plan_maj_reglages(cible: Path) -> tuple[list[tuple], list[str]]:
     # un fichier ou un lien de l'instance reste. C'est par là qu'une instance existante reçoit une skill neuve du moteur.
     inst0 = yaml.safe_load((cible / "config/instance.yml").read_text(encoding="utf-8")) or {}
     table = charger_modules()
-    deja_m = [m.strip() for m in str(inst0.get("modules") or "").split(",") if m.strip() in table["modules"]]
+    deja_m = [m for m in modules.normaliser((x.strip() for x in str(inst0.get("modules") or "").split(",")), table) if m in table["modules"]]
     # 25/11/2026 (alignement) : aussi les commandes et les agents — tout ce que le moteur pose dans l'instance revient
     # par la mise à jour ; c'est le geste de réalignement que `doctor` propose après avoir écarté une dérive.
     for m in [m for m in table["modules"] if (m == "core" or m in deja_m) and codex.avec_claude(codex.outil_de(inst0))]:
@@ -618,7 +618,7 @@ def _maj_codex(cible: Path, inst: dict, gardes: list[str]) -> list[tuple]:
     manquantes AJOUTÉES EN FIN (jamais réordonnées : l'approbation de Codex est positionnelle), la config si elle est
     absente ou à nous. Un fichier qui n'est pas à nous est gardé et listé."""
     table = charger_modules()
-    actifs = [m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip() in table["modules"]]
+    actifs = [m for m in modules.normaliser((x.strip() for x in str(inst.get("modules") or "").split(",")), table) if m in table["modules"]]
     voulus = codex.ops_instance(MOTEUR, list(dict.fromkeys(list(COMMANDES_SOCLE) + [c for m in actifs for c in table["modules"][m].get("commandes") or []])),
                                 [a for m in actifs for a in table["modules"][m].get("agents") or []],
                                 [k for m in actifs for k in table["modules"][m].get("skills") or []], "email" in actifs, cible)
@@ -709,7 +709,7 @@ def rapport_perso(cible: Path, marquer: bool | None = None) -> str:
     import perso  # PyYAML est déjà là (init en dépend)
     cible = cible.expanduser().resolve()
     inst = yaml.safe_load((cible / "config/instance.yml").read_text(encoding="utf-8")) or {}
-    actifs = [m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip()]
+    actifs = modules.normaliser(m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip())
     cli = f"python3 scripts/{inst['cli']}.py" if inst.get("cli") else "solo"
     try:
         return perso.rapport(cible, actifs, cli) + ("" if marquer is None else perso.rattrapage(cible, None, marquer, cli))

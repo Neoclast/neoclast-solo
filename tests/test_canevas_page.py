@@ -355,7 +355,9 @@ class QuiExecute(Instance):
         self.assertIn("📌 1 proposition(s) en attente sur une référence", self.poser("seances")[1])   # celle de DIT
         self.assertNotIn("en attente sur une référence", self.cli("poser", "seances", dit=DIT)[1])   # témoin : pas une référence
         self.assertEqual(self.poser("seances", fais=[{"texte": "Préparer", "execute": "robot"}])[0], 2)
-        self.assertEqual(self.poser("seances", fais=[{"texte": "Préparer", "hybride": "oui"}])[0], 2)    # sans execute
+        self.assertEqual(self.poser("seances", fais=[{"texte": "Préparer", "hybride": "peut-être"}])[0], 2)
+        self.assertEqual(self.poser("seances", fais=[{"texte": "Préparer", "hybride": "oui"}])[0], 0)    # C-078 D : seul
+        self.assertIn("✋ manuel · hybride", self.cli("montrer", "seances")[1])                         # = execute: manuel
         code, sortie = self.poser("seances", fais=[{"texte": "Préparer les séances", "execute": "skill:seance", "origine": "accepte"},
                                                    {"texte": "Écrire aux parents", "execute": "manuel", "hybride": "oui"},
                                                    {"texte": "Ranger la salle"}],
@@ -840,6 +842,79 @@ class LiensSortisDeLaRecette(Instance):
                 tel = f.read_text(encoding="utf-8")
                 self.assertIn(attendu, self.cli(*args, dit=dit)[1])
                 self.assertEqual(f.read_text(encoding="utf-8"), tel)          # un refus n'écrit rien
+
+    def test_c078_c_ajout_range_un_canevas_et_garde_l_ordre_des_cles(self):
+        f = self.d / "canevas/seances.yml"
+        cles = list(yaml.safe_load(f.read_text(encoding="utf-8")))
+        code, sortie = self.cli("poser", "seances", "--ajout", "intro", dit={"intro": "Pour mes élèves."})
+        self.assertEqual(code, 0, sortie)
+        code, sortie = self.cli("poser", "seances", "--ajout", "intro,nature", dit={"intro": "Autre phrase.", "nature": "moyen"})
+        self.assertEqual(code, 0, sortie)
+        lu = yaml.safe_load(f.read_text(encoding="utf-8"))
+        self.assertEqual((lu["intro"], lu["nature"]), ("Autre phrase.", "moyen"))
+        self.assertEqual([k for k in lu if k in cles], [k for k in cles if k in lu])     # l'ordre d'avant tient
+        self.assertEqual(list(lu)[-1], "nature")                                         # une clé neuve : à la fin
+        self.assertEqual(self.cli("poser", "seances", "--ajout", "intro", dit={"intro": "Encore."})[0], 0)
+        lu = yaml.safe_load(f.read_text(encoding="utf-8"))
+        self.assertLess(list(lu).index("intro"), list(lu).index("nature"))               # intro reprise à sa place
+        self.assertIn("--ajout : une ou plusieurs", self.cli("poser", "seances", "--ajout", "dimension", dit={"dimension": "x"})[1])
+
+    def test_c078_a_un_skill_cite_sans_canevas_a_sa_fiche_et_son_canevas_par_defaut(self):
+        self.cli("poser", "seances", dit={**DIT, "cases": {**DIT["cases"], "fais": [{"texte": "Trier", "execute": "skill:scoring"}]}})
+        f = next(x for x in canevas.donnees(self.d, J)["mes_skills"]["solo"] if x["skill"] == "scoring")
+        self.assertTrue(f["sans_canevas"])
+        self.assertIn("canevas defaut scoring", self.cli("check")[1])
+        code, sortie = self.cli("defaut", "scoring")
+        self.assertEqual(code, 0, sortie)
+        self.assertFalse((self.d / "canevas/scoring.yml").exists())                      # rien sans --oui
+        code, sortie = self.cli("defaut", "scoring", "--oui")
+        self.assertEqual(code, 0, sortie)
+        lu = yaml.safe_load((self.d / "canevas/scoring.yml").read_text(encoding="utf-8"))
+        self.assertEqual((lu["skill"], lu["cases"]["apporte"][0]["origine"]), ("scoring", "proposition"))
+        self.assertNotIn("sans_canevas", next(x for x in canevas.donnees(self.d, J)["mes_skills"]["solo"] if x["skill"] == "scoring"))
+        self.assertNotIn("canevas defaut scoring", self.cli("check")[1])                 # témoin : plus redit
+        self.assertIn("existe déjà", self.cli("defaut", "scoring", "--oui")[1])
+        self.assertIn("ni skill ni commande", self.cli("defaut", "inconnu")[1])
+
+    def test_c079_la_vue_mes_skills_montre_le_canevas_choisi_et_la_page_porte_sa_balise(self):
+        page = (ROOT / "templates/canevas/page.html").read_text(encoding="utf-8")
+        for attendu in ('id="skills-matrice"', "function skillChoisi()", '"skills:" + f.canevas', "sans projet (",
+                        '<meta name="claude:search"'):
+            self.assertIn(attendu, page)
+        self.assertNotIn('bouton("Ouvrir son canevas"', page)                          # la vue ne se quitte plus
+        self.assertEqual(self.cli("page", "--lien")[0], 0)
+        self.assertIn('<meta name="claude:search"', (self.d / canevas.VUE_LIEN).read_text(encoding="utf-8"))
+
+    def test_c074_a_la_couche_declaree_est_jointe_et_autorisee_par_son_empreinte(self):
+        (self.d / "canevas/_couche.html").write_text('<div id="mon-schema"></div><script>window.x = 1;</script>', encoding="utf-8")
+        self.assertEqual(self.cli("page")[0], 0)
+        t = (self.d / canevas.VUE).read_text(encoding="utf-8")
+        import base64, hashlib
+        e = base64.b64encode(hashlib.sha256(b"window.x = 1;").digest()).decode()
+        self.assertIn(f"'sha256-{e}'", t.split("</head>")[0])                            # la CSP l'autorise, lui seul
+        self.assertIn('<div id="mon-schema"></div>', t)
+        self.assertIn('id="instance-apres-liaisons"', t)
+        self.assertEqual(self.cli("page", "--partage")[0], 0)
+        self.assertNotIn("mon-schema", (self.d / canevas.VUE_PARTAGE).read_text(encoding="utf-8"))
+        (self.d / "canevas/_couche.html").write_text('<section id="pitchs"></section>', encoding="utf-8")
+        code, sortie = self.cli("page")
+        self.assertNotEqual(code, 0)
+        self.assertIn("reprend des ids de la page (pitchs)", sortie)
+
+    def test_c077_e4_une_branche_du_modele_se_retire(self):
+        import boussole
+        from datetime import datetime
+        self.assertIn("famille", boussole.branches(self.d))
+        plan = boussole.appliquer(self.d, {"issue": "appliquer", "retirer_branches": ["famille"]}, datetime(2026, 12, 19, 9))
+        self.assertIn("branche retirée du modèle : Famille", plan["lignes"])
+        self.assertNotIn("famille", boussole.branches(self.d))
+        self.assertIn("pro", boussole.branches(self.d))                                  # témoin : les autres restent
+        with self.assertRaisesRegex(boussole.Refus, "pas une branche qui se retire"):
+            boussole.appliquer(self.d, {"issue": "appliquer", "retirer_branches": ["assistant"]}, datetime(2026, 12, 19, 9))
+        self.cli("poser", "maison", dit={**DIT, "projet": "maison", "hors_boussole": "savoir", "branche": "perso"})
+        with self.assertRaisesRegex(boussole.Refus, "le canevas « maison »"):           # un canevas hors boussole la porte
+            boussole.appliquer(self.d, {"issue": "appliquer", "retirer_branches": ["perso"]}, datetime(2026, 12, 19, 9))
+        self.assertIn("perso", boussole.branches(self.d))
 
     def test_c070_c_une_branche_sans_projet_ne_s_affiche_pas(self):
         b = {x["id"]: x["projets"] for x in canevas.donnees(self.d, J)["branches"]}

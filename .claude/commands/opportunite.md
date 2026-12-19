@@ -17,7 +17,8 @@ argument-hint: "<url, texte de l'annonce ou du message client, ou chemin de fich
 - **Le tri** : skill `scoring` (`.claude/skills/scoring/SKILL.md`), qui lit `00-boussole/criteres.md` ; la carte :
   `00-boussole/fiche-offre.md` (absentes : `python3 scripts/solo.py criteres` les pose, P3 du 02/12).
 - **Le dossier** : agent `atout` (annonce archivée, Adéquation v2, réalisations, formulaire dans Chrome jusqu'au bouton
-  exclu ; pièges Collective dans `config/pieges/collective.md`, chargés à la demande).
+  exclu, **le CV déposé par lui** — jamais demandé à l'utilisateur ; les pièges de chaque plateforme touchée,
+  `config/pieges/<plateforme>.md`, chargés à la demande).
 - **Les fiches** : la CLI seule (`python3 scripts/solo.py fiche new|set`), jamais un frontmatter tapé.
 
 ## Le déroulé — six temps

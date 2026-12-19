@@ -8,6 +8,7 @@ version, ligne pour ligne. La règle « rien ne s'écrase » : une ligne à lui 
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 ENTETE = "🧩 TON CUSTOM FACE À CETTE MISE À JOUR"
@@ -44,6 +45,66 @@ def touche(cible: Path, ops: list[tuple]) -> str:
                        "rien ne se pose sans son oui sur elles")
         else:
             out.append(f"✅ {op[1]} : réécrit, rien de ta version ne part ({viennent} ligne(s) ajoutée(s))")
+    import perso                                     # C-074 B : qui lit quoi dans son custom
+    try:
+        liens = qui_lit(cible, perso.lire(cible))
+    except (perso.Refus, OSError) as e:              # un registre illisible ne cache pas le reste du bloc
+        liens = f"  ⚠️ qui lit quoi : illisible ({e})\n"
     if not out:
-        return f"{ENTETE} : aucun de tes fichiers n'est réécrit ni retiré.\n"
-    return ENTETE + "\n" + "".join(f"  {l}\n" for l in out)
+        return f"{ENTETE} : aucun de tes fichiers n'est réécrit ni retiré.\n" + liens
+    return ENTETE + "\n" + "".join(f"  {l}\n" for l in out) + liens
+
+
+# C-074 B (19/12/2026) : comparer fonction par fonction ne suffit pas ; un fichier custom peut être le SEUL lecteur
+# d'un autre (le cas réel : une couche de page, seule à lire un fichier de données). Qui cite qui, dans le custom.
+SAUTE = {".git", ".venv", "node_modules", "socle", "socle_commun", "__pycache__"}
+TEXTES = {".md", ".py", ".html", ".js", ".yml", ".yaml", ".json", ".txt", ".css", ".sh"}
+TAILLE = 400_000
+
+
+def _textes(p: Path) -> list[Path]:
+    fichiers = [p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file()) if p.is_dir() else []
+    return [f for f in fichiers if f.suffix in TEXTES and f.stat().st_size <= TAILLE]
+
+
+def _archives(cible: Path) -> list[Path]:
+    """Les dossiers `_archive/` de l'instance, sans descendre dans ce qui n'est pas à lui (git, environnements, moteur)."""
+    out = []
+    for d, sous, _ in os.walk(cible):
+        sous[:] = [x for x in sous if x not in SAUTE and not (Path(d) / x).is_symlink()]
+        out += [Path(d) / x for x in sous if x == "_archive"]
+    return out
+
+
+def _cite(texte: str, chemin: str) -> bool:
+    nom = Path(chemin).name
+    return chemin in texte or ("." in nom and len(nom) >= 6 and nom in texte)   # un nom de fichier, jamais un mot seul
+
+
+def cites(cible: Path, entrees: list[dict]) -> dict[str, dict]:
+    """{chemin : {par : [fichiers custom qui le citent], archives : [lecteurs rangés dans un _archive/]}} — citer, c'est
+    le lire ou l'écrire : le texte ne dit pas lequel, le bloc dit « cité par »."""
+    cible = Path(cible).expanduser().resolve()
+    chemins = [str(e["chemin"]).rstrip("/") for e in entrees]
+    lus = {c: "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in _textes(cible / c)) for c in chemins}
+    archive = {str(f.relative_to(cible)): f.read_text(encoding="utf-8", errors="replace")
+               for d in _archives(cible) for f in _textes(d)}
+    return {c: {"par": [a for a in chemins if a != c and _cite(lus[a], c)],
+                "archives": [a for a, t in archive.items() if _cite(t, c)]} for c in chemins}
+
+
+def qui_lit(cible: Path, entrees: list[dict]) -> str:
+    """Les lignes « 🔗 » du bloc 🧩 : chaque fichier custom cité par un autre, et ceux dont le seul lecteur est archivé."""
+    out = []
+    for c, d in cites(cible, entrees).items():
+        if d["par"]:
+            out.append(f"🔗 {c} ← cité par {', '.join(d['par'])} : on n'archive pas l'un sans regarder l'autre")
+        elif d["archives"]:
+            out.append(f"⚠️ {c} : son seul lecteur est archivé ({', '.join(d['archives'][:2])}) — orphelin, ou à rebrancher")
+    return "".join(f"  {l}\n" for l in out)
+
+
+def seul_lecteur(cible: Path, entrees: list[dict], chemin: str) -> list[str]:
+    """Les fichiers custom dont `chemin` est le seul lecteur : le retirer les rendrait orphelins (refus de `perso retirer`)."""
+    c = chemin.strip().rstrip("/")
+    return [x for x, d in cites(cible, entrees).items() if d["par"] == [c]]

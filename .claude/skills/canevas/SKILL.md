@@ -151,7 +151,8 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   et « Avec qui » : à lui · ce que ça rapporte : mesuré par les OKR · ce que ça coûte : tenu par la comptabilité.
   Sur la ligne : `execute: skill:<nom> | okr:<slug> | routine | manuel` — **un seul exécutant, le principal** ; un
   second geste (l'un trouve, l'autre décide) se dit dans le détail —, et `hybride: oui` quand le dernier geste est
-  à lui — **tout ce qui sort (mail, publication, invitation, paiement) est hybride, jamais promis automatique**. Une
+  à lui — **tout ce qui sort (mail, publication, invitation, paiement) est hybride, jamais promis automatique** ;
+  `hybride: oui` seul vaut `execute: manuel` (« c'est moi qui envoie »). Une
   KR sur un canal dont tu ne lis pas les chiffres est un relevé qu'il fait : dis-le dès que l'OKR est posé. Les
   signaux (❔ activité sans exécutant, lien sans routine ni OKR) disent les skills à construire ensuite : propose,
   ne remplis jamais seul un exécutant.
@@ -273,6 +274,16 @@ périmètre en une phrase, puis « As-tu déjà NeoClast Product Builder IA ? »
 **L'améliorer** (section du skill, en toutes lettres) : à une remarque de l'utilisateur, l'assistant montre ce qu'il
 changerait (avant → après, en mots simples), modifie sur son oui, et date la modification.
 
+**Le skill qui progresse avec des faits réels** (19/12/2026, `solo skill progres`) : une idée lue, entendue d'un autre
+coach ou née d'une séance n'entre pas dans le skill ; elle se garde 📚 avec sa source (`proposer`). Pour l'essayer, le
+critère s'écrit AVANT l'occasion (`essayer <n> --critere "…" --le <date>`) ; le soir de l'occasion pose une question,
+une seule. Seul un ✅, dit par l'utilisateur dans ses mots (un chiffre s'il existe), renforce le skill : `appliquer` montre
+l'AVANT → APRÈS de « L'améliorer » et n'écrit que sur son oui — la règle en mots généraux, datée, avec son numéro,
+jamais son critère ni son résultat, qui restent dans `journal/skills/`. Un ❌ porte sa raison et n'est plus reproposé.
+Une ressource (guide, document de club) se cite depuis le canevas du projet (`ressource:`), jamais copiée dans le skill.
+Un skill venu de Solo ne s'écrit pas : sa règle part à son auteur par /contribute, sur son oui, sans ses faits. Tu ne
+lances jamais de recherche pour nourrir un skill : tu ranges ce qui arrive.
+
 ## 5. On le félicite, puis le matin — dans cet ordre
 
 1. **Les félicitations tiennent lieu d'explication de la notion** (la ligne 📖 de `perso inscrire`), en quatre phrases,
@@ -346,7 +357,27 @@ pour le canevas, le cahier des charges, une stratégie, tout ce qui se construit
 5. **Ce qu'une réponse touche ailleurs suit dans le même tour** : une dépendance (« quand l'assistant sera
    configuré ») va aussi à l'OKR (sa condition, ou l'échéance du résultat clé qu'elle retarde) ; une cible, à l'OKR.
 6. **Un nom propre dicté se vérifie** contre ce qui existe (canevas, contacts, dossiers) avant de s'écrire ; en
-   doute, une question : « ça s'écrit comment ? ».
+   doute, une question : « ça s'écrit comment ? ». Sa réponse va à son lexique (`lexique ajouter <nom> --vu
+   "<forme dictée>"`, C-069 F) : la fois suivante, le carnet le propose de lui-même.
+
+Sur « 🧰 Mes skills », un skill est **branché** quand une ligne d'un canevas de **projet** le cite
+(`execute: skill:<nom>`) ; les lignes du canevas de l'assistant et celles des moyens ne comptent pas. Le compteur
+« n sans projet » en tête de la vue suit cette règle (C-079 B) : c'est lui qu'on cite, jamais un compte fait à la main.
+
+**Ajouter à la page ce que le moteur n'affiche pas** (C-074 A) : une couche, `canevas/_couche.html`, que
+`canevas page` joint seule (jamais à la page à partager). Elle ne crée aucune section : elle remplit les conteneurs
+`#instance-apres-<section>` et suit `window.canevasAffiche` puis l'événement `canevas:affiche`. Un id repris de la
+page, ou un script qui charge une ressource, est refusé.
+
+## Avant un canevas neuf : le test du doublon
+
+Avant de **proposer** un canevas qui n'existe pas (« un canevas au-dessus », « un canevas pour tout ça »), chaque
+ligne candidate se cherche là où elle pourrait déjà vivre : ses autres canevas, sa boussole, ses branches. Tu montres
+le tableau « ligne → où elle existe déjà » (ou « nulle part »). Quand la plupart vivent ailleurs, tu proposes de
+**séparer ou de déplacer** (un canevas coupé en deux, une ligne qui change de canevas, sans en recopier aucune),
+jamais d'en créer un de plus. Un canevas neuf ne se propose que pour des lignes qui ne vivent nulle part. Mesuré
+sur une vraie instance (19/12/2026) : un canevas « au-dessus des branches » recommandé sans ce test ; le test a montré
+chaque ligne déjà ailleurs, et la bonne réponse a été de séparer un canevas en deux.
 
 ## Un canevas, une proposition de valeur : le scan de division
 

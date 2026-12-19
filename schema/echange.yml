@@ -14,7 +14,9 @@ champs:
   de:            { requis: "si recu", note: "l'expéditeur d'un message reçu : [[personne]] ou adresse — jamais l'utilisateur ; rendu comme auteur, déclaré" }
   recu_le:       { requis: "si recu", format: "AAAA-MM-JJ HH:MM", note: "l'heure du message reçu ; elle nomme le fichier" }
   preuve:        { requis: "si statut in [envoye, recu]", note: "id du fil, accusé, écran — jamais inventée" }
-  relance_le:    { requis: "si envoye et type_echange != remerciement", format: "AAAA-MM-JJ (J+7 à J+14 selon canal)" }
+  relance_le:    { requis: "si envoye et type_echange != remerciement et sans point_le", format: "AAAA-MM-JJ (J+7 à J+14 selon canal)" }
+  # C-075 F (19/12) : à la place de relance_le sur un canal de `sans_relance:` (config/relances.yml) — le point, sans relancer
+  point_le:      { requis: false, format: "AAAA-MM-JJ" }
   lint:          { requis: false, note: "résultat du lint-brouillon : ok | liste des critères en échec" }
   brouillon_gmail: { requis: false, note: "id du brouillon Gmail (create_draft) ; `done inbox` relie chaque brouillon de la passe à son échange et le relinte (Phase 4, 28/10)" }
   strategie:     { requis: false, valeurs: [commerciale, job_mission, medias], note: "le discours (60-strategie/discours/) ; déduit du pipeline de l'organisation si absent : intervention ou une venture → commerciale, jobs → job_mission, media → medias (03/11/2026)" }

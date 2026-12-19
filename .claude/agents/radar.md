@@ -136,7 +136,8 @@ l'agrégateur demandait une vérification, l'offre était ouverte sur l'outil de
 
 ### 2. Trier, puis ORDONNER
 Pour chaque offre nouvelle et plausible, tu ouvres **l'annonce complète** et tu appliques le skill **`scoring`**
-(`.claude/skills/scoring/SKILL.md`), qui lit la grille de `criteres.md`.
+(`.claude/skills/scoring/SKILL.md`), qui lit la grille de `criteres.md`. Tu portes l'étape 2, côté offres, du skill
+`prospection` (19/12/2026 : un seul parcours pour les clients, les missions et l'emploi).
 Tu relèves au passage : plateforme, URL (ou `jobId`), date de publication, entreprise, contrat, rythme, lieu et
 télétravail, TJM ou salaire.
 - Une offre dont le **titre** est hors sujet (assistant comptable, dev back-end senior) : PASSE « hors sujet au

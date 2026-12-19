@@ -291,6 +291,10 @@ def poser_depuis(racine: Path, chemin: str, depuis: str) -> Path:
 def retirer(racine: Path, chemin: str) -> bool:
     c = chemin.strip().rstrip("/")
     entrees = lire(racine)
+    import maj_custom                                 # C-074 B : jamais le seul lecteur d'un autre fichier à lui
+    if (orphelins := maj_custom.seul_lecteur(racine, entrees, c)):
+        raise Refus(f"{c} est le seul à lire {', '.join(orphelins)} : le retirer les laisserait orphelins. Retire-les "
+                    "ensemble, ou rebranche-les d'abord sur un autre lecteur")
     restes = [e for e in entrees if str(e["chemin"]).rstrip("/") != c]
     if len(restes) == len(entrees):
         return False
@@ -417,7 +421,7 @@ def catalogue(moteur: Path = MOTEUR) -> list[dict]:
     t = yaml.safe_load((moteur / "modules.yml").read_text(encoding="utf-8")) or {}
     out = []
     for m, d in (t.get("modules") or {}).items():
-        decl = [str(x) for x in d.get("declencheurs") or []]
+        decl = [str(x) for x in (d.get("declencheurs") or []) + (d.get("declencheurs_recherche") or [])]
         for genre, cle, chemin in (("commande", "commandes", ".claude/commands/{}.md"),
                                    ("skill", "skills", ".claude/skills/{}/SKILL.md")):
             for nom in d.get(cle) or []:
@@ -459,7 +463,7 @@ def ressemblances(racine: Path, moteur: Path = MOTEUR) -> list[dict]:
             continue
         plat, mots, mots_nom = f" {_plat(texte)} ", _racines(texte), _racines(nom.replace("-", " "))
         tranches = {str(x) for x in e.get("garde") or []}
-        if TOUT in tranches:                         # gardé pour tout le fichier : plus rien n'est redit pour lui
+        if TOUT in tranches or e.get("source_de"):   # gardé, ou source d'un skill (19/12) : plus rien n'est redit
             continue
         # Tranché face à une commande d'un module : ce module ne revient plus par son seul déclencheur.
         modules_tranches = {x["module"] for x in cat if x["cle"] in tranches}
@@ -520,8 +524,23 @@ def rapport(racine: Path, actifs: list[str], cli: str = "solo", moteur: Path = M
                    else f"`{cli} init . --ajouter {p['module']} --plan`, puis {outil(p)}")
         lignes.append(f"    garder le tien : `{cli} perso garder {x['chemin']}` (face à tout le moteur ; face à "
                       f"{outil(p)} seulement : `{cli} perso garder {x['chemin']} {p['cle']}`) · adopter celui de solo : "
-                      f"{adopter}, puis `{cli} perso retirer {x['chemin']}` · proposer le tien : /contribute")
+                      f"{adopter}, puis `{cli} perso retirer {x['chemin']}` · proposer le tien : /contribute · c'est une "
+                      f"source d'un de tes skills : `{cli} perso source {x['chemin']} <skill>`")
     return "\n".join(lignes) + "\n"
+
+
+def source(racine: Path, chemin: str, skill: str) -> bool:
+    """« C'est une source de mon skill » (19/12/2026, lot 2) : noté, plus redit comme doublon. Ce qu'il apporte peut
+    proposer des 📚 à ce skill (`skill progres`), jamais de lui-même. False si l'entrée n'existe pas."""
+    if not re.fullmatch(NOM, skill):
+        raise Refus(f"{skill} : un nom de skill est en minuscules, chiffres et tirets")
+    entrees = lire(racine)
+    for e in entrees:
+        if str(e["chemin"]).rstrip("/") == chemin.strip().rstrip("/"):
+            e["source_de"] = skill
+            ecrire(racine, entrees)
+            return True
+    return False
 
 
 def garder(racine: Path, chemin: str, cle: str | None = None) -> bool:
@@ -615,6 +634,9 @@ def main(argv: list[str] | None = None) -> int:
     g = sous.add_parser("garder")
     g.add_argument("chemin")
     g.add_argument("cle", nargs="?", help="commande:<nom> ou skill:<nom> ; sans elle, tout le fichier")
+    so = sous.add_parser("source")
+    so.add_argument("chemin")
+    so.add_argument("skill")
     dt = sous.add_parser("detacher")
     dt.add_argument("commande")
     dt.add_argument("--quoi", required=True)
@@ -626,6 +648,12 @@ def main(argv: list[str] | None = None) -> int:
             if garder(racine, x.chemin, x.cle):
                 face = x.cle or "tout le moteur (toutes ses ressemblances)"
                 print(f"✅ noté : {x.chemin} reste le tien face à {face} ; la mise à jour ne le redira plus")
+                return 0
+            print(f"⚠️ {x.chemin} n'est pas inscrit", file=sys.stderr)
+            return 1
+        if x.action == "source":
+            if source(racine, x.chemin, x.skill):
+                print(f"✅ noté : {x.chemin} est une source du skill {x.skill} ; la mise à jour ne le redira plus")
                 return 0
             print(f"⚠️ {x.chemin} n'est pas inscrit", file=sys.stderr)
             return 1

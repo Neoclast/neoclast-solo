@@ -6,6 +6,7 @@
 <head>
 <meta charset="utf-8">
 __CSP__<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="La page des canevas de ton assistant : tes projets en matrice, tes skills et ce qu'ils servent.">
 <title>Tes canevas</title>
 <style>
 :root { --fond:#f3f5f6; --carte:#fff; --texte:#16212a; --doux:#5b6b78; --trait:#d5dce1; --accent:#0b6e6e; --sur-accent:#fff;
@@ -89,6 +90,12 @@ button.puce.skills { border-color:var(--accent); color:var(--accent); font-weigh
 .mes-skills .groupe { background:var(--carte); border:1px solid var(--trait); border-radius:6px; padding:14px 16px; }
 .mes-skills h2, .mes-skills h3 { font-family:var(--titre); margin:0 0 8px; font-size:1.05rem; }
 .fiche { border-top:1px solid var(--trait); padding:8px 0; display:flex; flex-direction:column; gap:4px; }
+.fiche.choisie { border-left:3px solid var(--accent); padding-left:8px; }
+.skills-vue { display:grid; grid-template-columns:minmax(260px,340px) minmax(0,1fr); gap:16px; align-items:start; }   /* C-079 A */
+.skills-vue #skills-contenu { display:flex; flex-direction:column; gap:14px; }
+.skills-vue .cols { display:flex; flex-direction:column; gap:14px; }
+.skills-droite { position:sticky; top:8px; display:flex; flex-direction:column; gap:8px; scroll-margin-top:130px; }
+.skills-droite > p { margin:0; } .compte { margin:0; color:var(--doux); }
 .fiche.eclaire, li.eclaire { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent); border-radius:4px; }
 body.vue-skills .filtres, body.vue-skills .intro, body.vue-skills #aller, body.vue-skills section:not(#mes-skills),
 body.vue-skills .legende { display:none !important; }
@@ -117,7 +124,8 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
 @media (max-width:860px) {
   .ligne { grid-template-columns:minmax(0,1fr); } .ligne .fl { justify-self:center; transform:rotate(90deg); }
   .canevas { grid-template-columns:minmax(0,1fr); grid-template-areas:"vp" "se" "re" "ca" "ac" "rs" "pa" "co" "rv"; }
-  .case { min-height:0; } .rang > span { min-width:100%; } }
+  .case { min-height:0; } .rang > span { min-width:100%; }
+  .skills-vue { grid-template-columns:minmax(0,1fr); } .skills-droite { position:static; } }
 @media print { .filtres, details { display:none; } body { background:#fff; } }
 </style>
 </head>
@@ -139,6 +147,7 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
   </section>
 
   <section class="pourquoi" id="pourquoi" hidden aria-labelledby="t-pourquoi"><h2 id="t-pourquoi">Pourquoi ce canevas</h2><div id="texte-pourquoi"></div></section>
+  <div class="instance" id="instance-apres-pourquoi"></div>
 
   <div class="barre" id="barre">
     <p class="fil" id="fil" aria-live="polite"></p>
@@ -148,18 +157,31 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
 
   <section class="mes-skills" id="mes-skills" aria-labelledby="t-skills">
     <h2 id="t-skills">🧰 Mes skills — ce que ton assistant sait faire, et où il le fait</h2>
-    <div id="skills-contenu"></div>
+    <p class="compte" id="skills-compte"></p>
+    <div class="skills-vue">
+      <div id="skills-contenu"></div>
+      <div class="skills-droite" id="skills-droite" aria-live="polite">
+        <p id="skills-branche"></p>
+        <div class="canevas" id="skills-matrice" aria-label="Le canevas du skill choisi"></div>
+      </div>
+    </div>
   </section>
+  <div class="instance" id="instance-apres-mes-skills"></div>
 
   <section class="canevas" id="canevas" aria-label="Business Model Canvas"></section>
+  <div class="instance" id="instance-apres-canevas"></div>
 
   <section class="liaisons" id="liaisons" hidden aria-labelledby="t-liaisons"><h2 id="t-liaisons">🔗 Ses liaisons</h2><div id="schema-liens"></div></section>
+  <div class="instance" id="instance-apres-liaisons"></div>
 
   <section class="pitchs" id="pitchs" hidden aria-labelledby="t-pitchs"><h2 id="t-pitchs">🎤 Ses pitchs</h2><div class="rang" id="rang-publics"></div><div id="texte-pitchs"></div></section>
+  <div class="instance" id="instance-apres-pitchs"></div>
 
   <section class="okr" id="okr" hidden aria-labelledby="t-okr"><h2 id="t-okr">🎯 Son OKR</h2><div id="liste-okr"></div></section>
+  <div class="instance" id="instance-apres-okr"></div>
 
   <section class="plus-tard" id="plus-tard" hidden><h2>🔍 À creuser plus tard</h2><ul id="liste-tard"></ul></section>
+  <div class="instance" id="instance-apres-plus-tard"></div>
 
   <section class="schema" id="lire" aria-labelledby="t-lire">
     <h2 id="t-lire">Comment le lire</h2>
@@ -221,7 +243,13 @@ const pastille = c => { const p = el("span", "pt"); p.style.setProperty("--c", c
 const dim = c => { const s = el("span", "dim", c.icone || ""); s.setAttribute("aria-hidden", "true"); return s; };
 const dimNom = c => { const f = document.createDocumentFragment(); if (c.icone) f.append(dim(c), " "); f.append(c.nom); return f; };
 const montres = () => choix === "global" ? visibles() : choix === "recap" ? visibles().filter(c => !c.exemple && c.dimension === "reference")
-  : C.filter(c => c.id === choix);
+  : C.filter(c => c.id === (vueSkills() ? skillChoisi() : choix));
+const fichesSkills = () => [...D.mes_skills.assistant, ...D.mes_skills.solo, ...D.mes_skills.moi, ...D.mes_skills.moyens];
+function skillChoisi() {                                 // C-079 A : jamais un panneau vide — l'ancre, sinon la première fiche
+  const id = choix.startsWith("skills:") ? choix.slice(7) : "";
+  if (id && C.some(c => c.id === id)) return id;
+  const f = fichesSkills().find(x => x.canevas && C.some(c => c.id === x.canevas)); return f ? f.canevas : "";
+}
 function bouton(libelle, actif, cible, couleur, eteint) {
   const b = el("button", "puce"); b.type = "button"; b.setAttribute("aria-pressed", actif ? "true" : "false");
   if (cible) b.dataset.cible = cible;
@@ -387,7 +415,10 @@ function carteSkill(f, bouts) {
   const t = el("div"); t.append(el("b", "", (f.origine === "introuvable" ? "❔ " : "🧩 ") + (f.skill || f.nom)));
   if (f.skill && f.nom !== f.skill) t.append(" — " + f.nom);
   if (f.origine === "introuvable") t.append(el("small", "", " · skill introuvable dans ton assistant"));
-  d.append(t, bouton("Ouvrir son canevas", false, f.canevas, null));
+  if (f.sans_canevas) t.append(el("small", "", " · ❔ sans canevas : `canevas defaut " + f.skill + "` le propose"));
+  if (f.progres) t.append(el("small", "", " · 🌱 " + f.progres.compte + (f.progres.dernier ? " · dernier ✅ : " + f.progres.dernier : "")));
+  d.append(t); if (f.canevas) { d.append(bouton("Voir son canevas", f.canevas === skillChoisi(), "skills:" + f.canevas, null));
+    if (f.canevas === skillChoisi()) d.classList.add("choisie"); }
   const rang = el("div", "rang"); rang.append(el("small", "", bouts[0] + " → "));
   const vers = f[bouts[1]] || [];
   if (!vers.length) rang.append(el("small", "", bouts[2]));
@@ -400,17 +431,27 @@ function skillsVue() {
     const s = el("div", "groupe"); s.append(el("h3", "", titre + " (" + liste.length + ")"));
     if (!liste.length) s.append(el("p", "", vide)); for (const f of liste) s.append(carteSkill(f, bouts)); return s; };
   const ass = el("div", "groupe"); ass.append(el("h3", "", "🤖 Ton assistant"));
-  for (const a of M.assistant) ass.append(bouton("Son canevas : " + a.nom, false, a.canevas, null));
+  for (const a of M.assistant) ass.append(bouton("Son canevas : " + a.nom, a.canevas === skillChoisi(), "skills:" + a.canevas, null));
   ass.append(el("p", "", "Ses compétences et leurs preuves : l'inventaire (`inventaire voir`)."));
   const cols = el("div", "cols");
   cols.append(g("🧩 Venus de Solo", M.solo, ["branché sur", "branche_sur", "aucune ligne de projet encore (champ execute:)"], "aucun"),
               g("🧩 À moi", M.moi, ["branché sur", "branche_sur", "aucune ligne de projet encore (champ execute:)"], "aucun"));
   box.replaceChildren(ass, cols, g("🛠️ Mes moyens", M.moyens, ["sert", "sert", "aucun lien « sert » encore"],
                                    "aucun : un moyen se déclare par `nature: moyen` sur son canevas"));
+  const sans = [...M.solo, ...M.moi].filter(f => !(f.branche_sur || []).length).length;   // C-079 B : la règle des fiches
+  document.getElementById("skills-compte").textContent = (M.solo.length + M.moi.length) + " skill(s) · " + sans
+    + " sans projet (aucune ligne d'un canevas de projet ne les cite par `execute: skill:`)";
+  const id = skillChoisi(), f = fichesSkills().find(x => x.canevas === id), c = C.find(x => x.id === id);
+  const br = document.getElementById("skills-branche");
+  br.textContent = !c ? "Aucun canevas de skill encore : `canevas defaut <nom>` en propose un."
+    : (f && f.sert ? "sert → " + (f.sert.map(v => v.projet).join(" · ") || "rien encore")
+       : f && f.branche_sur ? "branché sur → " + (f.branche_sur.map(v => v.projet + " › " + v.case).join(" · ") || "aucune ligne de projet encore")
+       : c.nom);
+  document.getElementById("skills-matrice").replaceChildren(...(c ? D.cases.map(caseDe) : []));
 }
 function fil() {
   let parts;
-  if (vueSkills()) { const f = [...D.mes_skills.solo, ...D.mes_skills.moi, ...D.mes_skills.moyens].find(x => "skills:" + x.canevas === choix);
+  if (vueSkills()) { const f = fichesSkills().find(x => x.canevas && x.canevas === skillChoisi());
     parts = ["Mes skills", ...(f ? [f.skill || f.nom] : [])]; }
   else if (choix === "global" || choix === "recap") { const t = (D.branches.find(b => b.id === branche) || {}).titre;
     parts = [t || "Toutes les branches", ...(savoir !== "tous" ? [(D.savoirs.find(s => s.id === savoir) || {}).nom || savoir] : []),
@@ -418,12 +459,18 @@ function fil() {
   else parts = (C.find(c => c.id === choix) || {}).fil || [];
   document.getElementById("fil").textContent = "📍 " + parts.join(" › ");
 }
-function rendre() {
+function rendre() { afficher(); annoncer(); }
+function annoncer() {                                    // C-074 A : le point d'accroche d'une couche d'instance
+  window.canevasAffiche = {choix, canevas: vueSkills() ? [skillChoisi()].filter(Boolean) : montres().map(c => c.id), skills: vueSkills()};
+  document.dispatchEvent(new CustomEvent("canevas:affiche", {detail: window.canevasAffiche}));
+}
+function afficher() {
   document.body.classList.toggle("vue-skills", vueSkills());
   fil();
-  if (vueSkills()) { skillsVue(); const f = document.getElementById("fiche-" + choix.slice(7));
-    if (f) { f.scrollIntoView({block: "center"}); f.classList.add("eclaire"); setTimeout(() => f.classList.remove("eclaire"), 1800); }
-    else window.scrollTo(0, 0);
+  if (vueSkills()) { skillsVue();
+    if (choix !== "skills" && matchMedia("(max-width:860px)").matches)     // téléphone : jusqu'au canevas choisi
+      document.getElementById("skills-droite").scrollIntoView({block: "start"});
+    else if (choix === "skills") window.scrollTo(0, 0);
     return; }
   filtres();
   sections();

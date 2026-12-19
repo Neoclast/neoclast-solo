@@ -94,6 +94,16 @@ class Relais(unittest.TestCase):
         self.assertIn("Ce que votre réponse changerait", t)
         self.assertNotIn("paniers", t)                                   # la question du DPO n'y est pas
 
+    def test_l_envoi_garde_ce_que_le_greffier_a_capitalise(self):
+        """C-069 H : un envoi au dossier d'un expert n'a pas de fiche d'échange ; `capitalise` s'écrit sur la question."""
+        experts.deposer(self.d, [PROVISOIRE], J)
+        qid = "boutique--q-cgv-02"
+        experts.appliquer(self.d, [{"id": qid, "issue": "envoyee", "preuve": "fil 1a18", "capitalise": "plume/regle-1.md"}], J)
+        fm, _ = experts.lire(experts.chemin(self.d, qid))
+        self.assertEqual(fm["capitalise"], "plume/regle-1.md")
+        experts.deposer(self.d, [PROVISOIRE], J)                         # redéposer la question : rien ne se perd
+        self.assertEqual(experts.lire(experts.chemin(self.d, qid))[0]["capitalise"], "plume/regle-1.md")
+
     def test_reponse_leve_et_rapporte(self):
         experts.deposer(self.d, [PROVISOIRE], J)
         self.choisir("avocat")

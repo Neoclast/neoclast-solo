@@ -42,12 +42,40 @@ def table() -> dict:
     return yaml.safe_load((ROOT / "modules.yml").read_text(encoding="utf-8")) or {}
 
 
+def normaliser(noms, t: dict | None = None) -> list[str]:
+    """Les noms de modules, les anciens lus comme les nouveaux (`modules.yml` § anciens, 19/12/2026 : jobs → pipeline ;
+    famille n'est plus un module), sans doublon, dans l'ordre."""
+    anciens = (t if t is not None else table()).get("anciens") or {}
+    return [m for m in dict.fromkeys(str(anciens.get(n, n) or "") for n in noms) if m]
+
+
+def cherche(rep: dict | None) -> bool:
+    """La question 5 de /installer (« Cherches-tu un emploi ou des missions ? ») a reçu autre chose qu'un non."""
+    return str((rep or {}).get("recherche") or "").strip().lower() not in ("", "non", "no", "false", "…")
+
+
+def cherche_instance(cible: Path, ajouts) -> bool:
+    """Pour un ajout à une instance : demander `jobs` (« chercher un emploi ») vaut recherche ; sinon sa réponse 5."""
+    if "jobs" in ajouts:
+        return True
+    try:
+        return cherche(yaml.safe_load((cible / "00-boussole/reponses-installation.yml").read_text(encoding="utf-8")))
+    except (OSError, yaml.YAMLError, AttributeError):
+        return False
+
+
+def configs(module: str, t: dict, recherche: bool) -> list[str]:
+    """Les lois d'un module à poser. `jobs` (la veille des offres, chaque matin) seulement pour qui cherche un emploi
+    ou des missions : depuis que jobs a rejoint pipeline (19/12/2026), qui cherche des clients ne la reçoit pas."""
+    return [c for c in t["modules"][module].get("configs") or [] if c != "jobs" or recherche]
+
+
 def actifs(racine: Path) -> list[str]:
     p = racine / "config/instance.yml"
     if not p.is_file():
         return []
     inst = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
-    return [m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip()]
+    return normaliser(m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip())
 
 
 TUS = Path("config/produits.yml")   # {tus: {method: "AAAA-MM-JJ"}} : « ne me le repropose plus », dit par l'utilisateur
@@ -134,13 +162,17 @@ def etat(racine: Path, pour: str | None = None) -> dict:
     phrase = f" {_plat(pour)} " if pour else ""
     lignes = []
     for m, d in t.items():
-        decl = [str(x) for x in d.get("declencheurs") or []]
+        decl = [str(x) for x in (d.get("declencheurs") or []) + (d.get("declencheurs_recherche") or [])]
         if pour and not any(f" {_plat(x)} " in phrase for x in decl):
             continue
         if not pour and (m in deja or not decl):
             continue
         poser = _a_poser(m, t, deja)
-        lignes.append({"module": m, "actif": m in deja, "commandes": d.get("commandes") or [], "a_activer": poser,
+        # 19/12 : jobs a rejoint pipeline ; qui a la prospection sans la veille des offres l'ajoute par « --ajouter jobs »
+        recherche = bool(pour) and m in deja and not (racine / "config/jobs.yml").exists() and any(
+            f" {_plat(x)} " in phrase for x in d.get("declencheurs_recherche") or [])
+        poser = ["jobs"] if recherche else poser
+        lignes.append({"module": m, "actif": m in deja and not recherche, "commandes": d.get("commandes") or [], "a_activer": poser,
                        "activer": f"{cmd} init . --ajouter {','.join(poser)}" if poser else None})
     return {"actifs": deja, "pour": pour, "modules": lignes, "produits": produits(racine, phrase) if pour else []}
 

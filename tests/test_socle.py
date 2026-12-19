@@ -343,14 +343,14 @@ class MajReglages(unittest.TestCase):
         modules, par la seule mise à jour ; ce qu'elle a déjà n'est pas réécrit."""
         import re
         conf = self.d / "config/instance.yml"
-        conf.write_text(re.sub(r"(?m)^(modules:.*), rangement", r"\1", conf.read_text(encoding="utf-8")), encoding="utf-8")
-        self.assertNotIn("rangement", conf.read_text(encoding="utf-8"))                # témoin : retiré
-        for f in (".claude/commands/clean-ordinateur.md", "config/rangement.yml"):   # 10/12 : scan et l'alias y sont fondus
+        conf.write_text(re.sub(r"(?m)^(modules:.*), alignement", r"\1", conf.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertNotIn("alignement", conf.read_text(encoding="utf-8"))               # témoin : retiré
+        for f in (".claude/commands/aligner.md", "config/objectifs.yml"):            # 19/12 : l'alignement, natif
             (self.d / f).unlink()
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
-        self.assertIn("rangement", conf.read_text(encoding="utf-8"))
-        self.assertTrue((self.d / ".claude/commands/clean-ordinateur.md").is_symlink())   # 26/11 : le nom dit la promesse
-        self.assertIn("wav", (self.d / "config/rangement.yml").read_text(encoding="utf-8"))
+        self.assertIn("alignement", conf.read_text(encoding="utf-8"))
+        self.assertTrue((self.d / ".claude/commands/aligner.md").is_symlink())
+        self.assertIn("objectifs:", (self.d / "config/objectifs.yml").read_text(encoding="utf-8"))
         self.assertEqual(self.init.plan_maj_reglages(self.d), ([], []))               # idempotent
 
     @requis
@@ -372,7 +372,7 @@ class MajReglages(unittest.TestCase):
         conf.write_text(re.sub(r"(?m)^modules:.*$", "modules: core, media", conf.read_text(encoding="utf-8")), encoding="utf-8")
         ops, _ = self.init.plan_maj_reglages(self.d)
         ligne = [o[2] for o in ops if o[1] == "config/instance.yml"]
-        self.assertTrue(ligne and "rangement" in ligne[0] and "media" in ligne[0], ops)
+        self.assertTrue(ligne and "alignement" in ligne[0] and "media" in ligne[0], ops)   # 19/12 : un natif, l'alignement
         with self.assertRaises(self.init.Refus):
             self.init.plan_ajout(self.d, ["video"])
 

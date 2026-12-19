@@ -71,10 +71,12 @@ class Messages(unittest.TestCase):
 
     # ── l'installation ──
     def test_plume_et_greffier_sont_la_sans_boite_ni_prospection(self):
-        self.assertEqual(sorted(p.stem for p in (self.d / ".claude/agents").iterdir()), ["greffier", "plume"])
+        self.assertEqual(sorted(p.stem for p in (self.d / ".claude/agents").iterdir()),
+                         ["concierge", "facteur", "greffier", "plume"])   # le courrier, natif (19/12)
         self.assertTrue((self.d / "config/lint.yml").is_file())
         self.assertTrue((self.d / "journal/brouillons").is_dir())
-        self.assertFalse((self.d / "70-organisations").exists())            # la prospection, elle, n'est pas venue
+        self.assertTrue((self.d / "70-organisations").is_dir())             # le suivi des relances, natif (19/12)
+        self.assertFalse((self.d / ".claude/commands/opportunite.md").exists())   # la prospection, elle, n'est pas venue
 
     def test_plume_ne_porte_le_metier_de_personne(self):
         """Décision de l'utilisateur (28/11) : les règles d'une instance vivent dans SON dossier, pas dans le moteur."""

@@ -43,6 +43,8 @@ argument-hint: "(vide : la carte) · ce qui compte ou ce qui change, en tes mots
      où il vit, posé sur le projet) rangée dans un `_archive/` voisin ; l'AVANT → APRÈS dit où elle va et quels fichiers
      citent encore son chemin (propose de corriger leurs renvois, sur son oui). « Freelance avant CDD, puis CDI » pour un métier → `contrats:` sur ce métier ou son savoir ; les publics
      de ses pitchs → `publics:` (C-057, C-059).
+   - « cette branche ne me sert pas » (une branche du modèle : famille, perso…) → `retirer_branches: [<id>]`, vide
+     d'abord (ses projets rangés ailleurs par `branche:`) ; celle de l'assistant ne se retire pas (C-077 E4).
    - Un rangement se montre toujours en arbre, jamais à plat : `boussole arbre` (branche → savoir → projet). Un
      **savoir** est un projet hors boussole qui a des sous-projets ; il n'a pas de champ à lui.
    - Des noms à rallonge (« Pro › Entrepreneur › Contenus ») : `boussole noms-courts` propose le nom court, la branche

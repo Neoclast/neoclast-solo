@@ -5,6 +5,7 @@ delais:              # jours après l'envoi
 relance_2:           # jours après la relance-1 ; null = jamais de relance-2
   offre: 7
   organisme: null
+sans_relance: []     # C-075 F : les canaux où l'on ne relance jamais (ex. [plateforme]) ; /envoye y pose un point (point_le)
 apres_derniere_relance: 7   # puis l'issue proposée est « clore »
 delai_envoi_brouillon: 2    # « relancer » : échéance = aujourd'hui + 2 j, le temps que l'utilisateur envoie
 reports_sans_fait: 1        # au-delà, un nouvel « attendre » sans fait nouveau est refusé (sauf --assume)

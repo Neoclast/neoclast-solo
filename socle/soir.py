@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "socle"))
 import fiches  # noqa: E402
 import instance  # noqa: E402
 import tracking  # noqa: E402
+import progres  # noqa: E402
 
 JOURNAL = Path("journal/soir")
 ROUTINE = Path("journal/routine.md")
@@ -162,6 +163,7 @@ def releve(racine: Path, aujourd: date, src: dict | None = None) -> dict:
         "a_capitaliser": ctl.get("échange envoyé sans capitalisation", []),
         "demain": agenda_demain(racine, aujourd, src),
         "deja": lire_journal(racine, aujourd) is not None,
+        "essais": progres.echus(racine, aujourd),             # lot 2 (19/12) : une question par essai échu
     }
 
 
@@ -319,6 +321,8 @@ def ecran(r: dict) -> str:
     out.append(f"🧾 COMMANDES  {', '.join(dict.fromkeys(r['commandes'])) or 'aucune'}")
     out.append(f"✉️ À ENVOYER  {len(r['a_envoyer'])}" + (" : " + ", ".join(r["a_envoyer"][:4]) if r["a_envoyer"] else ""))
     out.append(f"🧬 À CAPITALISER {len(r['a_capitaliser'])}")
+    out += [f"🧪 ESSAI       {e['skill']} n°{e['n']} — « {e['idee']} » a-t-il tenu ton critère ({e['critere']}) ? "
+            f"✅ / ❌ / pas encore" for e in r.get("essais") or []]
     d = r["demain"]
     out.append("📅 DEMAIN     " + (d["repli"] if "repli" in d else " · ".join(f"{e['debut'][11:16] or 'jour'} {e['titre']}"
                                                                              for e in d["evenements"]) or "rien à l'agenda"))

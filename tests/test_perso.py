@@ -228,17 +228,17 @@ class ScanALaMiseAJour(unittest.TestCase):
         f = self.skill("relances-clients", "relancer mes clients qui n'ont pas répondu")
         avant = f.read_bytes()
         r = init.rapport_perso(self.d)
-        self.assertIn(".claude/skills/relances-clients ressemble à /relance (module pipeline", r)
+        self.assertIn(".claude/skills/relances-clients ressemble à /relance (module messages", r)
         self.assertIn("python3 scripts/ada.py perso garder .claude/skills/relances-clients commande:relance", r)
         self.assertIn("proposer le tien : /contribute", r)
         self.assertEqual(f.read_bytes(), avant)                              # rien n'est remplacé
         self.assertEqual(perso.chemins(self.d), {".claude/skills/relances-clients"})
 
     def test_un_module_pas_encore_active_dit_comment_l_activer(self):
-        self.skill("tri-gmail", "trier ma boîte de réception chaque matin")
+        self.skill("communiques", "écrire un communiqué de presse pour les journalistes")   # 19/12 : le courrier est natif
         r = init.rapport_perso(self.d)
         self.assertIn("pas encore activé", r)
-        self.assertIn("init . --ajouter email --plan", r)
+        self.assertIn("init . --ajouter media --plan", r)
 
     def test_temoin_negatif_une_entree_sans_rapport_est_muette(self):
         self.skill("recettes-boutique", "fiches recette de ma boutique de pâtisserie")
@@ -292,6 +292,19 @@ class ScanALaMiseAJour(unittest.TestCase):
         self.assertNotIn("/relance", init.rapport_perso(self.d))
         perso.inscrire(self.d, ".claude/skills/relances-clients", "relancer mes clients", "p", JOUR)
         self.assertEqual(perso.lire(self.d)[0]["garde"], ["commande:relance"])   # réinscrire garde le tranché
+
+    def test_une_source_d_un_skill_n_est_plus_redite_comme_doublon(self):
+        """solo v0.1.9 lot 2, critère 6 : la route « c'est une source de mon skill » est offerte, et notée elle tait le
+        rapprochement. Un autre fichier reste dit (témoin). Entrées fictives."""
+        self.skill("relances-clients", "relancer mes clients qui n'ont pas répondu")
+        self.skill("suivi-relances", "relancer les devis et répondre aux mails de la boîte de réception")
+        r = init.rapport_perso(self.d)
+        self.assertIn("perso source .claude/skills/relances-clients <skill>", r)
+        self.assertTrue(perso.source(self.d, ".claude/skills/relances-clients", "prospection"))
+        r = init.rapport_perso(self.d)
+        self.assertNotIn("relances-clients", r)
+        self.assertIn("suivi-relances", r)
+        self.assertFalse(perso.source(self.d, ".claude/skills/absent", "prospection"))
 
     def test_garder_par_fichier_tait_toutes_ses_ressemblances(self):
         """Friction de la V1 (10/12/2026) : gardé face à /relance, le même fichier était redit face à /inbox. Sans clé,

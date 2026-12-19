@@ -568,6 +568,21 @@ def run(args):
     return 0
 
 
+def globales_devant(argv: list[str], globales=("--root", "--date")) -> list[str]:
+    """C-061 friction 2 (19/12/2026) : `solo status --date X` était refusé ; une option globale placée après l'action
+    passe devant, avec sa valeur (aucune sous-commande ne porte ces noms)."""
+    devant, reste, i = [], [], 0
+    while i < len(argv):
+        x = argv[i]
+        if x in globales and i + 1 < len(argv):
+            devant += [x, argv[i + 1]]
+            i += 2
+            continue
+        (devant if x.split("=", 1)[0] in globales else reste).append(x)
+        i += 1
+    return devant + reste
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=instance.racine())
@@ -587,7 +602,7 @@ def main(argv=None):
     update.add_argument("--file", type=Path, required=True)
     archive = subs.add_parser("archive")
     archive.add_argument("id")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(globales_devant(list(sys.argv[1:] if argv is None else argv)))
     try:
         return run(args)
     except (Invalid, TypeError, KeyError, ValueError, AttributeError, OSError) as exc:

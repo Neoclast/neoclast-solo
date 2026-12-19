@@ -29,7 +29,7 @@ class Installation(unittest.TestCase):
         self.t.cleanup()
 
     def cfg(self, jobs=None):
-        rep = {**test_init.REP, **({"jobs": jobs} if jobs is not None else {})}
+        rep = {**test_init.REP, "recherche": "CDI ou missions", **({"jobs": jobs} if jobs is not None else {})}
         init.appliquer(init.plan(rep, self.d, date(2026, 11, 8)), self.d)
         return yaml.safe_load((self.d / "config/jobs.yml").read_text(encoding="utf-8"))
 
@@ -57,7 +57,7 @@ class Veille(unittest.TestCase):
     def setUpClass(cls):
         cls.t = tempfile.TemporaryDirectory()
         cls.d = d = Path(cls.t.name).resolve() / "ada"
-        init.appliquer(init.plan({**test_init.REP, "jobs": JOBS}, d, date(2026, 11, 8)), d)
+        init.appliquer(init.plan({**test_init.REP, "recherche": "CDI ou missions", "jobs": JOBS}, d, date(2026, 11, 8)), d)
         with mock.patch.dict(os.environ, {"SOLO_DONNEES": str(d)}):
             import jobs
         cls.jobs = jobs

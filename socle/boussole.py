@@ -104,6 +104,7 @@ projets:                             # un projet nouveau, ou ses mots mis à jou
     publics: [recruteur-rh]          # facultatif (C-057) : les publics de /promoter du 🎤 de sa référence
     maison: atelier                  # facultatif (v0.1.7) : le dossier de l'instance où il vit
     skills: [revision-manuscrit]     # un skill personnel qu'il a accepté pour ce projet (déjà dans config/perso.yml)
+retirer_branches: [famille]         # facultatif (C-077 E4) : une branche du modèle qui ne te sert pas (vide d'abord)
 retirer_projets: [ancien]            # facultatif (C-059) : il quitte la boussole ; ce qui en dépend est montré avant
 clore_projets: [fini]                # facultatif (v0.1.7) : retiré ET sa maison (`maison:`) rangée dans un _archive/ voisin
 ordre: [livre, atelier]              # facultatif : l'ordre durable des projets, complet
@@ -183,7 +184,7 @@ def branches(racine: Path) -> dict[str, str]:
         except (yaml.YAMLError, AttributeError) as e:
             raise Refus(f"{f.name} illisible : {e}")
         out |= {str(k): str((v or {}).get("titre") or k) for k, v in d.items() if ID.fullmatch(str(k))}
-    return out
+    return {k: t for k, t in out.items() if k not in arbre.retirees(racine)}      # C-077 E4 : celles qu'il a retirées
 
 
 branche_de = arbre.branche_de   # la branche d'un projet, héritée de son parent quand il n'en dit pas (C-049)
@@ -670,6 +671,10 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
     if donnees.get("cles") is not None:
         ecritures[PRIORITES] = _priorites_reordonnees(racine, [str(x) for x in donnees["cles"]], t, jour)
         lignes.append("ordre du matin : " + " › ".join(str(x) for x in donnees["cles"]))
+    if donnees.get("retirer_branches"):                   # C-077 E4 : une branche du modèle qu'il n'utilise pas
+        ecritures[arbre.BRANCHES], dit = arbre.retirer_branches(racine, [str(x) for x in donnees["retirer_branches"]],
+                                                                branches(racine), cap, Refus)
+        lignes += dit
     if not lignes:
         raise Refus("rien à changer : ni projet, ni ordre, ni passage, ni cles, ni projet retiré")
     valider(cap, t)
