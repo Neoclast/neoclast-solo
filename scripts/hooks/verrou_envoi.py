@@ -4,7 +4,8 @@
 L'utilisateur clique toujours le bouton final. Branché sur les outils qui agissent dans une page (Chrome de l'utilisateur et
 Playwright) ; refuse un clic, une touche, un champ ou un script dont la description ou la cible dit un envoi :
 Envoyer, Send, Submit, Soumettre, Publier, Poster, Postuler, Apply, Candidater, Se connecter, Inviter, Confirmer
-l'envoi. Refuse aussi les raccourcis d'envoi (cmd/ctrl + Entrée) et tout `.submit()` ou `requestSubmit()` en script.
+l'envoi (le nom de droit « Sending access » n'en est pas un, C-086 A).
+Refuse aussi les raccourcis d'envoi (cmd/ctrl + Entrée) et tout `.submit()` ou `requestSubmit()` en script.
 
 Ce qu'il lit : `action_summary` (Chrome, posé sur chaque clic, touche et saisie), `element` et `target` (Playwright),
 le code des scripts. Limite : un clic Chrome sans `action_summary` n'est jugé que s'il est une touche ; il passe
@@ -81,8 +82,16 @@ def decider(outil, args):
 NEGATION = re.compile(r"(without|sans|not|ne pas|jamais)\s+$", re.I)
 
 
+# C-086 A (20/12/2026, GO du fondateur) : le NOM d'un droit, choisi à la création d'une clé d'API (« Sending
+# access »), n'est pas un geste d'envoi. Exception étroite : « sending access » seul ; « Send access », « Sending access
+# request », « … link », « … invitation » restent des envois.
+DROIT = re.compile(r"sending\s+access\b(?!\s+(request|link|invite|invitation)s?\b)", re.I)
+
+
 def _juger(texte):
     for m in ENVOI.finditer(texte):
+        if DROIT.match(texte, m.start()):
+            continue
         if not NEGATION.search(texte[max(0, m.start() - 12):m.start()]):   # « without sending », « sans envoyer »
             return f"geste d'envoi « {m.group(0)} » dans « {texte[:120]} »"
     return None
