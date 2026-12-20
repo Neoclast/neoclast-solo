@@ -34,7 +34,7 @@ argument-hint: "[vide = la semaine en cours]"
 2. **Le ménage** : s'il y a de nouveaux expéditeurs, présenter le lot (20 au plus, numéro donné par l'écran) avec une
    proposition par ligne — garder · ranger · veille · désinscrire + supprimer · supprimer. L'utilisateur valide ou corrige
    **en une réponse** ; alors seulement, écrire ses décisions dans `config/expediteurs.yml` (avec `lot: N`),
-   `journal/menage-lot-valide.json`, puis `uv run scripts/menage_executer.py` (dry-run montré) et `--apply`.
+   `journal/menage-lot-valide.json`, puis `python3 scripts/solo.py menage-executer` (dry-run montré) et `--apply`.
    Corbeille seulement, désinscription par le lien en un clic seulement, jamais de filtre Gmail (portée non accordée).
 3. **Les retours** (C-034) : si des publications sont parties depuis le dernier relevé (module marketing), propose
    `/editorial retour` — leurs chiffres, une décision par publication ; jamais lancé sans son oui.

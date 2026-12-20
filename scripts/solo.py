@@ -114,6 +114,9 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["done"]:  # fin de commande (scripts/done.py) : dépendances Gmail via uv
         import os
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).with_name("done.py")), *sys.argv[2:]])
+    if sys.argv[1:2] in (["tri"], ["menage-executer"]):  # C-081 A : le cache de uv posé par _execuv, jamais à la main
+        f = "tri.py" if sys.argv[1] == "tri" else "menage_executer.py"
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).with_name(f)), *sys.argv[2:]])
     if sys.argv[1:2] in (["fiche"], ["index"]):  # fiches à frontmatter (socle/fiches.py) : PyYAML via uv
         import os
         reste = sys.argv[2:] if sys.argv[1] == "fiche" else ["index", *sys.argv[2:]]

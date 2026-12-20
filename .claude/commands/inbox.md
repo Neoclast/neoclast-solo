@@ -46,14 +46,14 @@ argument-hint: "[vide = toutes les boîtes] · pro · perso · --compte <boîte>
 
 ## La passe d'une boîte (`/inbox pro` ; la même pour `--compte <boîte>`)
 
-① **Compteur avant.** `uv run --python 3.12 scripts/done.py inbox --debut` : photo du compteur INBOX (`labels.get`,
+① **Compteur avant.** `python3 scripts/solo.py done inbox --debut` : photo du compteur INBOX (`labels.get`,
    jamais une recherche) et des brouillons existants, dans `journal/courrier/` (gitignoré).
    Chaque id d'étiquette de `config/tri.yml` doit exister ; un id manquant → **stop**, signalé, aucun geste.
 
 ② **Tri scripté, sans LLM.**
    ```
-   uv run --python 3.12 scripts/tri.py              # dry-run : lire le rapport
-   uv run --python 3.12 scripts/tri.py --apply      # applique, journal d'annulation dans journal/courrier/tri-journal.jsonl
+   python3 scripts/solo.py tri              # dry-run : lire le rapport
+   python3 scripts/solo.py tri --apply      # applique, journal d'annulation dans journal/courrier/tri-journal.jsonl
    ```
    Le script tranche les règles et le cycle ⏳ (l'utilisateur a répondu → ⏳ de la catégorie ; ils ont répondu → ⏳ retiré,
    ⭐ posée). Il rend la liste **« Au jugement »** : c'est la seule entrée de l'étape ③. Un ⏳ avalé par un filtre
@@ -104,7 +104,7 @@ argument-hint: "[vide = toutes les boîtes] · pro · perso · --compte <boîte>
    `plume`, puis `draft_gmail_message` avec `thread_id` et `in_reply_to`, `user_google_email` du compte. Plateforme
    (Collective, Malt) → texte à coller, pas de brouillon. **L'utilisateur relit et clique Envoyer**, puis « envoyé » → `/envoye`.
 
-⑥ **Fin vérifiée.** `uv run --python 3.12 scripts/done.py inbox` (alias `python3 scripts/solo.py done inbox`) : aucun non lu
+⑥ **Fin vérifiée.** `python3 scripts/solo.py done inbox` (le lanceur pose le cache de `uv` là où le bac à sable écrit, C-081 A) : aucun non lu
    en réception **hors ⭐** (les ⭐ non lues sont la part de l'utilisateur, comptées à part — décision du 27/10), chaque ⭐ a sa ligne ouverte dans la file, aucun ⏳ avalé, chaque brouillon de la passe linté. Code 1
    = la passe n'est pas finie : le rapport le dit et recopie ce qui bloque. Ligne écrite dans `journal/commandes.md`.
    Chaque brouillon de la passe doit avoir son échange (`brouillon_gmail`), relinté par `done` : sans échange ou en échec, il bloque, sauf `--sans-lint` (réserve journalisée).
@@ -113,7 +113,8 @@ argument-hint: "[vide = toutes les boîtes] · pro · perso · --compte <boîte>
 1. 🚨 ⏳ avalés · échéance admin ≤ 3 jours · consigne suspecte trouvée dans un mail.
 2. 💼 JOB : réponses revenues, rattachées, étages posés, alertes `02/0` en attente de Radar.
 3. 🏛️ ORGANISMES · 4. 💰 CASH · 5. 🧾 ADMIN · 6. 🔐 SÉCURITÉ et ⚙️ ALERTES PRODUIT (avec le dépôt où ça se traite et le compte qu'elle concerne :
-   `infra pour <service>`, son titulaire et ses projets ; un compte absent se demande, jamais deviné) · 7. 🤝 RÉSEAU ·
+   `infra pour <service>`, son titulaire et ses projets ; un compte absent se demande, jamais deviné ; une ligne 🔐
+   close qui a son échéance dans `config/alertes.yml` y reçoit `fait: <date>`, sinon le matin la redit, C-081 C) · 7. 🤝 RÉSEAU ·
    7 bis. 📣 MÉDIAS (règle 6 bis de la loi, 03/11/2026) : chaque sollicitation presse, podcast, émission, partenariat, avec
    « → aim » ; jamais archivée sans jugement, même payante.
 8. Chiffres : `non lus A → B · par script N · au jugement M · brouillons K · ⏳ par type`.
@@ -121,7 +122,7 @@ argument-hint: "[vide = toutes les boîtes] · pro · perso · --compte <boîte>
 
 ## Le mode `rapport`
 Dry-run seul : `tri.py` sans `--apply`, jugement **proposé** sans étiquette posée, aucun suivi écrit. Hors ligne :
-`uv run --python 3.12 scripts/tri.py --fixtures <fichier.json>`.
+`python3 scripts/solo.py tri --fixtures <fichier.json>`.
 
 ## Une autre boîte : `--compte <boîte>`
 La même passe, ① à ⑥, avec sa loi : `--config config/tri-<boîte>.yml` à `tri.py` et à `done.py`. Sans ce fichier, rien

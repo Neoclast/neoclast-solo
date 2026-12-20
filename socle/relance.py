@@ -69,6 +69,50 @@ def charger(racine: Path) -> dict:
     return yaml.safe_load((racine / CONFIG).read_text(encoding="utf-8"))
 
 
+# La relance est une stratégie (le fondateur, 20/12/2026 : « c'est pas relancer oui ou non, c'est relancer dans quel cas,
+# sur quel scénario, avec quel canal »). Une règle vit dans la stratégie active (`relances:` de 60-strategie/<slug>.md),
+# une ligne par règle : « <scénario> <canal> [<cas>…] : relance J+7 J+14 » ou « … : point J+10 ». `*` vaut tout.
+SCENARIOS = ("emploi", "clients", "missions")
+REGLE = re.compile(r"(emploi|clients|missions|\*) ([a-z0-9-]+|\*)((?: [a-z0-9_-]+)*) : (relance(?: J\+\d{1,3}){1,3}|point J\+\d{1,3})")
+
+
+def lire_regle(texte: str) -> dict | None:
+    m = REGLE.fullmatch(str(texte).strip())
+    if not m:
+        return None
+    alors, *jours = m[4].split()
+    return {"scenario": m[1], "canal": m[2], "cas": set(m[3].split()), "alors": alors,
+            "delais": [int(j[2:]) for j in jours], "texte": str(texte).strip()}
+
+
+def regles(racine: Path) -> list[tuple[str, dict]]:
+    """(stratégie, règle) des stratégies actives, dans l'ordre des fichiers ; une ligne illisible est ignorée ici (le
+    contrôle des fiches la refuse à l'écriture)."""
+    out = []
+    for rel, fm in fiches.fiches(racine):
+        if fm.get("type") == "strategie" and fm.get("statut") == "active":
+            out += [(Path(rel).stem, r) for t in (fm.get("relances") or []) if (r := lire_regle(t))]
+    return out
+
+
+def decider(racine: Path, conf: dict, scenario: str, canal: str, cas: set[str] | None = None,
+            genre: str = "organisme") -> dict:
+    """{alors: relance|point, delais, pourquoi} pour un envoi. La règle de stratégie la plus précise gagne (scénario,
+    canal, puis chaque cas nommé) ; sans règle, l'ancien réglage de config/relances.yml (`sans_relance`, les délais)."""
+    cas = set(cas or ())
+    vues = [(int(r["scenario"] != "*") + int(r["canal"] != "*") + len(r["cas"]), -i, s, r)
+            for i, (s, r) in enumerate(regles(racine))
+            if r["scenario"] in (scenario, "*") and r["canal"] in (canal, "*") and r["cas"] <= cas]
+    if vues:
+        _, _, s, r = max(vues, key=lambda v: v[:2])
+        return {"alors": r["alors"], "delais": r["delais"], "pourquoi": f"stratégie {s} : « {r['texte']} »"}
+    d1 = (conf.get("delais") or {}).get(genre, 7)
+    if mode(conf, canal, next(iter(cas & set(conf.get("sans_relance_sauf") or [])), "")) == "point":
+        return {"alors": "point", "delais": [d1], "pourquoi": f"config/relances.yml : `sans_relance` ({canal})"}
+    d2 = (conf.get("relance_2") or {}).get(genre)
+    return {"alors": "relance", "delais": [d1] + ([d2] if d2 else []), "pourquoi": "config/relances.yml : les délais par défaut"}
+
+
 def mode(conf: dict, canal: str, categorie: str = "") -> str:
     """« relance » ou « point » pour un envoi (C-075 F, C-080 E) : un canal de `sans_relance` reçoit un point, sauf
     l'organisme dont la catégorie est dans `sans_relance_sauf` (ex. une école ou un organisme de formation)."""
@@ -398,8 +442,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--aide-issues", action="store_true")
-    p.add_argument("--canal", help="/envoye ③ : relance ou point pour ce canal (avec --categorie de l'organisme)")
-    p.add_argument("--categorie", default="")
+    p.add_argument("--canal", help="/envoye ③ : relance ou point, et ses délais, pour cet envoi (règles de la stratégie)")
+    p.add_argument("--scenario", choices=SCENARIOS, default="clients")
+    p.add_argument("--cas", action="append", default=[], help="ce qui distingue l'envoi : une catégorie, contact, sans-contact")
+    p.add_argument("--genre", choices=["organisme", "offre"], default="organisme")
+    p.add_argument("--categorie", default="", help="(ancien nom de --cas)")
     a = p.parse_args(argv)
     racine = a.racine.resolve()
     aujourd = date.fromisoformat(a.date) if a.date else date.today()
@@ -407,7 +454,8 @@ def main(argv: list[str] | None = None) -> int:
         print(AIDE_ISSUES)
         return 0
     if a.canal:
-        print(mode(charger(racine), a.canal, a.categorie))
+        d = decider(racine, charger(racine), a.scenario, a.canal, {c for c in [*a.cas, a.categorie] if c}, a.genre)
+        print(f"{d['alors']} " + " puis ".join(f"J+{j}" for j in d["delais"]) + f" — {d['pourquoi']}")
         return 0
     if a.issues:
         try:

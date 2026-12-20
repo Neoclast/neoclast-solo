@@ -6,4 +6,4 @@ niveaux:
   incident: "build ou déploiement en échec : à traiter dans le dépôt"
   info: "nouveauté, changement de prix ou de conditions : digest de veille"
 outils: []           # {outil, de: [expéditeurs], objet: regex, boite, niveau, regle_tri, projets, theme}
-echeances: []        # {quoi, date: AAAA-MM-JJ, des_j, projets, source}
+echeances: []        # {quoi, date: AAAA-MM-JJ, des_j, projets, source, fait: AAAA-MM-JJ quand elle est close (elle se tait)}

@@ -68,5 +68,27 @@ class Suite(base.Pour):
         self.assertEqual(relance.mode(conf, "email_pro", "entreprise"), "relance")               # un canal ordinaire
 
 
+    def test_la_relance_est_une_strategie_par_scenario_canal_et_cas(self):
+        """Le fondateur, 20/12 : « relancer dans quel cas, sur quel scénario, avec quel canal »."""
+        import relance
+        regles = ["emploi plateforme : point J+10", "emploi plateforme organisme_formation contact : relance J+7",
+                  "clients * : relance J+5 J+12", "* email : relance J+7 J+14"]
+        p = fiches.nouvelle(self.d, "strategie", {"nom": "Ma recherche", "statut": "active", "decision": "« ok » (20/12)", "resume": "r",
+                                                  "relances": regles}, JOUR, "Pourquoi.\n")
+        self.assertEqual(fiches.lire(p)[0]["relances"], regles)                          # la fiche garde ses règles
+        conf = {"delais": {"organisme": 7, "offre": 10}, "relance_2": {"offre": 7}}
+        d = lambda *a, **k: relance.decider(self.d, conf, *a, **k)
+        self.assertEqual(d("emploi", "plateforme")["alors"], "point")
+        self.assertEqual(d("emploi", "plateforme", {"organisme_formation", "contact"})["delais"], [7])   # le cas précis gagne
+        self.assertEqual(d("emploi", "plateforme", {"organisme_formation"})["alors"], "point")   # témoin : sans contact
+        self.assertEqual(d("clients", "plateforme")["delais"], [5, 12])                    # un autre scénario, sa règle
+        self.assertIn("stratégie", d("missions", "email")["pourquoi"])
+        r = d("missions", "salon", genre="offre")                                          # aucune règle : l'ancien réglage
+        self.assertEqual((r["alors"], r["delais"]), ("relance", [10, 7]))
+        self.assertIn("config/relances.yml", r["pourquoi"])
+        with self.assertRaises(fiches.Refus):                                              # une règle illisible est refusée
+            fiches.nouvelle(self.d, "strategie", {"nom": "Autre", "statut": "active", "decision": "x", "resume": "r",
+                                                  "relances": ["relancer partout"]}, JOUR, "x\n")
+
 if __name__ == "__main__":
     unittest.main()

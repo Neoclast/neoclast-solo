@@ -70,6 +70,17 @@ class UpdateApresPatch(unittest.TestCase):
         self.assertEqual(self.fiche_de("ACT-A"), "ventures/nouveau/fiche.md")
         self.ok("check")                                                        # et il ne l'est plus
 
+    def test_une_cle_mal_nommee_est_refusee_sans_rien_ecrire(self):
+        """C-081 B : `evidence_add` s'écrivait tel quel et ne se retirait plus."""
+        rev = self.etat()["revision"]
+        self.ecrire("patch.json", {"fiche": "ventures/nouveau/fiche.md", "evidence_add": ["x"]})
+        r = self.jouer("update", "ACT-A", "--file", "patch.json")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("Clé(s) inconnue(s) : evidence_add", r.stdout + r.stderr)
+        self.assertEqual(self.etat()["revision"], rev)
+        self.ecrire("patch.json", {"fiche": "ventures/nouveau/fiche.md"})          # témoin : sans la faute, ça passe
+        self.ok("update", "ACT-A", "--file", "patch.json")
+
     def test_temoin_un_patch_qui_ne_repare_pas_reste_refuse(self):
         rev = self.etat()["revision"]
         self.ecrire("patch.json", {"fiche": "ventures/ailleurs/fiche.md"})

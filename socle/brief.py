@@ -52,7 +52,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import boussole, brief_accueil, connecteur_google  # noqa: E401,E402  (premier matin F4, phrase du courrier F3)
-import cloture, construire, fiches, fils_attente, infra, instance, retours, tracking  # noqa: E401,E402  (C-034, C-036 F, C-066)
+import cloture, construire, echeance as echeance_m, fiches, fils_attente, infra, instance, retours, tracking  # noqa: E401,E402  (C-034, C-036 F, C-066)
 
 VUE = Path("_vues/brief-du-jour.md")
 FERIES = "fr.french#holiday@group.v.calendar.google.com"
@@ -484,7 +484,7 @@ def alertes(root: Path, aujourd: date, src: dict, file_: list[dict], maintenant:
     for e in cfg.get("echeances") or []:
         d = e["date"] if isinstance(e["date"], date) else date.fromisoformat(str(e["date"]))
         reste = (d - aujourd).days
-        if reste <= e.get("des_j", 10):
+        if reste <= e.get("des_j", 10) and not e.get("fait"):   # C-081 C : une échéance close (`fait:`) se tait
             bloc["echeances"].append({"quoi": e["quoi"], "date": d.isoformat(), "dans_j": reste, "projets": e.get("projets"),
                                       "source": e.get("source")})
     return bloc
@@ -673,7 +673,7 @@ def a_preparer(etat: dict, aujourd: date, sujets: set[str] | None = None) -> lis
     out = []
     for a in etat["actions"]:
         ech = echeance(a, aujourd)
-        if a["status"] in tracking.TERMINAL or not ech or not 0 <= ech[0] <= 1 or not str(a.get("description") or "").strip():
+        if a["status"] in tracking.TERMINAL or not ech or not 0 <= ech[0] <= 1 or not echeance_m.a_preparer(a):   # C-081 C
             continue
         out.append({"id": a["id"], "titre": a["title"], "quand": "aujourd'hui" if ech[0] == 0 else "demain",
                     "consigne": str(a["description"]).strip(),

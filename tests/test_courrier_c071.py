@@ -56,7 +56,8 @@ class Lots(unittest.TestCase):
         ligne = tri.conseil_lots(200, 346, 200)
         self.assertIn("200 premiers fils sur ~346", ligne)
         self.assertIn("2 lots de 200", ligne)
-        self.assertIn("`done.py` se lance à part", ligne)
+        self.assertIn("`done` se lance à part", ligne)
+        self.assertIn("-has:userlabels", ligne)                             # C-081 E : le second lot n'avance plus sinon
         self.assertIsNone(tri.conseil_lots(150, 150, 200))                 # témoin : une seule passe, rien à dire
         self.assertIsNone(tri.conseil_lots(200, None, 200))
         self.assertIn("4 lots", tri.conseil_lots(200, 601, 200))

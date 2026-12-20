@@ -24,6 +24,13 @@ description: Le parcours commun pour trouver du travail, quel qu'il soit — des
 | 6. Relancer | `/relance` (la date posée par `/envoye`) | `/relance` |
 | 7. Se voir, conclure | `/rdv` (avant et après) | `/entretien` (souffleur), puis `/rdv` après |
 
+**La relance fait partie de la stratégie** (le fondateur, 20/12/2026 : « c'est pas relancer oui ou non, c'est relancer
+dans quel cas, sur quel scénario, avec quel canal »). À l'étape 1, avec lui, ses règles s'écrivent dans la stratégie
+active (`relances:` de `60-strategie/<slug>.md`), une par ligne : « emploi plateforme : point J+10 », « emploi
+plateforme organisme_formation contact : relance J+7 », « clients linkedin : relance J+5 J+12 ». La règle la plus
+précise gagne ; `/envoye` la lit par `solo relance --canal`, pour la recherche d'emploi comme pour les leads. Jamais
+une règle posée sans son oui.
+
 **L'alignement** passe sous tout le parcours : ce qui présente l'utilisateur (CV, profils, supports, proposition) se
 vérifie contre son ADN par `/aligner`, avant d'être montré. L'alignement est natif, pour tous.
 

@@ -57,13 +57,14 @@ la banque `10-<prénom>/plume/exemples/reponses-formulaires.md`, et la valeur du
 - une règle pour `10-<prénom>/plume/ton-de-voix.md` se **propose**, elle n'y entre qu'avec son GO.
 
 **③ FICHES** (une écriture par fait, la CLI valide tout).
-Une seule date de relance **R**, calculée une fois : envoi **+10 jours** pour une offre, **J+7** pour un organisme.
-Elle s'écrit trois fois, à l'identique : `relance_le` de l'échange, `echeance` de l'opportunité (offre) et date de
-revue de l'action. **Un canal sans relance** (`sans_relance:` de `config/relances.yml`, lu d'abord ; C-075 F) : le
-même R devient un **point**, sauf pour un organisme dont la `categorie` est dans `sans_relance_sauf:` (C-080 E : la
-règle de l'utilisateur gagne) ; `solo relance --canal <canal> --categorie <categorie>` dit lequel. Un point :
-`point_le=<R>` au lieu de `relance_le`, l'action dit « faire le point le R, sans relancer », et aucune action de
-relance ne naît.
+**La relance suit sa stratégie** (le fondateur, 20/12 : « relancer dans quel cas, sur quel scénario, avec quel
+canal ») : avant d'écrire, `solo relance --scenario <emploi|clients|missions> --canal <canal> --cas <catégorie> --cas
+<contact|sans-contact> --genre <offre|organisme>` dit **relance** (ses délais) ou **point**, et pourquoi (la règle de
+la stratégie active, ou les délais par défaut de `config/relances.yml`). Une seule date **R** = l'envoi + le premier
+délai ; elle s'écrit trois fois, à l'identique : `relance_le` de l'échange, `echeance` de l'opportunité (offre) et date
+de revue de l'action. Un **point** : `point_le=<R>` au lieu de `relance_le`, l'action dit « faire le point le R, sans
+relancer », et aucune action de relance ne naît. Aucune règle pour ce cas, et le cas revient : propose d'en poser une
+dans la stratégie (skill `prospection`, étape 1).
 1. **L'échange** (le message, gelé une fois `envoye`) :
    ```
    python3 scripts/solo.py fiche new echange organisation=<slug> type_echange=<candidature|relance-1|relance-2|reponse|…> \

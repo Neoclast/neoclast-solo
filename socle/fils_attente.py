@@ -74,6 +74,7 @@ def en_tete(data: dict, lignes: list[str]) -> None:
     tete = [f"📨 RÉPONSE REÇUE  {x['id']} — {x['de']} a répondu (« {x['objet']} », {x['le']}) : à traiter → /inbox"
             for x in r.get("recues") or []]
     if r.get("non_lus"):
-        tete.append(f"📨 FILS EN ATTENTE  {len(r['non_lus'])} non relu(s) ce matin ({', '.join(r['non_lus'][:3])})"
-                    " — Gmail seulement, boîte non lue")
+        # C-081 C : « non relu » se lisait « un message non lu » ; c'est le matin qui n'a pas pu relire le fil
+        tete.append(f"📨 FILS EN ATTENTE  {len(r['non_lus'])} fil(s) non vérifié(s) ce matin ({', '.join(r['non_lus'][:3])})"
+                    " : sa boîte n'a pas été lue, une réponse éventuelle n'est pas vue — rien de nouveau n'est signalé")
     lignes[1:1] = tete

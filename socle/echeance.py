@@ -56,6 +56,18 @@ def est_echeance(a: dict) -> bool:
     return str(a.get("source", "")).endswith(f"({SOURCE})")
 
 
+# C-081 C (19/12/2026) : 🎤 sonnait sur une action technique datée avec une consigne ; il ne sonne plus que pour une
+# prise de parole, dite par le titre ou la consigne.
+ORAL = re.compile(r"\b(oral|orale|rendez-vous|rdv|entretien|pr[ée]sentation|pitch|r[ée]union|appel|visio|soutenance|"
+                  r"intervention|atelier|conf[ée]rence|jury|d[ée]mo|table ronde|webinaire|interview)\b", re.I)
+
+
+def a_preparer(a: dict) -> bool:
+    """Une action qui porte sa consigne et qui est une prise de parole : le matin la redonne et propose /promoter."""
+    d = str(a.get("description") or "").strip()
+    return bool(d) and bool(ORAL.search(f"{a.get('title') or ''} {d}"))
+
+
 def _norme(titre: str) -> str:
     return " ".join("".join(c if c.isalnum() else " " for c in unicodedata.normalize("NFC", titre).casefold()).split())
 

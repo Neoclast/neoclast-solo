@@ -10,6 +10,11 @@ champs:
   remplace:   { requis: false, format: "[[slug]] de la stratégie rendue obsolète" }
   portee:     { requis: false, valeurs: [positionnement, contenu, prix, canal, cible] }
   preuves:    { requis: false, note: "retours de refus, réponses obtenues, chiffres datés" }
+  relances:
+    requis: false
+    motif: "(emploi|clients|missions|\\*) ([a-z0-9-]+|\\*)((?: [a-z0-9_-]+)*) : (relance(?: J\\+\\d{1,3}){1,3}|point J\\+\\d{1,3})"
+    forme: "une règle par ligne : « <scénario> <canal> [<cas>…] : relance J+7 J+14 » ou « … : point J+10 »"
+    note: "la relance comme stratégie (20/12/2026) : dans quel cas, sur quel scénario, avec quel canal ; la plus précise gagne"
   canaux:     { requis: false, motif: "[a-z0-9][a-z0-9-]{0,40}", forme: "une liste de noms courts en minuscules et tirets ([linkedin, newsletter])", note: "les canaux où cette stratégie publie, en noms courts ([linkedin, newsletter, blog-<site>]) ; dès qu'une stratégie active en nomme, /editorial et check refusent un brouillon ou un contenu planifié sur un autre canal (le publié garde le sien) (C-034, 09/12/2026)" }
 regles:
   - "une stratégie active sur une portée rend obsolètes les précédentes de même portée (check le signale)"

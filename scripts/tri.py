@@ -539,8 +539,9 @@ def conseil_lots(lus: int, total: int | None, maximum: int) -> str | None:
     if not total or total <= maximum:
         return None
     lots = -(-total // maximum)
-    return (f"⚠️ {lus} premiers fils sur ~{total} en réception : {lots} lots de {maximum}. Un lot = `tri.py` à blanc, "
-            "jugement, `tri.py --apply` ; `done.py` se lance à part, après le dernier lot (chaque commande seule).")
+    return (f"⚠️ {lus} premiers fils sur ~{total} en réception : {lots} lots de {maximum}. Un lot = `tri` à blanc, "
+            "jugement, `tri --apply` ; `done` se lance à part, après le dernier lot (chaque commande seule). Dès le "
+            "second lot : `--q \"in:inbox -has:userlabels\"`, sinon il relit les fils déjà classés (C-081 E).")
 
 
 # ─────────────────────────────── CLI ───────────────────────────────
@@ -563,6 +564,9 @@ def rapport(decisions: list[Decision], appliquer: bool, lots: str | None = None)
         lignes.insert(1, "⚠️ ⏳ avalés par un filtre : " + ", ".join(d.fil for d in notes))
     if lots:
         lignes.insert(1, lots)
+    if decisions and par_regle["deja-classe"] * 2 >= len(decisions):       # C-081 E : le lot n'avance plus
+        lignes.insert(1, f"⚠️ {par_regle['deja-classe']} fils déjà classés sur {len(decisions)} : le lot suivant avec "
+                         "`--q \"in:inbox -has:userlabels\"`, il ne relit que les fils sans étiquette")
     return "\n".join(lignes)
 
 
@@ -571,7 +575,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", type=Path, default=DONNEES / "config/tri.yml")
     p.add_argument("--fixtures", type=Path, help="fils au format threads.get(metadata), hors ligne")
     p.add_argument("--q", default="in:inbox")
-    p.add_argument("--max", type=int, default=200)
+    p.add_argument("--max", type=int, default=60)   # C-081 E : 200 dépassait le quota par minute de Gmail sur un arriéré
     p.add_argument("--apply", action="store_true")
     p.add_argument("--json", action="store_true")
     p.add_argument("--journal", type=Path, default=DONNEES / "journal/courrier/tri-journal.jsonl")

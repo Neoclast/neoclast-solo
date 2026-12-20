@@ -249,7 +249,7 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    par le connecteur Gmail (création seulement, jamais de suppression ni de renommage), puis
    `python3 scripts/<cli>.py libelles --ecrire` écrit les identifiants partout d'un coup (rien si un seul manque).
    Avant cela, le tri, `/jobs` et `/veille` refusent de tourner, et le disent.
-   **Puis le tri à blanc**, jamais `/inbox` d'abord : `uv run -q --python 3.12 scripts/tri.py` (rien n'est déplacé),
+   **Puis le tri à blanc**, jamais `/inbox` d'abord : `python3 scripts/solo.py tri` (rien n'est déplacé),
    que l'utilisateur lit fil par fil. Les scripts qui joignent Gmail (`libelles`, `tri.py`, `done.py`) ne passent pas
    le relais réseau du bac à sable : la session tente une fois, puis donne la commande exacte que l'utilisateur lance
    avec `!` ; exclure un script du bac à sable reste son choix, jamais un préalable proposé en premier.

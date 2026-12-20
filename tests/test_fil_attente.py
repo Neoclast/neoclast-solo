@@ -88,7 +88,8 @@ class FilAttente(unittest.TestCase):
     def test_un_fil_que_le_matin_n_a_pas_lu_se_dit(self):
         self.action(fil={"compte": "pro", "id": "18c2f0a9"})
         e = self.brief({})                                                  # boîte non lue : jamais un zéro silencieux
-        self.assertIn("📨 FILS EN ATTENTE  1 non relu(s) ce matin (ACT-DEVIS) — Gmail seulement", e)
+        self.assertIn("📨 FILS EN ATTENTE  1 fil(s) non vérifié(s) ce matin (ACT-DEVIS) : sa boîte n'a pas été lue", e)
+        self.assertNotIn("non relu", e)                                     # C-081 C : jamais lu comme un message non lu
 
     def test_le_matin_relit_chaque_fil_en_attente_et_dit_celui_qu_il_ne_lit_pas(self):
         from unittest import mock

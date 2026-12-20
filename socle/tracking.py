@@ -538,6 +538,10 @@ def run(args):
                     patch = read_json(args.file)
                     if "id" in patch and patch["id"] != args.id:
                         raise Invalid("Un identifiant stable ne se renomme pas.")
+                    inconnues = cles_inconnues(state, group, patch)
+                    if inconnues:
+                        raise Invalid(f"Clé(s) inconnue(s) : {', '.join(inconnues)} — rien n'est écrit. Clés de ce suivi : "
+                                      f"{', '.join(sorted(cles_connues(state, group)))}")
                     item.update(patch)
             save(root, candidate, today)
             print("État et vues enregistrés. Aucun effet externe.")
@@ -566,6 +570,22 @@ def run(args):
             raise Invalid(f"Identifiant inconnu : {args.id}")
         print(json_text(item), end="")
     return 0
+
+
+CLES = {"id", "title", "project_id", "source", "owner", "next_step", "review", "status", "domain", "execution_policy",
+        "evidence", "dependencies", "related_projects", "description", "due", "priority", "fiche", "fil", "note", "text",
+        "decided_on", "closed_on", "closed_on_source", "requirements", "local_refs", "receipt", "action_ids", "name",
+        "context", "path", "kind"}
+
+
+def cles_connues(state: dict, group: str) -> set[str]:
+    """C-081 B (19/12/2026) : les clés qu'un `update` peut poser — celles du suivi, et celles déjà portées par ce groupe."""
+    return CLES | {k for x in state.get(group, []) for k in x}
+
+
+def cles_inconnues(state: dict, group: str, patch: dict) -> list[str]:
+    """Une faute de frappe (`evidence_add`) s'écrivait telle quelle et ne se retirait plus : elle est refusée."""
+    return sorted(set(patch) - cles_connues(state, group))
 
 
 def globales_devant(argv: list[str], globales=("--root", "--date")) -> list[str]:

@@ -26,6 +26,11 @@ rappellera.
    **Seule exception (13/10/2026)** : sur Welcome to the Jungle, « Se connecter avec LinkedIn » **si et
    seulement si** LinkedIn est déjà connecté dans Chrome ; un mot de passe, une double authentification ou un écran de
    consentement nouveau → tu t'arrêtes, c'est l'utilisateur. Tu ne tapes **jamais** un mot de passe.
+1 bis. **Une page publique refusée ne se lit pas connecté** (C-081 F, 19/12/2026 : 8 annonces lues dans le navigateur
+   connecté de l'utilisateur, désormais « consultées » chez les recruteurs). Un site qui bloque (trop de requêtes,
+   captcha, connexion demandée) : l'annonce se juge sur sa carte (titre, structure, lieu, date) ou reste « à lire
+   connecté » dans tes verdicts ; l'utilisateur décide s'il l'ouvre, lui ou toi pour la session. Et un geste refusé
+   (verrou, mode auto) ne se refait jamais par un autre chemin, un script compris : tu t'arrêtes et tu le dis.
 2. **Aucun réglage de profil.** « Open to Work », visibilité du CV Indeed, statut Collective, préférences d'alerte :
    rien sans une décision écrite de l'utilisateur. Le mot « disponible » est proscrit de tout ce qui porte son nom. Sur
    Collective, la fenêtre « disponibilité » ne se touche **jamais** (piège payé le 12/09, cf. `atout.md`).

@@ -299,7 +299,7 @@ def verifier_inbox(g, cfg: dict, debut: dict | None, file_: dict[str, str], sans
 
     # LINT
     if debut is None:
-        b.blocages.append("LINT : pas de photo de début (`done.py inbox --debut`) : brouillons de la passe inconnus")
+        b.reserves.append("LINT : aucune passe ouverte (sans photo de début) : brouillons non relus ; une passe commence par `--debut`")
     else:
         nouveaux = sorted(set(g.brouillons()) - set(debut["brouillons"]))
         b.chiffres["brouillons"] = len(nouveaux)
