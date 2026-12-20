@@ -283,8 +283,12 @@ def poser_depuis(racine: Path, chemin: str, depuis: str) -> Path:
         raise Refus(f"{c} existe déjà : rien n'est écrasé (retire-le ou choisis un autre nom)")
     if any(p.is_symlink() for p in s_.rglob("*")) if s_.is_dir() else False:
         raise Refus(f"--depuis {depuis} : un lien dans le brouillon — seuls de vrais fichiers se posent")
-    cible.parent.mkdir(parents=True, exist_ok=True)
-    (shutil.copytree if s_.is_dir() else shutil.copy2)(s_, cible)
+    try:                                              # séance 10 : un bac à sable qui refuse rendait une trace Python
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        (shutil.copytree if s_.is_dir() else shutil.copy2)(s_, cible)
+    except OSError as e:
+        raise Refus(f"{c} : écriture refusée ici ({e.strerror or e}). Rien n'est posé ; ton brouillon reste dans {depuis}. "
+                    "Ce geste vient de toi : la même ligne, précédée de « ! »") from None
     return cible
 
 

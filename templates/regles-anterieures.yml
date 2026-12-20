@@ -165,6 +165,15 @@ CLAUDE.md:
   - |-
     - **Chaque fin de réponse** suit le contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md` : une seule fin,
       qui dit qui a la main (`🥾` à {prenom}, `⏳ EN COURS` à {assistant}, `🥾 RAS` à personne), options en keycaps
+      `1️⃣ 2️⃣`, une `💡 Reco`. Des propositions à choisir (des idées, des noms, des formes) s'écrivent **en lettres**
+      (`**A** — …`), jamais en numéros qui se confondent avec ceux de la fin (`🥾 1️⃣ une ou plusieurs lettres · …`) ;
+      ⓟ ne s'écrit jamais seul (séance d'essai du 07/12). La garde `cta-gate.sh` (bloc Stop de `.claude/settings.json`, profil `socle` dans
+      `.claude/neoclast-profil`) le vérifie. Dès qu'un rendu affiche 🚨 🔴 🟡 🟢 (un rapport de veille ou de courrier…),
+      la ligne `📖 Légende — … ⚑ Zéro 🚨 et zéro 🔴 = rien d'important n'attend` est due, une fois par session.
+      Un état « cassé / incomplet / propre » s'écrit ❌ ⚠️ ✅, jamais en couleurs.
+  - |-
+    - **Chaque fin de réponse** suit le contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md` : une seule fin,
+      qui dit qui a la main (`🥾` à {prenom}, `⏳ EN COURS` à {assistant}, `🥾 RAS` à personne), options en keycaps
       `1️⃣ 2️⃣`, une `💡 Reco`. La garde `cta-gate.sh` (bloc Stop de `.claude/settings.json`, profil `socle` dans
       `.claude/neoclast-profil`) le vérifie. Dès qu'un rendu affiche 🚨 🔴 🟡 🟢 (un rapport de veille ou de courrier…),
       la ligne `📖 Légende — … ⚑ Zéro 🚨 et zéro 🔴 = rien d'important n'attend` est due, une fois par session.
@@ -355,6 +364,15 @@ AGENTS.md:
   - |-
     - **À chaque ouverture de session** : `python3 scripts/{cli}.py check`, puis `status`.
   Chaque fin de réponse:
+  - |-
+    - **Chaque fin de réponse** suit le contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md` : une seule fin,
+      qui dit qui a la main (`🥾` à {prenom}, `⏳ EN COURS` à {assistant}, `🥾 RAS` à personne), options en keycaps
+      `1️⃣ 2️⃣`, une `💡 Reco`. Des propositions à choisir (des idées, des noms, des formes) s'écrivent **en lettres**
+      (`**A** — …`), jamais en numéros qui se confondent avec ceux de la fin (`🥾 1️⃣ une ou plusieurs lettres · …`) ;
+      ⓟ ne s'écrit jamais seul (séance d'essai du 07/12). La garde `cta-gate.sh` (bloc Stop de `.codex/hooks.json`, profil `socle` dans
+      `.claude/neoclast-profil`) le vérifie, une fois ce dossier de confiance et ses hooks approuvés dans `/hooks`. Dès qu'un rendu affiche 🚨 🔴 🟡 🟢 (un rapport de veille ou de courrier…),
+      la ligne `📖 Légende — … ⚑ Zéro 🚨 et zéro 🔴 = rien d'important n'attend` est due, une fois par session.
+      Un état « cassé / incomplet / propre » s'écrit ❌ ⚠️ ✅, jamais en couleurs.
   - |-
     - **Chaque fin de réponse** suit le contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md` : une seule fin,
       qui dit qui a la main (`🥾` à {prenom}, `⏳ EN COURS` à {assistant}, `🥾 RAS` à personne), options en keycaps

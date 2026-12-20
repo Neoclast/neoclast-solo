@@ -79,10 +79,11 @@ Value proposition · Ce que j'apporte    Un assistant que je maîtrise et qui tr
                                         (objectif : les 6 notions de base acquises · <n> sur 6 aujourd'hui)
 Customer segments · Pour qui            Moi d'abord · proposition de ton assistant : plus tard, ceux à qui je
                                         montrerai comment je travaille
-Channels · Par où                       Au fil de l'usage : une notion expliquée au moment où je la rencontre
-Customer relationships · Le lien        Mon rythme : celui que je choisirai après mes premières questions
+Channels · Par où                       Là où je lui parle : l'app Claude de bureau · VS Code · le terminal · mon
+                                        téléphone (sous Codex : l'app Codex · VS Code · le terminal)
+Customer relationships · Le lien        La routine du matin : notre rendez-vous de chaque jour
 Key activities · Ce que je fais         Lancer ma routine du matin · créer mon premier skill, puis les suivants
-Key resources · Ce sur quoi je m'appuie Les bases de mon assistant · mes fichiers : mon cap, mes fiches, mon point de reprise
+Key resources · Ce sur quoi je m'appuie Les 6 notions de base de mon assistant · mes fichiers : mon cap, mes fiches, mon point de reprise
 Key partners · Avec qui                 L'outil où je lui parle (Claude Code ou Codex)
 Cost structure · Ce que ça me coûte     Dix minutes par jour la première semaine · mon abonnement à l'outil
 Revenue streams · Ce que ça rapporte    Du temps gagné chaque matin : je ne réexplique plus mes projets
@@ -243,13 +244,19 @@ elles sont différentes de ce qui vient d'être fait (autres formes, autres angl
 une variante ni le même gabarit par défaut (05/12 : « l'objectif, c'est pas de toujours garder le même template ») ;
 présentées en banque d'idées, les siennes marquées comme les siennes ; « garde-la de côté » la range dans son dossier.
 Plus son canevas (les cases, propositions acceptées comprises), son objectif (§ 3) et la section **« L'améliorer »**.
+Ce que le skill laisse **« à préciser »** (ses réseaux, sa liste de départ…) s'y écrit dès que la réponse arrive, montré
+avant → après et daté dans « L'améliorer », en plus du canevas (séance 10 : ses réseaux dits après l'écriture sont
+allés dans le canevas, le skill disait encore « à préciser au premier lancement, puis noté ici »).
 
 Mécanique, dans l'instance :
 - `.claude/skills/<nom>/SKILL.md`, un nom que le moteur ne porte pas, **proposé en plusieurs** (trois noms courts, en lettres ; il choisit ou corrige, et sa façon de nommer te guide pour les suivants) ; il **se sert d'abord de ce qui existe**
   (boussole, échéances, `/objectif`, fonds, messages, routines) et n'ajoute que ce qui lui est propre ;
 - son dossier de travail, avec un numéro libre (lire les dossiers présents d'abord) ;
-- `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --canevas <nom-court> --quoi "…" --pourquoi "…"`, puis le commit (la
-  commande donne la ligne) ; **si le bac à sable refuse l'écriture dans `.claude/`** (C-063 E) : écris le skill en
+- **le SKILL.md s'écrit avec ton outil d'écriture de fichiers** (Write sous Claude, jamais une commande du terminal :
+  le bac à sable du terminal refuse `.claude/`) ; l'outil peut lui demander une autorisation, un clic, qui vaut son
+  accord (séance 10 : « c'est possible d'arriver jusqu'ici sans copier cette commande ? pour moi cette commande est une
+  friction ») ; puis `python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --canevas <nom-court> --quoi "…" --pourquoi "…"`, puis le commit (la
+  commande donne la ligne) ; **seulement si l'outil d'écriture est refusé** (C-063 E) : écris le skill en
   brouillon (`brouillons/<nom>/`, avec son SKILL.md et sa greffe, jamais dans une zone privée), puis donne-lui UNE
   seule ligne `! python3 scripts/<cli>.py perso inscrire .claude/skills/<nom> --depuis brouillons/<nom> --canevas
   <nom-court> --quoi "…" --pourquoi "…"` : elle copie, inscrit et commite les chemins nommés (une cible déjà là est

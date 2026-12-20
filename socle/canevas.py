@@ -412,14 +412,16 @@ def exemple(racine: Path, aujourd: date) -> dict:
         outil = {"claude": "Claude Code", "codex": "Codex"}.get(str(instance.lire(racine / "config/instance.yml").get("outil")), "Claude Code ou Codex")
     except Exception:
         outil = "Claude Code ou Codex"
+    lieux = {"Claude Code": "l'app Claude de bureau · VS Code · le terminal · mon téléphone",
+             "Codex": "l'app Codex · VS Code · le terminal"}.get(outil, "l'app de bureau · VS Code · le terminal · mon téléphone")
     L = lambda t, d="", o="mots": {"texte": t, "origine": o} | ({"detail": d} if d else {})   # noqa: E731
     return {"id": "exemple", "projet": "", "nom": "Maîtriser mon assistant", "sans_objet": [], "a_creuser": [], "cases": {
         "apporte": [L("Un assistant que je maîtrise et qui travaille à ma façon", f"objectif : les {total} notions de base acquises · {compte}")],
         "pour_qui": [L("Moi d'abord"), L("Plus tard, ceux à qui je montrerai comment je travaille", o="proposition")],
-        "par_ou": [L("Au fil de l'usage : une notion expliquée au moment où je la rencontre")],
-        "lien": [L("Mon rythme : celui que je choisirai après mes premières questions")],
+        "par_ou": [L(f"Là où je lui parle : {lieux}")],             # séance 10 : les endroits, pas « au fil de l'usage »
+        "lien": [L("La routine du matin : notre rendez-vous de chaque jour")],
         "fais": [L("Lancer ma routine du matin"), L("Créer mon premier skill, puis les suivants")],
-        "appui": [L("Les bases de mon assistant"), L("Mes fichiers : mon cap, mes fiches, mon point de reprise")],
+        "appui": [L(f"Les {total} notions de base de mon assistant"), L("Mes fichiers : mon cap, mes fiches, mon point de reprise")],
         "avec_qui": [L(f"L'outil où je lui parle ({outil})")],
         "coute": [L("Dix minutes par jour la première semaine"), L("Mon abonnement à l'outil")],
         "rapporte": [L("Du temps gagné chaque matin : je ne réexplique plus mes projets")]}}

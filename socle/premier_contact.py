@@ -84,7 +84,7 @@ def message(c: dict) -> str:
           "Je te dis par quoi commencer ; je ne lance rien et je n'envoie rien sans toi.", ""]
     if c["skill"]:
         l.append(f"Ta première mission : faire cette routine maintenant. La première fois, on y construit ensemble ton "
-                 f"premier skill pour « {c['projets'][0][0]} » ; {SKILL}. Compte une dizaine de minutes.")
+                 f"premier skill pour « {c['projets'][0][0]} » ; {SKILL}. Compte 30 à 45 minutes.")
     else:
         l.append("Ta première mission : faire cette routine maintenant. La première fois, je te montre ce que j'ai "
                  "compris de toi et ce que je sais faire sans rien brancher. Compte une dizaine de minutes.")

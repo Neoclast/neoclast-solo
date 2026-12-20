@@ -54,6 +54,8 @@ class PremierContact(unittest.TestCase):
         self.assertIn("**L'assistant qui te conduit, pas à pas, vers la liberté que tu recherches.**", readme)
         self.assertIn("Solo est l'assistant qui va\n> le conduire progressivement vers la liberté qu'il recherche", readme)
         self.assertIn("premier skill pour « Atelier de céramique »", m)
+        self.assertIn("Compte 30 à 45 minutes", m)                          # séance 10 : mesuré ≈ 45 min
+        self.assertNotIn("une dizaine de minutes", m.split("premier skill pour")[1])   # témoin
         self.assertIn("un skill, c'est une fiche de savoir-faire", m)
         self.assertNotIn("canevas", m)                                               # jamais la mécanique à l'écran
         self.assertIn("1️⃣ 🔴 ⚡ on lance ta routine du matin", s)

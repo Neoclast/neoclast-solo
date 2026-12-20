@@ -100,6 +100,7 @@ class Lettres(unittest.TestCase):
         self.assertIn("une lettre de la\n     liste", i)
         for g in ("templates/CLAUDE.md", "templates/AGENTS.md"):
             self.assertIn("s'écrivent **en lettres**", lire(g), g)
+            self.assertIn("**Un contenu attendu ne se choisit pas**", lire(g), g)     # séance 10
         for f, t in ((".claude/skills/canevas/SKILL.md", c), (".claude/commands/installer.md", i)):
             self.assertNotIn("un numéro de la liste", t, f)                          # témoin : l'ancienne règle est partie
         self.assertNotIn("en lignes numérotées", i)

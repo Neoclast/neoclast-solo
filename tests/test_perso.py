@@ -81,6 +81,20 @@ class Registre(unittest.TestCase):
                                           "config/perso.yml"])
         self.assertIn("déjà commité", suivi.commiter(self.d, e))
 
+    def test_poser_depuis_un_dossier_ferme_refuse_en_clair(self):
+        # séance 10 (20/12) : le bac à sable refusait la copie, et l'utilisateur voyait une trace Python
+        src = self.brouillon()
+        ferme = self.d / ".claude/skills"
+        ferme.mkdir(parents=True)
+        ferme.chmod(0o555)
+        try:
+            with self.assertRaisesRegex(perso.Refus, "écriture refusée ici.*« ! »"):
+                perso.poser_depuis(self.d, ".claude/skills/mes-notes", src)
+        finally:
+            ferme.chmod(0o755)
+        self.assertFalse((ferme / "mes-notes").exists())
+        self.assertTrue(perso.poser_depuis(self.d, ".claude/skills/mes-notes", src).is_dir())   # témoin : ouvert, il pose
+
     def test_poser_depuis_refuse_sans_rien_ecrire(self):
         src = self.brouillon()
         self.brouillon("famille/brouillon-x")

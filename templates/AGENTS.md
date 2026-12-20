@@ -30,7 +30,10 @@ Modules actifs : {modules}. Commande : `python3 scripts/{cli}.py` (alias de `sol
   qui dit qui a la main (`🥾` à {prenom}, `⏳ EN COURS` à {assistant}, `🥾 RAS` à personne), options en keycaps
   `1️⃣ 2️⃣`, une `💡 Reco`. Des propositions à choisir (des idées, des noms, des formes) s'écrivent **en lettres**
   (`**A** — …`), jamais en numéros qui se confondent avec ceux de la fin (`🥾 1️⃣ une ou plusieurs lettres · …`) ;
-  ⓟ ne s'écrit jamais seul (séance d'essai du 07/12). La garde `cta-gate.sh` (bloc Stop de `.codex/hooks.json`, profil `socle` dans
+  ⓟ ne s'écrit jamais seul (séance d'essai du 07/12). **Un contenu attendu ne se choisit pas** (séance 10 : « 1️⃣ je te
+  donne ma liste » tapé deux fois) : quand la suite est un texte à lui (une liste, des noms, sa phrase), la question
+  le demande en clair, et les options ne portent que les autres chemins (« aide-moi à chercher » · « plus tard »).
+  La garde `cta-gate.sh` (bloc Stop de `.codex/hooks.json`, profil `socle` dans
   `.claude/neoclast-profil`) le vérifie, une fois ce dossier de confiance et ses hooks approuvés dans `/hooks`. Dès qu'un rendu affiche 🚨 🔴 🟡 🟢 (un rapport de veille ou de courrier…),
   la ligne `📖 Légende — … ⚑ Zéro 🚨 et zéro 🔴 = rien d'important n'attend` est due, une fois par session.
   Un état « cassé / incomplet / propre » s'écrit ❌ ⚠️ ✅, jamais en couleurs.

@@ -49,7 +49,7 @@ class Accueil(Instance):
     def test_sans_savoir_faire_le_canevas_passe_avant_le_matin(self):
         self.creer(cap=CAP)
         e = brief_accueil.accueil(self.d)
-        self.assertIn(f"{LIGNE} (10 min)", e)
+        self.assertIn(f"{LIGNE} (30 à 45 min)", e)   # séance 10 : mesuré ≈ 45 min
         self.assertIn("« Mes séances »", e)
         self.assertLess(e.index(LIGNE), e.index("Ce que je sais de toi"))
         self.assertNotIn("\n\n\n", e)                                       # trouvé en jouant le kit : ligne vide en double
@@ -141,14 +141,16 @@ class Sequence(Instance):
 class Methode(unittest.TestCase):
     def test_l_exemple_porte_les_lignes_validees(self):
         for ligne in ("Un assistant que je maîtrise et qui travaille à ma façon", "<n> sur 6 aujourd'hui", "Moi d'abord",
-                      "proposition de ton assistant : plus tard, ceux à qui je", "une notion expliquée au moment où je la rencontre",
-                      "celui que je choisirai après mes premières questions", "créer mon premier skill, puis les suivants",
-                      "Les bases de mon assistant", "L'outil où je lui parle (Claude Code ou Codex)",
+                      "proposition de ton assistant : plus tard, ceux à qui je", "Là où je lui parle : l'app Claude de bureau · VS Code",
+                      "La routine du matin : notre rendez-vous de chaque jour", "créer mon premier skill, puis les suivants",
+                      "Les 6 notions de base de mon assistant", "L'outil où je lui parle (Claude Code ou Codex)",
                       "Dix minutes par jour la première semaine", "je ne réexplique plus mes projets"):
             self.assertIn(ligne, SKILL, ligne)
         for case in ("Value proposition", "Customer segments", "Channels", "Customer relationships", "Key activities",
                      "Key resources", "Key partners", "Cost structure", "Revenue streams"):
             self.assertIn(case, SKILL, case)
+        for vieux in ("Au fil de l'usage", "celui que je choisirai après"):     # séance 10 : remplacées (témoin)
+            self.assertNotIn(vieux, SKILL, vieux)
 
     def test_les_trous_les_propositions_l_objectif_et_les_90_pour_cent(self):
         for repere in ("annoncer par son nom", "Business Model Canvas", "Le canevas est-il clair", "Aller à l'essentiel", "À creuser plus tard", "se nomme court", "un trait entre deux cases", "la\n  structure", "proposer du nouveau", "3️⃣ plus tard", "trous visibles", "L'organisation autour de lui", "proposer d'abord",
@@ -157,7 +159,8 @@ class Methode(unittest.TestCase):
                        "objectif nouveau", "en schéma", "sept éléments", "ce qui n'a pas encore été essayé",
                        "perso inscrire", "L'améliorer", "tu viens de créer ton premier skill", "Une seule chose d'abord",
                        "dans son cadre", "trois choix au plus", "tiennent lieu d'explication de la notion",
-                       "Le mot ne s'explique pas une seconde fois"):
+                       "Le mot ne s'explique pas une seconde fois", "outil d'écriture de fichiers",
+                       "seulement si l'outil d'écriture est refusé", "« à préciser »", "daté dans « L'améliorer »"):
             self.assertIn(repere, SKILL, repere)
 
     def test_le_matin_et_l_installation_y_renvoient(self):
