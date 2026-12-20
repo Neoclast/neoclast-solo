@@ -407,6 +407,12 @@ fond_en_cours() {
           | select(test("<status>running</status>") | not)
               | "N " + ([scan("<tool-use-id>(toolu_[A-Za-z0-9]+)</tool-use-id>")[]] | join(" "))
             end) )
+        elif .type == "attachment" and (.attachment.type? == "critical_system_reminder") and (.attachment.finishedAgents? == true) then
+          # 2026-12-20 (faux ⓮ mesuré dans une instance de produit) : l agent de fond a fini et l assistant l a LU dans
+          # son tour (rappel `finishedAgents`, son `<task-id>` = l agentId) ; la copie `user` de la notification n arrive
+          # qu après le reçu. Une notification seulement en file (queue-operation) reste, elle, une tâche en vol (26/09).
+          (.attachment.content? // "") | tostring
+          | [scan("<task-id>([A-Za-z0-9_-]+)</task-id>")[]] | .[] | "S \(.)"
         elif .type == "attachment" and (.attachment.type? == "queued_command") then
           # 2026-11-06 : une notification arrivée PENDANT un tour est livrée ainsi (mesuré dans la session qui a posé ⓮).
           (.attachment.prompt? // "") | tostring

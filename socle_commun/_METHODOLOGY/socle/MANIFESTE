@@ -39,7 +39,7 @@
 # <produit>/socle_commun/ (la garde y lit ses voisins par les mêmes chemins). Contrats : socle/SHERPA-FORMAT.md, socle/REPRISE.md.
 # Toucher un fichier listé ici impose de monter la version (garde hooks/socle-version-gate.sh, au commit) ;
 # le consommateur compare sa copie à cette version et dit qu'il est en retard — jamais un écart silencieux.
-version: 1.9.9
+version: 1.9.10
 _METHODOLOGY/socle/MANIFESTE
 _METHODOLOGY/socle/SHERPA-FORMAT.md
 _METHODOLOGY/socle/REPRISE.md
