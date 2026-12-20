@@ -28,6 +28,16 @@ fois que la carte dit « à revoir ». Une commande qui ne sort pas du LLM n'aff
    périmée.
 5. L'utilisateur choisit. Tu continues la commande avec son choix.
 
+## Un service déjà au registre : le geste d'infra
+Quand le service est déjà le sien (`infra pour <service>` le trouve), pas de carte : le geste se fait de bout en bout,
+selon la règle de ses consignes. **Le branchement** se choisit une fois par service, le plus simple qui existe :
+① connecteur officiel · ② ligne de commande officielle · ③ clé d'API à droits minimaux, dans le coffre de secrets ·
+④ le navigateur en dernier recours ; il s'écrit au registre (`branchement: {par: connecteur|cli|cle|navigateur}`), avec
+la session du navigateur s'il en a plusieurs (`session:` : quelle fenêtre, quel compte). Au premier usage du navigateur
+dans une commande, la preuve de session se fait **sur la console visée elle-même** (la page d'un compte de messagerie
+montre le premier compte du profil, pas le profil). Aucun fournisseur n'est nommé dans le moteur : les siens servent
+d'exemples dans ses canevas.
+
 ## Ce que tu ne fais jamais
 - Annoncer un prix, une limite ou un plan gratuit **de mémoire** : seulement ce que dit la carte, avec sa date ; le
   reste passe par la veille (Context7, puis la documentation officielle).

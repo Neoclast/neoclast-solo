@@ -48,8 +48,12 @@ import tracking  # noqa: E402
 
 CONFIG = Path("config/infrastructure.yml")
 ID = re.compile(r"[a-z0-9][a-z0-9-]{1,40}")
-TEXTES = ("service", "sert_a", "compte", "titulaire", "representant", "facturation", "offre", "region", "hors_regle", "source")
-CHAMPS = {*TEXTES, "contrat_donnees", "acces", "alertes", "echeances", "projets", "vu_le", "certitude"}
+TEXTES = ("service", "sert_a", "compte", "titulaire", "representant", "facturation", "offre", "region", "hors_regle", "source",
+          "session")
+CHAMPS = {*TEXTES, "contrat_donnees", "acces", "alertes", "echeances", "projets", "vu_le", "certitude", "branchement"}
+# C-082 A (20/12/2026) : le branchement le plus simple qui existe, choisi une fois par service ; le navigateur en dernier.
+BRANCHEMENTS = {"connecteur": "① connecteur officiel", "cli": "② ligne de commande officielle",
+                "cle": "③ clé d'API à droits minimaux, dans le coffre de secrets", "navigateur": "④ navigateur"}
 CERTITUDES = {"vu": "vu dans sa console", "declare": "déclaré, non vu", "a_confirmer": "à confirmer"}
 RANG = {"a_confirmer": 0, "declare": 1, "vu": 2}
 CONTRATS = {"signe": "signé et rangé", "a_ranger": "signé, à télécharger et ranger", "absent": "aucun contrat relevé",
@@ -84,6 +88,8 @@ comptes:
     contrat_donnees: {etat: a_ranger, ou: "Réglages › Documents"}   # signe · a_ranger · absent · sans_objet
     region: "Francfort"
     acces: ["moi"]
+    branchement: {par: cli, ou: "sa ligne de commande officielle"}   # connecteur · cli · cle · navigateur (C-082)
+    session: "le profil pro du navigateur, compte de l'atelier"       # facultatif : quelle fenêtre, quel compte
     alertes: ["Le service d'envoi"]    # facultatif : les outils de config/alertes.yml qui parlent de ce compte
     echeances: [{quoi: "la clé d'API expire", le: 2026-12-14}]
     projets: [{projet: "atelier", sous: "le domaine d'envoi", source: "~/Projets/atelier/INFRA.md"}]
@@ -159,6 +165,10 @@ def _champ(c: str, v, ou: str, aujourd: date):
         if (j := _jour(v, ou)) > aujourd:
             raise Refus(f"{ou} : un relevé n'est jamais daté plus tard qu'aujourd'hui")
         return j.isoformat()
+    if c == "branchement":
+        if not isinstance(v, dict) or v.get("par") not in BRANCHEMENTS or set(v) - {"par", "ou"}:
+            raise Refus(f"{ou} : {{par: {' | '.join(BRANCHEMENTS)}, ou: \"lequel, ou où il vit\"}}")
+        return {"par": v["par"]} | ({"ou": _texte(v["ou"], ou + ".ou")} if v.get("ou") else {})
     if c == "contrat_donnees":
         if not isinstance(v, dict) or v.get("etat") not in CONTRATS or set(v) - {"etat", "ou"}:
             raise Refus(f"{ou} : {{etat: {' | '.join(CONTRATS)}, ou: \"où il est rangé\"}}")
@@ -387,6 +397,13 @@ def _ligne(c: dict) -> list[str]:
         o.append("  projets : " + " · ".join(p["projet"] + (f" ({p['sous']})" if p.get("sous") else "") for p in c["projets"]))
     if c.get("hors_regle"):
         o.append(f"  hors de sa règle : {c['hors_regle']}")
+    b = c.get("branchement")
+    o.append(f"  branchement : {BRANCHEMENTS[b['par']]}" + (f" ({b['ou']})" if b.get("ou") else "")
+             + (" — geste dans la session du projet ou une session sans courrier : le bac à sable qui lit les mails"
+                " ne lit pas le coffre" if b["par"] == "cle" else "") if b else
+             "  ❔ branchement à choisir, une fois : " + " · ".join(BRANCHEMENTS.values()))
+    if c.get("session"):
+        o.append(f"  session : {c['session']}")
     o.append(f"  {CERTITUDES.get(c.get('certitude'), '?')}"
              + (f" (sur parole : {', '.join(c['declares'])})" if c.get("declares") else "")
              + f", le {c.get('vu_le', '?')} ({c.get('source', 'source non dite')})"

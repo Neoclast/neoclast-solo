@@ -135,6 +135,23 @@ class LuAvantDAgir(Base):
                 self.assertIn(f"✅ 1 compte(s) déjà là pour « {mots} » — pars de l'existant, ne propose pas d'en ouvrir un", out)
                 self.assertIn("au nom de La Fabrique d'Ada", out)
 
+    def test_le_branchement_se_choisit_une_fois_et_se_relit(self):
+        """C-082 A, C : le branchement le plus simple, choisi une fois ; la clé dit où vit le geste."""
+        out = self.cli("pour", "envoi", "e-mails")[1]
+        self.assertIn("❔ branchement à choisir, une fois : ① connecteur officiel", out)          # témoin : pas encore choisi
+        code, out = self.cli(dit={"comptes": {"envoi-emails": {"branchement": {"par": "cle", "ou": "le coffre de secrets"},
+                                                               "session": "le profil pro, compte de l'atelier",
+                                                               "source": "dit en séance"}}})
+        self.assertEqual(code, 0, out)
+        out = self.cli("pour", "envoi", "e-mails")[1]
+        self.assertIn("branchement : ③ clé d'API à droits minimaux, dans le coffre de secrets (le coffre de secrets)", out)
+        self.assertIn("une session sans courrier", out)
+        self.assertIn("session : le profil pro, compte de l'atelier", out)
+        self.assertNotIn("❔ branchement", out)
+        code, out = self.cli(dit={"comptes": {"envoi-emails": {"branchement": {"par": "robot"}, "source": "x"}}})
+        self.assertNotEqual(code, 0)                                                     # une valeur hors liste : refusée
+        self.assertIn("connecteur | cli | cle | navigateur", out)
+
     def test_rien_au_registre_n_est_pas_la_preuve_qu_aucun_compte_n_existe(self):
         code, out = self.cli("pour", "paiement")
         self.assertEqual(code, 0, out)
