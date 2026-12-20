@@ -55,11 +55,19 @@ argument-hint: "[vide = la semaine en cours]"
    --appris "…" --verdict …`) ; « changer de cap » propose la trajectoire et le canevas modifié, sur son oui ; les
    phrases du carnet nées pendant ce sprint se trient une par une (garder, où elle entre · laisser). Puis la
    page de l'OKR régénérée (`objectif page <slug> --lien`, republiée à son lien).
+4 bis. **L'équilibre** (C-083 B, le fondateur, 20/12/2026 : il se mesure à « la réussite des objectifs mesurés dans la
+   canvas […] pas par une séance de psychanalyse ») : il se lit dans ce qui précède — la passoire tranchée, rien en
+   suspens, ses OKR relevés, les euros signés. Puis **une seule question**, en une touche : « Et toi, cette semaine :
+   ok · moyen · pas ok ? (tu peux en dire plus) » — facultative, jamais relancée ; sa touche va dans `ressenti:`, ses
+   mots, s'il en ajoute, dans `ressenti_plus:`. Un **« pas ok »** ouvre une proposition de nouvelle organisation
+   (l'ordre de passage, la charge, ce qui peut s'automatiser dans son canevas de tête), sur son oui : l'exécution dit
+   où ça coince, tu ne l'interroges pas sur ses états d'âme. Pas de plafond d'heures : une grosse charge bien maîtrisée
+   est un bon équilibre, s'il le dit.
 5. Le fichier (`solo hebdo --aide-issues`) dans `journal/hebdo/issues.yml`, puis
    `python3 scripts/solo.py hebdo --issues journal/hebdo/issues.yml` (un refus n'écrit rien), puis
    `python3 scripts/solo.py done hebdo` : code 0 obligatoire avant de rendre l'écran.
 
-## L'écran de fin (7 lignes au plus)
+## L'écran de fin (8 lignes au plus)
 ```
 🗓️ HEBDO — semaine {AAAA-Sww}
 🧭 ORDRE      confirmé
@@ -67,6 +75,7 @@ argument-hint: "[vide = la semaine en cours]"
 🧹 MÉNAGE     {aucun nouvel expéditeur | lot N : rangés · corbeille · désinscriptions}
 💶 SIGNÉ      {le calcul, et sa correction s'il y en a une}
 🎯 OKR        {n relevés · sprint N en cours, revue le … | revue du sprint N faite : verdict} (s'il a un OKR)
+⚖️ ÉQUILIBRE  {rien en suspens | n tranchées} · {ressenti en une touche, s'il l'a donné}
 🏡 WEEK-END   {ce qui l'attend}
 ```
 Fermeture : le bloc Sherpa en forme longue (§ 3 du contrat `socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md`) — il propose **`/veille`** si le dernier digest de `90-veille/digests/` a plus de

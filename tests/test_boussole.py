@@ -333,6 +333,29 @@ class Commande(unittest.TestCase):
         note = next((self.d / "journal/hebdo").glob("*.md")).read_text(encoding="utf-8")
         self.assertIn("🧭 Ordre de passage : corrigé — Mon livre — devant, durablement", note)
 
+    def test_hebdo_l_equilibre_par_l_execution_et_le_ressenti_en_une_touche(self):
+        """C-083 B (20/12) : « pas par une séance de psychanalyse » ; le ressenti en une touche, la place d'en dire plus."""
+        self.deux_projets()
+        base = {"ordre": "confirme", "weekend": "ok", "menage": {"vide": True}, "issues": []}
+
+        def jouer(**x):
+            (self.d / "hebdo.yml").write_text(yaml.safe_dump({**base, **x}, allow_unicode=True), encoding="utf-8")
+            return self.jouer("socle/hebdo.py", "--issues", "hebdo.yml", "--date", "2026-11-30", "--sans-agenda")
+        r = jouer(ressenti="bof")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("ok · moyen · pas_ok", r.stdout + r.stderr)                     # une touche, pas un essai
+        self.assertNotEqual(jouer(ressenti_plus="fatigué").returncode, 0)            # ses mots sans la touche : refusé
+        r = jouer()
+        self.assertEqual(r.returncode, 0, r.stdout[-600:])
+        note = next((self.d / "journal/hebdo").glob("*.md")).read_text(encoding="utf-8")
+        self.assertIn("⚖️ Équilibre : rien en suspens · ressenti non demandé", note)  # témoin : sans ressenti
+        self.assertNotIn("nouvelle organisation", r.stdout)
+        r = jouer(ressenti="pas_ok", ressenti_plus="trop de projets ouverts")
+        self.assertEqual(r.returncode, 0, r.stdout[-600:])
+        note = next((self.d / "journal/hebdo").glob("*.md")).read_text(encoding="utf-8")
+        self.assertIn("ressenti : pas ok — « trop de projets ouverts »", note)
+        self.assertIn("propose une nouvelle organisation", r.stdout)
+
     def test_hebdo_refuse_un_ordre_que_la_boussole_refuse(self):
         self.deux_projets()
         avant = self.cap()

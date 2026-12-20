@@ -78,6 +78,8 @@ def message(c: dict) -> str:
         l.append(f"  · {'ton projet en tête' if i == 0 else 'ensuite'} : {nom}")
     if c["raison"]:
         l.append(f"  · ce que tu attends de moi : « {c['raison']} »")
+    l += ["", "Mon but : te conduire, pas à pas, vers la liberté que tu recherches, au degré d'automatisation que tu choisis. "
+          "On mesurera le chemin à tes objectifs tenus et à rien laissé en suspens."]
     l += ["", "Comment on va travailler : chaque matin, tu m'ouvres et on fait ta routine du matin (/routine-matin). "
           "Je te dis par quoi commencer ; je ne lance rien et je n'envoie rien sans toi.", ""]
     if c["skill"]:

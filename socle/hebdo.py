@@ -47,6 +47,9 @@ PERSO = Path("journal/courrier/perso-a-faire.md")
 EXPEDITEURS = Path("config/expediteurs.yml")
 LOT_VALIDE = Path("journal/menage-lot-valide.json")
 ISSUES = ("avancee", "reporter", "bloquer", "clore")
+# C-083 B (le fondateur, 20/12/2026) : l'équilibre se mesure à l'exécution, « pas par une séance de psychanalyse » ; le
+# ressenti se demande quand même, en une touche, avec la place d'en dire plus. Un « pas ok » ouvre une réorganisation.
+RESSENTIS = ("ok", "moyen", "pas_ok")
 JJMM = re.compile(r"\b(\d{1,2})/(\d{1,2})\b")
 JOURS = ("lun", "mar", "mer", "jeu", "ven", "sam", "dim")
 ETAPES_SIGNEES = ("gagne", "acceptee", "reference")   # migration/schema/opportunite.yml, une par posture
@@ -60,6 +63,8 @@ euros: "…"                          # facultatif : seulement pour CORRIGER le 
 menage: {vide: true}                 # relevé sans nouvel expéditeur ; sinon {lot: 3} une fois le lot validé et exécuté
 weekend: "ok"                        # ou ce qu'il ajoute, mot pour mot
 note: "…"                            # facultatif
+ressenti: ok                         # facultatif, en une touche : ok · moyen · pas_ok (C-083 B)
+ressenti_plus: "…"                   # facultatif : s'il veut en dire plus, ses mots
 issues:
   - id: ACT-PROJET-DPO
     issue: reporter                  # date > aujourd'hui et raison
@@ -367,6 +372,13 @@ def preparer(racine: Path, donnees: dict, aujourd: date) -> tuple[dict, dict]:
         fm["euros_corrige"] = str(donnees["euros"]).strip()          # la correction de l'utilisateur, à côté du calcul
     if str(donnees.get("note") or "").strip():
         fm["note"] = str(donnees["note"]).strip()
+    r = donnees.get("ressenti")
+    if r is not None and r not in RESSENTIS:
+        raise Refus(f"`ressenti` : {' · '.join(RESSENTIS)} (ou rien ; ses mots vont dans `ressenti_plus`)")
+    if str(donnees.get("ressenti_plus") or "").strip() and r is None:
+        raise Refus("`ressenti_plus` sans `ressenti` : d'abord la touche (ok · moyen · pas_ok), puis ses mots")
+    fm |= {"ressenti": r} if r else {}
+    fm |= {"ressenti_plus": " ".join(str(donnees["ressenti_plus"]).split())} if str(donnees.get("ressenti_plus") or "").strip() else {}
     return fm, candidat
 
 
@@ -380,11 +392,23 @@ def _corps(fm: dict) -> str:
          f"- 🪣 Passoire à l'ouverture : {p['total']} ({p['a_trancher']} à trancher · {p['bloquees']} bloquées)"]
     if fm.get("note"):
         l.append(f"- 📝 {fm['note']}")
+    l.append(f"- ⚖️ Équilibre : {equilibre(fm)}")
     l += ["", "## Issues", ""]
     for i in fm["issues"]:
         detail = " · ".join(f"{k} {v}" for k, v in i.items() if k not in ("id", "issue") and v not in (None, False, ""))
         l.append(f"- {i['id']} : {i['issue']}" + (f" ({detail})" if detail else ""))
     return "\n".join(l) + "\n"
+
+
+def equilibre(fm: dict) -> str:
+    """C-083 B : l'exécution d'abord (rien en suspens : chaque action de la passoire tranchée, ce qui reste bloqué),
+    puis le ressenti s'il l'a donné."""
+    p, tranchees = fm["passoire"], len(fm["issues"])
+    faits = (f"{tranchees} action(s) en suspens tranchée(s)" if tranchees else "rien en suspens") \
+        + (f" · {p['bloquees']} bloquée(s), avec ce qui les débloque" if p["bloquees"] else "")
+    r = fm.get("ressenti")
+    return faits + (f" · ressenti : {r.replace('_', ' ')}" if r else " · ressenti non demandé") \
+        + (f" — « {fm['ressenti_plus']} »" if fm.get("ressenti_plus") else "")
 
 
 def ordre_corrige(racine: Path, donnees: dict, aujourd: date) -> dict | None:
@@ -554,7 +578,10 @@ def main(argv: list[str] | None = None) -> int:
         except (Refus, fiches.Refus, tracking.Invalid) as e:
             print(f"⛔ rien n'est écrit : {e}")
             return 1
-        print(f"✅ hebdo écrit : {chemin.relative_to(racine)} ; puis `{instance.commande()} done hebdo`")
+        print(f"✅ hebdo écrit : {chemin.relative_to(racine)} ; puis `{instance.commande()} done hebdo`"
+              + ("\n⚖️ ressenti « pas ok » : propose une nouvelle organisation (l'ordre de passage, la charge, ce qui "
+                 "peut s'automatiser), sur son oui — l'exécution dit où ça coince" if fiches.lire(chemin)[0].get("ressenti") == "pas_ok"
+                 else ""))
         return 0
     if a.menage:
         try:

@@ -2,8 +2,19 @@
 
 [![tests](https://github.com/Neoclast/neoclast-solo/actions/workflows/tests.yml/badge.svg)](https://github.com/Neoclast/neoclast-solo/actions/workflows/tests.yml)
 
-**Un assistant personnel pour solopreneur, qui vit sur ton Mac** : il t'aide à tenir tes priorités, ton courrier, tes
-relances et ta veille, et rien ne part sans toi (aucun envoi, aucun compte créé à ta place).
+**L'assistant qui te conduit, pas à pas, vers la liberté que tu recherches.** Il vit sur ton Mac et prend en main ton
+quotidien de solopreneur (priorités, courrier, relances, veille, comptes et services) jusqu'où tu veux l'automatiser.
+Rien ne part sans toi : aucun envoi, aucun compte créé à ta place.
+
+L'équilibre se mesure à ce que tu réussis : tes objectifs tenus, rien laissé en suspens. Une grosse charge bien
+maîtrisée en fait partie, si c'est ton choix.
+
+## La promesse
+
+> « Solo doit mener progressivement son utilisateur vers une autonomie la plus alignée possible sur le mode de vie
+> pro/perso que s'est fixé son utilisateur, jusqu'où il souhaite automatiser son quotidien. Solo est l'assistant qui va
+> le conduire progressivement vers la liberté qu'il recherche. »
+> — le fondateur
 
 > **Bêta.** Solo est fait d'abord pour **un Mac avec Claude Code**. Il marche aussi sous Codex, sans essai récent.
 > Windows n'a pas été essayé. Des choses vont casser : dis-le-nous (plus bas), c'est ce qui le fait avancer.

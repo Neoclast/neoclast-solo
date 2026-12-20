@@ -49,6 +49,10 @@ class PremierContact(unittest.TestCase):
         self.assertIn("ton projet en tête : Atelier de céramique", m)
         self.assertIn("« M'aider à lancer mon atelier sereinement. »", m)            # ses mots, tels quels
         self.assertIn("Ta première mission : faire cette routine maintenant", m)
+        self.assertIn("Mon but : te conduire, pas à pas, vers la liberté que tu recherches", m)   # C-083 A
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("**L'assistant qui te conduit, pas à pas, vers la liberté que tu recherches.**", readme)
+        self.assertIn("Solo est l'assistant qui va\n> le conduire progressivement vers la liberté qu'il recherche", readme)
         self.assertIn("premier skill pour « Atelier de céramique »", m)
         self.assertIn("un skill, c'est une fiche de savoir-faire", m)
         self.assertNotIn("canevas", m)                                               # jamais la mécanique à l'écran
