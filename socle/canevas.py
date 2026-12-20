@@ -404,27 +404,35 @@ def exemple(racine: Path, aujourd: date) -> dict:
     """« Maîtriser mon assistant », lignes validées par l'utilisateur testeur (04/12) ; le compte des notions se lit."""
     try:
         m = banque.maitrise(banque.dossier(racine, BASES), banque.loi(racine), aujourd)
-        compte = f"{sum(x['etat'] == 'acquise' for x in m)} sur {len(m)} aujourd'hui"
-        total = len(m)
+        compte = f" · {sum(x['etat'] == 'acquise' for x in m)} notions comprises sur {len(m)} aujourd'hui"
     except Exception:                                       # pas (encore) de formation : l'exemple se montre quand même
-        compte, total = "le compte se lira quand ta formation sera créée", 6
+        compte = ""                                         # choix B du 20/12 : pas de chiffre tant qu'il n'y a rien à compter
     try:
         outil = {"claude": "Claude Code", "codex": "Codex"}.get(str(instance.lire(racine / "config/instance.yml").get("outil")), "Claude Code ou Codex")
     except Exception:
         outil = "Claude Code ou Codex"
-    lieux = {"Claude Code": "l'app Claude de bureau · VS Code · le terminal · mon téléphone",
-             "Codex": "l'app Codex · VS Code · le terminal"}.get(outil, "l'app de bureau · VS Code · le terminal · mon téléphone")
+    # choix A du 20/12 : l'endroit du début en tête, les autres en détail (« VS Code », « le terminal » : mots de développeur)
+    lieux, suite = {"Claude Code": ("l'app Claude, sur mon ordinateur", "mon téléphone, VS Code ou le terminal"),
+                    "Codex": ("l'app Codex, sur mon ordinateur", "VS Code ou le terminal")}.get(
+        outil, ("l'app de mon assistant, sur mon ordinateur", "mon téléphone, VS Code ou le terminal"))
     L = lambda t, d="", o="mots": {"texte": t, "origine": o} | ({"detail": d} if d else {})   # noqa: E731
     return {"id": "exemple", "projet": "", "nom": "Maîtriser mon assistant", "sans_objet": [], "a_creuser": [], "cases": {
-        "apporte": [L("Un assistant que je maîtrise et qui travaille à ma façon", f"objectif : les {total} notions de base acquises · {compte}")],
-        "pour_qui": [L("Moi d'abord"), L("Plus tard, ceux à qui je montrerai comment je travaille", o="proposition")],
-        "par_ou": [L(f"Là où je lui parle : {lieux}")],             # séance 10 : les endroits, pas « au fil de l'usage »
-        "lien": [L("La routine du matin : notre rendez-vous de chaque jour")],
-        "fais": [L("Lancer ma routine du matin"), L("Créer mon premier skill, puis les suivants")],
-        "appui": [L(f"Les {total} notions de base de mon assistant"), L("Mes fichiers : mon cap, mes fiches, mon point de reprise")],
-        "avec_qui": [L(f"L'outil où je lui parle ({outil})")],
-        "coute": [L("Dix minutes par jour la première semaine"), L("Mon abonnement à l'outil")],
-        "rapporte": [L("Du temps gagné chaque matin : je ne réexplique plus mes projets")]}}
+        "apporte": [L("Un assistant qui fait avancer mes projets, pas à pas, à ma façon",
+                     f"objectif : savoir m'en servir seul, sans mode d'emploi{compte}")],
+        "pour_qui": [L("Moi : mes projets pro et perso")],
+        "par_ou": [L(f"Là où je lui écris et où je lui parle : {lieux}", f"ensuite, si je veux : {suite}")],
+        "lien": [L("Il organise, il analyse, il prépare. Je décide.")],
+        "fais": [L("Fixer mes projets et mes priorités dans ma boussole"), L("Lancer ma routine du matin, ma première commande"),
+                 L("Créer mon premier skill, puis les suivants"),
+                 L("Décider : valider ou corriger, tout en améliorant mon assistant")],
+        "appui": [L("Ma boîte à outils : boussole, skills, commandes, agents, puis sous-agents et hooks", "clique sur un mot pour sa définition"),
+                  L("Ce qu'il sait de moi : mes fiches, rangées au fil de nos échanges"),
+                  L("Mes documents pro et perso, que je mets à sa disposition", o="proposition")],            # l'exemple montre un ⓟ
+        "avec_qui": [L("Le modèle qui le fait tourner (Claude d'Anthropic, ChatGPT…)"), L("NeoClast, qui fait évoluer la méthode"),
+                     L("Les services que je choisis de brancher (ma boîte mail, mon agenda…)")],
+        "coute": [L("Une première séance de 45 minutes"), L("Mon abonnement IA")],     # séance 10 : mesuré
+        "rapporte": [L("Mes objectifs tenus, rien laissé en suspens"),
+                     L("Organisé et efficace, sans y laisser ma tête : je sais toujours où j'en suis, et pourquoi")]}}
 
 
 def ecran(c: dict, cases: list[str] | None = None) -> str:

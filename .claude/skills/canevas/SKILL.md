@@ -75,18 +75,26 @@ nommée en anglais, en français et en mots simples. Le compte des notions se li
 `python3 scripts/<cli>.py canevas montrer exemple` (ces mêmes lignes, le compte lu), après avoir ouvert sa page.
 
 ```
-Value proposition · Ce que j'apporte    Un assistant que je maîtrise et qui travaille à ma façon
-                                        (objectif : les 6 notions de base acquises · <n> sur 6 aujourd'hui)
-Customer segments · Pour qui            Moi d'abord · proposition de ton assistant : plus tard, ceux à qui je
-                                        montrerai comment je travaille
-Channels · Par où                       Là où je lui parle : l'app Claude de bureau · VS Code · le terminal · mon
-                                        téléphone (sous Codex : l'app Codex · VS Code · le terminal)
-Customer relationships · Le lien        La routine du matin : notre rendez-vous de chaque jour
-Key activities · Ce que je fais         Lancer ma routine du matin · créer mon premier skill, puis les suivants
-Key resources · Ce sur quoi je m'appuie Les 6 notions de base de mon assistant · mes fichiers : mon cap, mes fiches, mon point de reprise
-Key partners · Avec qui                 L'outil où je lui parle (Claude Code ou Codex)
-Cost structure · Ce que ça me coûte     Dix minutes par jour la première semaine · mon abonnement à l'outil
-Revenue streams · Ce que ça rapporte    Du temps gagné chaque matin : je ne réexplique plus mes projets
+Value proposition · Ce que j'apporte    Un assistant qui fait avancer mes projets, pas à pas, à ma façon
+                                        (objectif : savoir m'en servir seul, sans mode d'emploi · <n> notions comprises sur 6 aujourd'hui,
+                                        le compte seulement une fois la formation créée)
+Customer segments · Pour qui            Moi : mes projets pro et perso
+Channels · Par où                       Là où je lui écris et où je lui parle : l'app Claude, sur mon ordinateur
+                                        (ensuite, si je veux : mon téléphone, VS Code ou le terminal ; sous Codex :
+                                        l'app Codex, puis VS Code ou le terminal)
+Customer relationships · Le lien        Il organise, il analyse, il prépare. Je décide.
+Key activities · Ce que je fais         Fixer mes projets et mes priorités dans ma boussole · lancer ma routine du matin,
+                                        ma première commande · créer mon premier skill, puis les suivants · décider :
+                                        valider ou corriger, tout en améliorant mon assistant
+Key resources · Ce sur quoi je m'appuie Ma boîte à outils : boussole, skills, commandes, agents, puis sous-agents et hooks
+                                        (clique sur un mot pour sa définition) · ce qu'il sait de moi : mes fiches, rangées
+                                        au fil de nos échanges · proposition de ton assistant : mes documents pro et perso,
+                                        que je mets à sa disposition
+Key partners · Avec qui                 Le modèle qui le fait tourner (Claude d'Anthropic, ChatGPT…) · NeoClast, qui fait
+                                        évoluer la méthode · les services que je choisis de brancher (ma boîte mail, mon agenda…)
+Cost structure · Ce que ça me coûte     Une première séance de 45 minutes · mon abonnement IA
+Revenue streams · Ce que ça rapporte    Mes objectifs tenus, rien laissé en suspens · organisé et efficace, sans y
+                                        laisser ma tête : je sais toujours où j'en suis, et pourquoi
 ```
 
 Puis trois phrases : une case vide est un **trou**, et c'est elle qui me dit quelle question te poser ; quand tu ne

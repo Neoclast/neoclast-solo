@@ -140,16 +140,27 @@ class Sequence(Instance):
 
 class Methode(unittest.TestCase):
     def test_l_exemple_porte_les_lignes_validees(self):
-        for ligne in ("Un assistant que je maîtrise et qui travaille à ma façon", "<n> sur 6 aujourd'hui", "Moi d'abord",
-                      "proposition de ton assistant : plus tard, ceux à qui je", "Là où je lui parle : l'app Claude de bureau · VS Code",
-                      "La routine du matin : notre rendez-vous de chaque jour", "créer mon premier skill, puis les suivants",
-                      "Les 6 notions de base de mon assistant", "L'outil où je lui parle (Claude Code ou Codex)",
-                      "Dix minutes par jour la première semaine", "je ne réexplique plus mes projets"):
+        for ligne in ("Un assistant qui fait avancer mes projets, pas à pas, à ma façon", "savoir m'en servir seul, sans mode d'emploi",
+                      "Moi : mes projets pro et perso", "mon abonnement IA",
+                      "Là où je lui écris et où je lui parle : l'app Claude, sur mon ordinateur",
+                      "Il organise, il analyse, il prépare. Je décide.", "créer mon premier skill, puis les suivants",
+                      "Fixer mes projets et mes priorités dans ma boussole", "valider ou corriger, tout en améliorant mon assistant",
+                      "Ma boîte à outils : boussole, skills, commandes, agents, puis sous-agents et hooks",
+                      "ce qu'il sait de moi : mes fiches, rangées",
+                      "que je mets à sa disposition", "mon agenda…", "Le modèle qui le fait tourner", "NeoClast, qui fait",
+                      "Une première séance de 45 minutes", "Mes objectifs tenus, rien laissé en suspens",
+                      "je sais toujours où j'en suis, et pourquoi"):
             self.assertIn(ligne, SKILL, ligne)
         for case in ("Value proposition", "Customer segments", "Channels", "Customer relationships", "Key activities",
                      "Key resources", "Key partners", "Cost structure", "Revenue streams"):
             self.assertIn(case, SKILL, case)
-        for vieux in ("Au fil de l'usage", "celui que je choisirai après"):     # séance 10 : remplacées (témoin)
+        for vieux in ("Au fil de l'usage", "celui que je choisirai après", "mon point de reprise", "Moi d'abord",
+                      "notre rendez-vous de chaque jour", "L'outil où je lui parle",
+                      "Dix minutes par jour", "mon abonnement à l'outil", "Moi, solopreneur",
+                      "notions de base", "des heures rendues", "rien ne part sans moi ·", "mon cap,",
+                      "deux agents en", "mots pour m'en servir", "mes fichiers :",
+                      "si je les lui ouvre", "dire oui, non, ou corriger", "il recherche, il analyse",
+                      "app Claude de bureau"):     # séance 10 : remplacées (témoin)
             self.assertNotIn(vieux, SKILL, vieux)
 
     def test_les_trous_les_propositions_l_objectif_et_les_90_pour_cent(self):

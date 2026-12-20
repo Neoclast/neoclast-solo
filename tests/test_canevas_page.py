@@ -648,10 +648,12 @@ class Ecran(Instance):
 
     def test_l_exemple_lit_le_compte_des_notions_et_porte_les_lignes_du_skill(self):
         sans = re.sub(r"\n\s+", " ", self.cli("montrer", "exemple")[1])
-        self.assertIn("le compte se lira quand ta formation sera créée", sans)     # témoin : pas de formation, pas de compte inventé
+        self.assertIn("objectif : savoir m'en servir seul, sans mode d'emploi", sans)
+        for absent in ("notions comprises", "le compte se lira", "premières notions"):     # témoin : pas de formation, pas de compte
+            self.assertNotIn(absent, sans, absent)
         formation.main(["bases", "--racine", str(self.d), "--date", J.isoformat()])
         e = self.cli("montrer", "exemple")[1]
-        self.assertIn("0 sur 6 aujourd'hui", re.sub(r"\n\s+", " ", e))
+        self.assertIn("sans mode d'emploi · 0 notions comprises sur 6 aujourd'hui", re.sub(r"\n\s+", " ", e))
         self.assertNotIn("tes mots", e)                                            # l'exemple n'est pas « ses mots »
         self.assertIn("ⓟ proposition", e)
         for lignes in canevas.exemple(self.d, J)["cases"].values():
@@ -717,6 +719,15 @@ class LaFormeVoulue(Instance):
         for repere in ("Comment tu crées ta proposition de valeur", "Les gens que tu veux toucher", "C'est un trou",
                        '"etoile"', "voir la définition en bas de la page", "* Un skill, c'est quoi ?"):
             self.assertIn(repere, html, repere)
+        self.assertLess(html.index('id="def-skill"'), html.index('id="lexique"'))    # 20/12 : le lexique suit le skill
+        for mot in ("🧭 boussole", "🧩 skill", "⌨️ commande", "🎭 agent", "👥 sous-agent", "🛡️ hook", "🗂️ fiche"):
+            self.assertIn(f'id="lex-{mot.split()[1]}"><dt>{mot}</dt>', html, mot)    # la cible du clic depuis la matrice
+        self.assertIn('"lex-" + m.id', html)
+        self.assertIn("c.exemple ? MOTS_LEX", html)                # témoin : hors de l'exemple, « commande » reste un mot courant
+        for lien in ("Comment elles s'enchaînent", "La commande dit « vas-y », le skill dit « comment »", "c'est « qui » le fait",
+                     "confie des morceaux à des <b>sous-agents</b>"):                # 20/12 : les liens entre les pièces
+            self.assertIn(lien, html, lien)
+        self.assertEqual(len(set(re.findall(r'style="--k:var\((--[a-z0-9]+)\)"', html))), 7)   # une couleur par mot
         self.assertEqual(canevas.donnees(self.d, J)["priorite"], "Mes séances")   # la définition parle de sa priorité n° 1
 
     def test_temoin_sans_projet_la_definition_reste_generale(self):

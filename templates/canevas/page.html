@@ -35,9 +35,22 @@ h1 { font-family:var(--titre); font-weight:600; font-size:clamp(1.7rem,3vw,2.4re
 .bloc.trou { border-style:dashed; background:var(--vide); }
 button.etoile { font:600 .78rem var(--corps); color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--carte));
   border:1px solid var(--accent); border-radius:999px; padding:1px 8px; margin:0 2px; cursor:pointer; min-height:24px; }
+button.etoile[style] { color:var(--k); border-color:var(--k); background:color-mix(in srgb,var(--k) 12%,var(--carte)); }
+.lex dl div { scroll-margin-top:16px; border-radius:4px; }
+.lex dl div.eclaire { box-shadow:0 0 0 3px color-mix(in srgb,var(--k) 40%,transparent); }
 button.etoile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .def { background:var(--carte); border:1px solid var(--accent); border-radius:6px; padding:14px 18px; scroll-margin-top:16px; }
 .def p { margin:4px 0 0; max-width:78ch; }
+.lex dl { margin:8px 0 0; display:grid; gap:6px; }
+.lex dl div { display:grid; grid-template-columns:9.5em minmax(0,1fr); gap:10px; align-items:baseline; }
+.lex dt { justify-self:start; font-weight:600; font-size:.85rem; border-radius:4px; padding:1px 8px; color:var(--k);
+  border:1px solid var(--k); background:color-mix(in srgb,var(--k) 12%,transparent); }
+.lex dd { margin:0; max-width:70ch; }
+.lex h3 { font-family:var(--titre); font-size:1rem; margin:14px 0 4px; }
+.lex .chaine b { font-weight:600; font-size:.85rem; border-radius:4px; padding:1px 8px; color:var(--k); border:1px solid var(--k);
+  background:color-mix(in srgb,var(--k) 12%,transparent); white-space:nowrap; }
+.lex .chaine { line-height:2; } .lex ol { margin:4px 0; padding-left:1.4em; max-width:78ch; }
+@media (max-width:600px) { .lex dl div { grid-template-columns:minmax(0,1fr); gap:2px; } }
 .def.eclaire { box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent); }
 .filtres { display:flex; flex-direction:column; gap:10px; }
 .rang { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -212,6 +225,41 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
     <p id="def-premier"></p>
   </section>
 
+  <!-- Le lexique : les premières pièces de son environnement, dans la continuité du skill (20/12 : « un vrai
+       lexique […] avec des labels avec des couleurs différentes. Il faut que l'utilisateur puisse comprendre les
+       premières pièces maîtresses »). -->
+  <section class="def lex" id="lexique" aria-labelledby="t-lex">
+    <h2 id="t-lex">Les pièces de ton assistant, en une phrase chacune</h2>
+    <dl>
+      <div style="--k:var(--c0)" id="lex-boussole"><dt>🧭 boussole</dt>
+        <dd>Tes projets, dans ton ordre, et ce qui passe devant. Ton assistant la relit chaque matin pour savoir par quoi commencer.</dd></div>
+      <div style="--k:var(--c1)" id="lex-skill"><dt>🧩 skill</dt><dd>Un savoir-faire écrit une fois, qu'il relit chaque fois que le sujet revient.</dd></div>
+      <div style="--k:var(--c2)" id="lex-commande"><dt>⌨️ commande</dt>
+        <dd>Un mot que tu tapes après « / » pour lancer un travail tout prêt, par exemple ta routine du matin.</dd></div>
+      <div style="--k:var(--c3)" id="lex-agent"><dt>🎭 agent</dt>
+        <dd>Un rôle spécialisé que ton assistant prend pour une tâche : écrire, trier, surveiller.</dd></div>
+      <div style="--k:var(--c4)" id="lex-sous-agent"><dt>👥 sous-agent</dt>
+        <dd>Un second assistant, lancé par le tien, qui travaille à part et lui rend son résultat. Plusieurs peuvent travailler en même temps.</dd></div>
+      <div style="--k:var(--flou)" id="lex-hook"><dt>🛡️ hook</dt>
+        <dd>Une garde automatique : elle se déclenche seule à un moment précis, par exemple avant un envoi, pour vérifier une règle.</dd></div>
+      <div style="--k:var(--doux)" id="lex-fiche"><dt>🗂️ fiche</dt>
+        <dd>Une note rangée (une personne, une organisation, une offre) qu'il retrouve quand il en a besoin.</dd></div>
+    </dl>
+    <h3>Comment elles s'enchaînent</h3>
+    <p class="chaine"><b style="--k:var(--c2)">⌨️ commande</b> → <b style="--k:var(--c1)">🧩 skill</b> →
+      <b style="--k:var(--c3)">🎭 agent</b> → <b style="--k:var(--c4)">👥 sous-agents</b></p>
+    <ol>
+      <li>Tu tapes une <b>commande</b> (ou tu le demandes avec tes mots) : c'est le bouton qui lance le travail.</li>
+      <li>Le travail suit un <b>skill</b> : la façon de faire, écrite une fois. La commande dit « vas-y », le skill dit « comment ».</li>
+      <li>Quand une étape demande un métier précis (écrire, trier, surveiller), un <b>agent</b> prend le relais : c'est « qui » le fait.</li>
+      <li>S'il y a beaucoup à faire, l'agent confie des morceaux à des <b>sous-agents</b>, qui travaillent en même temps
+        et lui rendent leur résultat.</li>
+    </ol>
+    <p>Par exemple : tu lances ta routine du matin (commande) ; elle suit la façon de prospecter que vous avez écrite ensemble (skill) ;
+      celui qui rédige prépare tes messages (agent) ; pour dix messages, plusieurs se préparent en même temps (sous-agents).
+      Et dans tous les cas, c'est toi qui décides de ce qui part.</p>
+  </section>
+
   <p class="legende">
     <span>Texte simple : tes mots</span>
     <span><span class="tag p">proposition</span> idée de ton assistant, en attente de ton oui</span>
@@ -296,6 +344,11 @@ function filtres() {
       if (c.dimension_nom) b.title = "Canevas " + DE[c.dimension_nom]; return b; }));
   }
 }
+const LEX = {boussole: {id: "boussole", icone: "🧭", k: "--c0"}, skill: {id: "skill", icone: "🧩", k: "--c1"},
+  commande: {id: "commande", icone: "⌨️", k: "--c2"}, agent: {id: "agent", icone: "🎭", k: "--c3"},
+  "sous-agent": {id: "sous-agent", icone: "👥", k: "--c4"}, hook: {id: "hook", icone: "🛡️", k: "--flou"},
+  fiche: {id: "fiche", icone: "🗂️", k: "--doux"}};
+const MOTS_LEX = /\b(sous-agents?|skills?|commandes?|agents?|hooks?|boussole|fiches?)\b/i;
 function caseDe(k) {
   const boite = el("div", "case" + (k.zone === "vp" ? " vp" : "")); boite.style.gridArea = k.zone;
   boite.append(el("span", "en", k.en), el("h3", "", k.fr));
@@ -305,9 +358,13 @@ function caseDe(k) {
   for (const c of montres()) for (const x of lignesDe(c)) {
     // une puce courte en gras, son détail dessous ; une puce encore longue reste en poids normal (à raccourcir, C-032)
     const li = el("li"), corps = el("div", x.origine === "proposition" ? "prop" : ""), essentiel = el("span", x.texte.length <= D.puce_max ? "essentiel" : "longue");
-    for (const bout of x.texte.split(/\b(skills?)\b/)) {
-      if (!/^skills?$/.test(bout)) { essentiel.append(bout); continue; }
-      const b = el("button", "etoile", bout + " *"); b.type = "button"; b.dataset.def = "def-skill";
+    // les mots du lexique portent son étiquette et mènent à leur définition (20/12) ; hors de l'exemple, seul « skill » :
+    // dans le canevas d'un métier, « commande », « agent » ou « fiche » ont leur sens courant
+    for (const bout of x.texte.split(c.exemple ? MOTS_LEX : /\b(skills?)\b/i)) {
+      const m = LEX[bout.toLowerCase().replace(/s$/, "")];
+      if (!m || (!c.exemple && m.id !== "skill")) { essentiel.append(bout); continue; }
+      const b = el("button", "etoile", m.icone + " " + bout + (m.id === "skill" ? " *" : "")); b.type = "button";
+      b.dataset.def = m.id === "skill" ? "def-skill" : "lex-" + m.id; b.style.setProperty("--k", "var(" + m.k + ")");
       b.setAttribute("aria-label", bout + " : voir la définition en bas de la page"); essentiel.append(b);
     }
     corps.append(essentiel);
@@ -406,7 +463,7 @@ function sections() {
 }
 function aller() {                                       // « Aller à » : les sections présentes, sans lien de page
   const cibles = [["canevas", "La matrice"], ["liaisons", "Ses liaisons"], ["pitchs", "Ses pitchs"], ["okr", "Son OKR"],
-                  ["plus-tard", "À creuser"], ["lire", "Comment le lire"]];
+                  ["plus-tard", "À creuser"], ["lire", "Comment le lire"], ["lexique", "Le lexique"]];
   document.getElementById("aller").replaceChildren(el("span", "", "Aller à :"), ...cibles.filter(([id]) => !document.getElementById(id).hidden)
     .map(([id, t]) => { const b = bouton(t, false, "", null); b.dataset.vers = id; return b; }));
 }
@@ -530,7 +587,8 @@ document.getElementById("aller").addEventListener("click", e => {
 document.getElementById("canevas").addEventListener("click", e => {
   const b = e.target.closest("button.etoile"); if (!b) return;
   const d = document.getElementById(b.dataset.def); if (!d) return;
-  d.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  d.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+                    block: d.id.startsWith("lex-") ? "center" : "start"});
   d.classList.add("eclaire"); setTimeout(() => d.classList.remove("eclaire"), 1800);
 });
 document.getElementById("legende-dim").textContent = D.dimensions.map(d => d.icone + " canevas " + DE[d.nom]).join(" · ");
