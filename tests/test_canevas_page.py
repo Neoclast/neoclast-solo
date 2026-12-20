@@ -581,6 +581,35 @@ class FrictionsC063(Instance):
         self.assertIn("entre guillemets", sortie)
 
 
+
+class FrictionsC084(Instance):
+    """C-084 D et F (20/12) : un canevas reposé tel quel ne se réécrit pas ; un « : » se cite seul ; un excès se chiffre."""
+
+    def test_d_inchange_rien_ne_s_ecrit(self):
+        self.cli("poser", "seances", dit={**DIT, "relie": []})
+        f = self.d / "canevas/seances.yml"
+        brut = f.read_text(encoding="utf-8")
+        retourne = yaml.safe_dump(yaml.safe_load(brut), allow_unicode=True, sort_keys=True)
+        f.write_text(retourne, encoding="utf-8")                                       # ses clés dans un autre ordre
+        code, sortie = self.cli("poser", "seances", "--dit", str(f))
+        self.assertEqual(code, 0, sortie)
+        self.assertIn("inchangé, rien n'est réécrit", sortie)
+        self.assertEqual(f.read_text(encoding="utf-8"), retourne)                      # pas une ligne déplacée
+        code, sortie = self.cli("poser", "seances", dit={**DIT, "intro": "Pour mes élèves."})   # témoin : un vrai changement
+        self.assertIn("posé (", sortie)
+        self.assertNotEqual(f.read_text(encoding="utf-8"), retourne)
+
+    def test_f_deux_points_cites_et_exces_chiffre(self):
+        m = Path(self.t.name) / "dp.yml"
+        m.write_text("projet: seances\nnom: Création de séances\ncases:\n  lien:\n    - texte: Le club\n"
+                     "      detail: le mardi : 18 h\n", encoding="utf-8")
+        code, sortie = self.cli("poser", "seances", "--dit", str(m))
+        self.assertEqual(code, 0, sortie)
+        lien = yaml.safe_load((self.d / "canevas/seances.yml").read_text(encoding="utf-8"))["cases"]["lien"][0]
+        self.assertEqual(lien["detail"], "le mardi : 18 h")
+        sortie = self.cli("poser", "seances", dit={**DIT, "cases": {**DIT["cases"], "lien": [{"texte": "x" * 312}]}})[1]
+        self.assertIn("(312 caractères, 12 de trop)", sortie)
+
 class Citations(Instance):
     """R9 (C-052, lot E, 17/12) : une citation cassée arrête la fabrication de la page, rien n'est écrit ; `check` les dit."""
 

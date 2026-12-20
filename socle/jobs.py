@@ -440,7 +440,7 @@ def compter(passe: dict) -> dict:
 
 def recap_lu(passe: dict, m: dict) -> bool:
     s = next((x for x in passe.get("session", []) if x["mail"] == m["id"]), None)
-    return bool(s) and len(s["cles"]) >= m.get("annonce", 0)
+    return bool(s) and (len(s["cles"]) >= m.get("annonce", 0) or bool(s.get("relu")))   # C-084 C : relu, rien de nouveau
 
 
 def lien_affiche(o: dict) -> str:
@@ -526,7 +526,7 @@ AIDE_VERDICTS = """Fichier de verdicts (radar l'écrit, journal/courrier/jobs-ve
                          "note": 0-10, "note_pourquoi": "ce qui colle, ce qui manque (GO et A_DISCUTER : requis)",
                          "note_formation": "+N : formation X (durée) — facultatif"}},
   "canaux": {"<clé du canal web dû>": "passé | non passé : raison"},
-  "session": [{"mail": "<id du récapitulatif>", "offres": [{"id": "<slug collective>", "titre": "…",
+  "session": [{"mail": "<id>", "relu": "rien de nouveau : ce que montre la page", "offres": [{"id": "<slug>", "titre": "…",
                "entreprise": "…", "lieu": "…", "verdict": "…", "raison": "…", "contrat": "…"}]}]
 }
 Chaque candidate « à lire » a son verdict ; un GO a aussi sa carte « j'y vais ? » dans selection.md (templates/fiche-offre.md)."""
@@ -574,7 +574,7 @@ def appliquer_verdicts(passe: dict, v: dict, racine: Path, cfg: dict | None = No
         if not m or m["format"] != "collective_recap":
             refus.append(f"session : {s['mail']} n'est pas un récapitulatif Collective de la passe")
             continue
-        vues, cles = cles_vues(racine), []
+        vues, cles = cles_vues(racine), []                         # `relu` (C-084 C) : la page ne liste pas ses offres
         for o in s.get("offres", []):
             cle = f"collective:{o['id']}"
             cles.append(cle)
@@ -587,7 +587,7 @@ def appliquer_verdicts(passe: dict, v: dict, racine: Path, cfg: dict | None = No
             if passe["offres"][cle]["statut"] == "a_lire" and "verdict" in o:
                 v.setdefault("verdicts", {})[cle] = {k: o[k] for k in CHAMPS if k in o}
         m["cles"] = sorted(set(m["cles"]) | set(cles))
-        passe["session"] = [x for x in passe["session"] if x["mail"] != s["mail"]] + [{"mail": s["mail"], "cles": cles}]
+        passe["session"] = [x for x in passe["session"] if x["mail"] != s["mail"]] + [{"mail": s["mail"], "cles": cles, "relu": s.get("relu", "")}]
     for cle, x in (v.get("verdicts") or {}).items():
         o = passe["offres"].get(cle)
         if not o or o["statut"] != "a_lire":
@@ -784,19 +784,19 @@ def jy_vais(racine: Path, passe: dict, n: int, aujourd: date) -> Path:
     if (f := deja_fiche(o, cles_fiches(racine))):
         raise fiches.Refus(f"{o['cle']} a déjà sa fiche : {f}")
     contrat = (o.get("contrat") or "").lower()
-    if contrat not in ("cdi", "cdd", "temps_partiel", "freelance", "vacations", "prestation"):
+    if contrat not in ("cdi", "cdd", "temps_partiel", "freelance", "vacations", "prestation", "non_precise"):  # C-084 A
         raise fiches.Refus(f"carte {n} : contrat {contrat!r} inconnu, à préciser dans les verdicts avant le « j'y vais »")
     posture = "salarie" if contrat in ("cdi", "cdd", "temps_partiel") else "entrepreneur"
-    slug = fiches.slugify(o["entreprise"] or "a-qualifier")
-    jour = aujourd.isoformat()
+    slug, jour = fiches.slugify(o["entreprise"] or "a-qualifier"), aujourd.isoformat()
     if not (racine / "70-organisations" / slug / "_fiche.md").exists():
         fiches.nouvelle(racine, "organisation", {"nom": o["entreprise"], "categorie": "entreprise", "pipeline": "jobs",
                                                  "slug": slug, "resume": o["entreprise"]}, jour)
     champs = {"organisation": f"[[{slug}]]", "poste": o["titre"], "resume": f"{o['titre']} — {o['entreprise']}",
-              "posture": posture, "contrat": contrat,
+              "posture": posture, "contrat": "a_confirmer" if contrat == "non_precise" else contrat,
               "source": "linkedin" if o["plateforme"] == "linkedin" else "plateforme",
               "etape": "reperee" if posture == "salarie" else "qualifie", "jobid": o["cle"],
-              "prochaine_action": "monter le dossier (/opportunite), annonce archivée mot pour mot",
+              "prochaine_action": ("confirmer le contrat, que l'annonce ne dit pas, puis " * (contrat == "non_precise"))
+              + "monter le dossier (/opportunite), annonce archivée mot pour mot",
               "echeance": (aujourd + timedelta(days=1)).isoformat()}
     champs.update({k: o[k] for k in ("lieu", "remuneration") if o.get(k)})
     corps_ = f"# {o['titre']} — {o['entreprise']}\n\nAnnonce : {url_canon(o['cle'])} · repérée par /jobs le {passe['date']}.\n"

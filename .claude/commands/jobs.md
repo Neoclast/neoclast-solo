@@ -29,7 +29,9 @@ argument-hint: "[vide = passe du jour] · j'y vais <n>"
    `app.collective.work/talent/projects-activity/opportunities/overview` dans le Chrome **connecté** de l'utilisateur, en
    lecture seule (aucun clic « Postuler », aucun réglage), et relever pour chaque offre `id` (slug public), titre,
    entreprise, lieu. Ces offres vont dans le bloc `session` des verdicts. Chrome fermé ou déconnecté : on n'insiste pas,
-   le mail reste **non lu (session)** pour le tour suivant. **Une page qui s'ouvre sur la recherche** (l'adresse a
+   le mail reste **non lu (session)** pour le tour suivant. **La page ne liste pas les offres du récapitulatif**
+   (C-084 C) : relu, rien de nouveau — `"relu": "rien de nouveau : <ce que montre la page>"` dans son bloc `session`
+   (sans `offres`), et le mail se ferme au lieu de revenir à chaque tour. **Une page qui s'ouvre sur la recherche** (l'adresse a
    redirigé) n'est pas un « non lu » : c'est une **adresse morte**, dite telle à l'utilisateur et notée dans
    `config/pieges/` avec la date, sinon le même faux « non lu » revient à chaque tour (C-022, 02/12).
 3. **Avant radar** : `selection.md` est écrasé à chaque passe ; s'il n'est pas commité, le copier d'abord dans

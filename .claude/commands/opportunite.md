@@ -40,6 +40,9 @@ argument-hint: "<url, texte de l'annonce ou du message client, ou chemin de fich
    (`fiche new echange … opportunite="[[…]]" --corps`), lint pour un e-mail ; **l'utilisateur clique et envoie**, son « envoyé »
    appelle **`/envoye`**. S'il diffère sa réponse (Q4 A) :
    `python3 scripts/solo.py opportunite differer <fiche> --raison "<ses mots>"` — la relance la rappellera.
+   **L'offre ne prend plus de candidatures** (C-084 B) : `python3 scripts/solo.py opportunite fermee <fiche> --raison
+   "<ce que dit la page>"` — l'étape se clôt (perdu, ou refusée côté emploi), plus rien n'est attendu (ni annonce, ni
+   réponse) ; l'action liée se ferme, l'organisme reste au vivier.
 6. **Fin** — `python3 scripts/solo.py done opportunite <fiche>` : code 0 obligatoire. Il refuse une opportunité sans
    action vivante ni échéance, une offre sans `annonce.md` ou sans Adéquation, une fiche sans réponse (échange relié ou
    « réponse différée »), un brouillon e-mail au lint en échec. Puis `solo index`.

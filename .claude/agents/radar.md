@@ -31,6 +31,9 @@ rappellera.
    captcha, connexion demandée) : l'annonce se juge sur sa carte (titre, structure, lieu, date) ou reste « à lire
    connecté » dans tes verdicts ; l'utilisateur décide s'il l'ouvre, lui ou toi pour la session. Et un geste refusé
    (verrou, mode auto) ne se refait jamais par un autre chemin, un script compris : tu t'arrêtes et tu le dis.
+1 ter. **Une offre lue sur sa page publique est « ouverte d'après la page publique, à confirmer »** (C-084 B, 20/12 :
+   une offre notée 8/10 ne prenait plus de candidatures, ce que seule la page connectée disait). Tu l'écris ainsi dans
+   sa carte ; la lecture connectée qui le confirmerait reste sur son oui (règle 1 bis). Fermée : `/opportunite` la clôt.
 2. **Aucun réglage de profil.** « Open to Work », visibilité du CV Indeed, statut Collective, préférences d'alerte :
    rien sans une décision écrite de l'utilisateur. Le mot « disponible » est proscrit de tout ce qui porte son nom. Sur
    Collective, la fenêtre « disponibilité » ne se touche **jamais** (piège payé le 12/09, cf. `atout.md`).

@@ -101,7 +101,7 @@ class Veille(unittest.TestCase):
         self.assertTrue(any("GO sur un contrat non précisé" in x for x in r), r)
         self.assertEqual(self.refus(self.go()), [])                     # témoin : un GO au contrat écrit passe
 
-    def test_jy_vais_sur_un_contrat_non_precise_demande_de_le_preciser(self):
+    def test_jy_vais_sur_un_contrat_non_precise_le_laisse_a_confirmer(self):
         env = mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)})
         env.start()
         self.addCleanup(env.stop)
@@ -112,9 +112,16 @@ class Veille(unittest.TestCase):
         sel = self.d / self.jobs.SELECTION
         sel.parent.mkdir(parents=True, exist_ok=True)
         sel.write_text(f"## Sélection\n\n### 1. Formateur IA — Acme\n\n📡 `{cle}`\n", encoding="utf-8")
+        # C-084 A (20/12) : les verdicts l'acceptent, le « j'y vais » aussi ; le contrat reste à confirmer
+        f = self.jobs.jy_vais(self.d, p, 1, date(2026, 11, 19))
+        fm = fiches.lire(f)[0]
+        self.assertEqual(fm["contrat"], "a_confirmer")
+        self.assertTrue(fm["prochaine_action"].startswith("confirmer le contrat"))
+        p["offres"][cle]["contrat"] = "stage"                                            # témoin : une valeur inconnue
+        f.unlink()
         with self.assertRaises(fiches.Refus) as e:
             self.jobs.jy_vais(self.d, p, 1, date(2026, 11, 19))
-        self.assertIn("'non_precise' inconnu, à préciser dans les verdicts", str(e.exception))   # aucune fiche sans contrat
+        self.assertIn("'stage' inconnu", str(e.exception))
 
     def test_offre_trop_vieille_jamais_proposee(self):
         r = self.refus(self.go(publiee="2026-11-10"))                  # 9 j > max 5
@@ -156,6 +163,19 @@ class Veille(unittest.TestCase):
         self.assertIn("app.collective.work/talent/projects-activity/opportunities/overview", texte)
         self.assertNotIn("my-personal-space", texte)
         self.assertIn("« adresse morte »", texte)
+
+    def test_recapitulatif_relu_rien_de_nouveau_se_ferme(self):
+        """C-084 C (20/12) : la page ne listait pas les offres annoncées, 7 récapitulatifs revenaient à chaque tour."""
+        p = self.passe(mails=("collective_recap",))
+        p["mails"][0].update({"jour": "2026-11-19", "annonce": 3})
+        m = p["mails"][0]
+        self.assertFalse(self.jobs.recap_lu(p, m))
+        v = {"session": [{"mail": "m0", "offres": []}], "canaux": {"freework-site": "passé"}}
+        self.jobs.appliquer_verdicts(p, v, self.d, self.cfg)
+        self.assertFalse(self.jobs.recap_lu(p, m))                                       # témoin : vide sans « relu »
+        v["session"][0]["relu"] = "rien de nouveau : la liste s'arrête il y a un mois"
+        self.jobs.appliquer_verdicts(p, v, self.d, self.cfg)
+        self.assertTrue(self.jobs.recap_lu(p, m))
 
     def test_radar_cherche_l_offre_chez_l_employeur_avant_de_la_dire_bloquee(self):
         # C-022 (02/12) : l'agrégateur demandait une vérification, l'offre était ouverte sur l'outil de l'employeur

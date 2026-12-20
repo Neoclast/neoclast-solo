@@ -105,7 +105,8 @@ def _texte(v, quoi: str, requis: bool = True) -> str:
         raise Refus(f"`{quoi}` : un texte d'une ligne")
     s = str(v if v is not None else "").strip()
     if (requis and not s) or "\n" in s or len(s) > TEXTE_MAX:
-        raise Refus(f"`{quoi}` : un texte d'une ligne, {TEXTE_MAX} caractères au plus" + (" (il manque)" if not s else ""))
+        raise Refus(f"`{quoi}` : un texte d'une ligne, {TEXTE_MAX} caractères au plus" + (" (il manque)" if not s else "")
+                    + (f" ({len(s)} caractères, {len(s) - TEXTE_MAX} de trop)" if len(s) > TEXTE_MAX else ""))   # C-084 F
     return s
 
 
@@ -209,9 +210,15 @@ def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
         p = maison.chemin(racine, nom_court)
     except maison.HorsInstance as e:
         raise Refus(str(e)) from None
+    if p.exists() and _sans_maj(yaml.safe_load(p.read_text(encoding="utf-8"))) == _sans_maj(c):
+        return c | {"id": nom_court, "_doubles": doubles, "_inchange": True}   # C-084 D : rien ne bouge, rien ne s'écrit
     p.parent.mkdir(parents=True, exist_ok=True)
     tracking.atomic_write(p, yaml.safe_dump(c, allow_unicode=True, sort_keys=False, width=110))
     return c | {"id": nom_court, "_doubles": doubles}
+
+
+def _sans_maj(c) -> dict:
+    return {k: v for k, v in c.items() if k != "maj"} if isinstance(c, dict) else {}
 
 
 AJOUTS = ("intro", "commanditaire", "relie", "nature", "hors_boussole", "skill", "reference")   # C-078 C : les clés de rangement aussi
@@ -285,11 +292,19 @@ def _lisible(f: Path) -> str:
     return "~/" + str(f.relative_to(Path.home())) if f.is_relative_to(Path.home()) else str(f)
 
 
+DEUX_POINTS = re.compile(r"(?m)^(\s*(?:- )?[a-z_]+: )([^\"'\[{|>&*!#\s][^\n]*?: [^\n]*?)\s*$")
+
+
 def _lire_dit(f: Path):
     """Le YAML de `--dit` ; une erreur de « : » dans un texte dit comment la corriger (C-063 B)."""
+    brut = f.read_text(encoding="utf-8")
     try:
-        return yaml.safe_load(f.read_text(encoding="utf-8"))
+        return yaml.safe_load(brut)
     except yaml.YAMLError as e:
+        try:                                                # C-084 F : un texte à « : » non cité, la CLI le cite elle-même
+            return yaml.safe_load(DEUX_POINTS.sub(lambda m: m[1] + '"' + m[2].replace("\\", "\\\\").replace('"', '\\"') + '"', brut))
+        except yaml.YAMLError:
+            pass
         m = getattr(e, "problem_mark", None)
         ou = f" (ligne {m.line + 1})" if m else ""
         aide = (" — un texte qui contient « : » se met entre guillemets : detail: \"Le club : le mardi\""
@@ -593,7 +608,8 @@ def main(argv: list[str] | None = None) -> int:
             if not a.dit or not a.dit.is_file() or a.dit.stat().st_size > 64_000:
                 raise Refus("--dit <fichier> : un YAML de 64 Ko au plus")
             c = poser(racine, a.ident or "", _lire_dit(a.dit), aujourd)
-            print(f"✅ canevas « {c['nom']} » posé ({DOSSIER}/{c['id']}.yml) · " + etat(c)
+            print(f"✅ canevas « {c['nom']} » " + ("inchangé, rien n'est réécrit" if c.get("_inchange") else "posé")
+                  + f" ({DOSSIER}/{c['id']}.yml) · " + etat(c)
                   + "\n→ sa page : " + (f"`{instance.cli()} canevas page --lien`, puis republie-la à son lien : {lien_publie(racine)}"
                                         if lien_publie(racine) else f"`{instance.cli()} canevas page --lien` (en lien), sinon "
                                         f"`{instance.cli()} canevas page --ouvrir`")

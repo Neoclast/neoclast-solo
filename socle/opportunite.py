@@ -10,6 +10,8 @@ Contrat : **une fiche, une réponse, une prochaine action datée.**
   solo opportunite differer <fiche> --raison "…"
                                                 Q4 A : écrit « réponse différée : <raison> » (date du jour) dans le corps,
                                                 par la CLI des fiches ; la raison est celle de l'utilisateur, jamais inventée
+  solo opportunite fermee <fiche> --raison "…"  C-084 B : l'offre ne prend plus de candidatures ; l'étape se clôt
+                                                (perdu · refusee · refuse selon la posture), l'organisme reste au vivier
 
 Une **offre** (source plateforme, linkedin ou email) exige en plus son annonce archivée et son tableau Adéquation ; une
 opportunité **client** (source inbound ou reseau, Q1 A) n'exige ni l'une ni l'autre, sa réponse est une `proposition`.
@@ -31,6 +33,8 @@ import instance  # noqa: E402
 SOURCES_CLIENT = {"inbound", "reseau"}
 REPONSES = {"candidature", "proposition", "reponse", "linkedin", "relance-1", "relance-2"}
 DIFFEREE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) réponse différée : (\S.*)$", re.M)
+FERMEE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) offre fermée : (\S.*)$", re.M)
+CLOT = {"entrepreneur": "perdu", "salarie": "refusee", "intermediaire": "refuse"}
 
 
 def _stem(lien) -> str:
@@ -56,6 +60,8 @@ def verifier(racine: Path, rel: str, aujourd: date) -> list[str]:
         etat = json.loads((racine / "suivi/etat.json").read_text(encoding="utf-8"))
         if not any(a.get("fiche") == rel and a.get("status") not in fiches.TERMINAL for a in etat.get("actions", [])):
             b.append("ACTION     aucune action vivante d'etat.json avec `fiche:` = cette opportunité")
+    if FERMEE.search(corps):                                    # fermée avant tout dossier : plus rien n'est attendu
+        return b
     if est_offre(fm):
         if not (p.parent / "annexes" / p.stem / "annonce.md").is_file():
             b.append(f"ANNONCE    offre sans annexes/{p.stem}/annonce.md (annonce archivée mot pour mot)")
@@ -84,6 +90,20 @@ def verifier(racine: Path, rel: str, aujourd: date) -> list[str]:
     return b
 
 
+def fermer(racine: Path, rel: str, raison: str, aujourd: date) -> str:
+    """C-084 B : une offre qui ne prend plus de candidatures se clôt, sans échange ni dossier."""
+    raison = " ".join(raison.split())
+    if not raison:
+        raise fiches.Refus("offre fermée sans raison : ce que dit la page (« candidatures closes »), mot pour mot")
+    fm, corps = fiches.lire(racine / rel)
+    if fm.get("type") != "opportunite":
+        raise fiches.Refus(f"{rel} n'est pas une opportunité")
+    ligne = f"- {aujourd.isoformat()} offre fermée : {raison}"
+    ajout = ligne if "## Réponse" in corps else "## Réponse\n\n" + ligne
+    fiches.modifier(racine, rel, {"etape": CLOT[fm.get("posture", "salarie")]}, aujourd.isoformat(), ajout=ajout)
+    return ligne
+
+
 def differer(racine: Path, rel: str, raison: str, aujourd: date) -> str:
     raison = " ".join(raison.split())
     if not raison:
@@ -99,7 +119,7 @@ def differer(racine: Path, rel: str, raison: str, aujourd: date) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("action", choices=["verifier", "differer"])
+    p.add_argument("action", choices=["verifier", "differer", "fermee"])
     p.add_argument("fiche")
     p.add_argument("--raison", default="")
     p.add_argument("--racine", type=Path, default=instance.racine())
@@ -108,8 +128,9 @@ def main(argv: list[str] | None = None) -> int:
     racine = a.racine.resolve()
     aujourd = date.fromisoformat(a.date) if a.date else date.today()
     try:
-        if a.action == "differer":
-            print("✓ " + differer(racine, a.fiche, a.raison, aujourd))
+        if a.action in ("differer", "fermee"):
+            print("✓ " + (differer if a.action == "differer" else fermer)(racine, a.fiche, a.raison, aujourd)
+                  + ("\n→ l'action liée se ferme (`done`), l'organisme reste au vivier" if a.action == "fermee" else ""))
             return 0
         b = verifier(racine, a.fiche, aujourd)
     except fiches.Refus as e:

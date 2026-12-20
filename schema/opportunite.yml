@@ -5,7 +5,7 @@ statut: { valeurs: [ouverte, close], ouvert: [ouverte], derive_de: etape }
 champs:
   organisation:     { requis: true,  format: "[[slug]]" }
   posture:          { requis: true,  valeurs: [entrepreneur, salarie, intermediaire] }
-  contrat:          { requis: true,  valeurs: [cdi, cdd, temps_partiel, freelance, vacations, prestation] }
+  contrat:          { requis: true,  valeurs: [cdi, cdd, temps_partiel, freelance, vacations, prestation, a_confirmer] }  # C-084 A
   catalogue:        { requis: false, format: "[[slug]] d'une fiche 40-catalogue/" }
   contact:          { requis: false, format: "[[slug]] d'une fiche 80-personnes/" }
   source:           { requis: true,  valeurs: [email, linkedin, reseau, inbound, plateforme] }
