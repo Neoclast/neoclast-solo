@@ -152,7 +152,7 @@ def resoudre(racine: Path, ref: str, surcharge: dict[str, str] | None = None) ->
         raise Refus(f"preuve [p:{ref}] : chemin hors de l'instance")
     if os.path.normpath(chemin) == CAP or os.path.normpath(chemin).startswith("00-boussole/"):   # ce qu'il VEUT faire
         # guide un texte, ne prouve rien (28/11) ; chemin normalisé : « ./00-boussole/cap.md » ne la contourne plus (S5)
-        raise Refus(f"preuve [p:{ref}] : la boussole garde des intentions (ce que tu veux faire), jamais la preuve "
+        raise Refus(f"preuve [p:{ref}] : le focus garde des intentions (ce que tu veux faire), jamais la preuve "
                     "d'un fait — citer une réalisation (faits.md, une réponse rangée) ou le dire comme une envie")
     texte = (surcharge or {}).get(chemin)
     if texte is None:
@@ -178,8 +178,8 @@ def ventures(racine: Path) -> dict[str, dict]:
 
 
 def projets_cap(racine: Path) -> dict[str, dict]:
-    """Les projets que l'utilisateur a nommés à la boussole (ou à l'installation) : des sujets à part entière, sans
-    fiche à préparer (28/11/2026). Un cap illisible n'en rend aucun : c'est /boussole qui le dit."""
+    """Les projets que l'utilisateur a nommés au focus (ou à l'installation) : des sujets à part entière, sans
+    fiche à préparer (28/11/2026). Un cap illisible n'en rend aucun : c'est /focus-board qui le dit."""
     import boussole
     try:
         cap = boussole.lire_cap(racine)
@@ -195,7 +195,7 @@ def sujets(racine: Path) -> list[str]:
 
 
 def intentions(racine: Path, sujet: str) -> list[dict]:
-    """Ce que l'utilisateur a dit VOULOIR pour ce projet (sa description à la boussole, ses « pourquoi ») : mot pour
+    """Ce que l'utilisateur a dit VOULOIR pour ce projet (sa description au focus, ses « pourquoi ») : mot pour
     mot. Une intention oriente le texte ; elle ne se dit jamais comme une réalisation."""
     import boussole
     p = projets_cap(racine).get(sujet)
@@ -298,7 +298,7 @@ def _persona(racine: Path, public: str) -> dict:
 def _sujet_valide(racine: Path, sujet: str) -> None:
     s = str(sujet)                                # un sujet devient un nom de fichier : jamais un chemin (28/11, S3)
     if "/" in s or "\\" in s or s.startswith(".") or not s.strip() or sujet not in sujets(racine):
-        raise Refus(f"sujet inconnu : {sujet!r} — « moi », un projet nommé à la boussole, ou une venture de 20-ventures/")
+        raise Refus(f"sujet inconnu : {sujet!r} — « moi », un projet nommé au focus, ou une venture de 20-ventures/")
 
 
 # ─────────────────────────────── affirmations et preuves ───────────────────────────────
@@ -757,7 +757,7 @@ def preparer(racine: Path, donnees: dict, aujourd: date) -> dict[str, str]:
         ecrits[str(REPONSES)] = reponses
     if a_reporter:
         garde = [r for r in reports(racine) if (r.get("sujet"), r.get("cle")) not in {(x["sujet"], x["cle"]) for x in a_reporter}]
-        ecrits[str(REPORTS)] = ("# Questions de /promoter remises à plus tard (écrit par `promoter --issues`) : muettes jusqu'à leur date.\n"
+        ecrits[str(REPORTS)] = ("# Questions de /pitch remises à plus tard (écrit par `promoter --issues`) : muettes jusqu'à leur date.\n"
                                 + yaml.safe_dump({"reports": garde + a_reporter}, allow_unicode=True, sort_keys=False, width=1000))
     props = donnees.get("propositions") or []
     if not props and not ecrits:
@@ -856,7 +856,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.action == "amorce":
             x = amorce(racine)
             print(json.dumps(x, ensure_ascii=False) if a.json else
-                  (f"🎤 le pitch court « moi × {x['public']} » attend : /promoter moi {x['public']}" if x else "RAS"))
+                  (f"🎤 le pitch court « moi × {x['public']} » attend : /pitch moi {x['public']}" if x else "RAS"))
     except (Refus, fiches.Refus, frontmatter.Illisible, tracking.Invalid) as e:
         print(f"⛔ rien n'est écrit : {e}" if a.issues else f"⛔ {e}")
         return 1

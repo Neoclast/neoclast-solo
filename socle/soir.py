@@ -12,7 +12,7 @@
   ③ solo soir --issues f.yml      la CLI écrit une issue par priorité et par revue due, et `journal/soir/AAAA-MM-JJ.md`
   ④ solo done soir                refuse s'il reste une priorité ou une revue due sans issue
 
-La ligne « demain, d'abord » devient la première candidate du `/routine-matin` suivant (`brief.candidates`, rang 0).
+La ligne « demain, d'abord » devient la première candidate du `/morning-routine` suivant (`brief.candidates`, rang 0).
 Format du fichier : `--aide-issues`. Aucun envoi, aucune écriture hors `etat.json` et `journal/soir/`.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ AIDE_ISSUES = """Fichier YAML : les trois lignes de l'utilisateur (mot pour mot)
 
 avance: "ce qui a avancé aujourd'hui"
 bloque: "ce qui a bloqué, et pourquoi"
-demain: "demain, d'abord : …"          # première candidate du /routine-matin suivant
+demain: "demain, d'abord : …"          # première candidate du /morning-routine suivant
 issues:
   - id: ACT-OFFRE-ATELIERS           # une action d'etat.json, ou une priorité du matin (file#103, SORTANT…)
     issue: reporter                    # date > aujourd'hui et raison
@@ -81,13 +81,13 @@ def lire_journal(racine: Path, jour: date) -> dict | None:
 
 
 def priorites(racine: Path, aujourd: date) -> tuple[list[dict], str | None]:
-    """Les priorités choisies au `/routine-matin` d'aujourd'hui : [{id, titre}], ou une réserve."""
+    """Les priorités choisies au `/morning-routine` d'aujourd'hui : [{id, titre}], ou une réserve."""
     p = racine / BRIEF
     if not p.is_file():
-        return [], "aucun brief : pas de /routine-matin aujourd'hui"
+        return [], "aucun brief : pas de /morning-routine aujourd'hui"
     fm = fiches.lire(p)[0]
     if str(fm.get("date")) != aujourd.isoformat():
-        return [], f"brief du {fm.get('date')} : pas de /routine-matin aujourd'hui"
+        return [], f"brief du {fm.get('date')} : pas de /morning-routine aujourd'hui"
     titres = {c["id"]: c["titre"] for c in fm.get("candidates") or []}
     return [{"id": i, "titre": titres.get(i, i)} for i in fm.get("priorites") or []], None
 

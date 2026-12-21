@@ -1,4 +1,4 @@
-"""/formation (18/11/2026) : une formation se crée avec un objectif, se suit par séances notées, ne se déclare acquise
+"""/training (18/11/2026) : une formation se crée avec un objectif, se suit par séances notées, ne se déclare acquise
 qu'avec une séance et un exercice au résultat réel ; née d'une offre, elle l'inscrit dans l'opportunité."""
 import os
 import sys
@@ -29,7 +29,7 @@ class Formation(unittest.TestCase):
         self.t.cleanup()
 
     def test_module_pour_tous(self):
-        self.assertTrue((self.d / ".claude/commands/formation.md").exists())
+        self.assertTrue((self.d / ".claude/commands/training.md").exists())
         self.assertTrue((self.d / "formations").is_dir())
 
     def test_creer_puis_suivre(self):
@@ -44,7 +44,7 @@ class Formation(unittest.TestCase):
         self.assertEqual(formation.etat(self.d, J)[0]["statut"], "en_cours")
         self.assertEqual(formation.seance(self.d, d.name, 40, "les listes et les boucles", J, "les fichiers"), 1)
         x = formation.etat(self.d, date(2026, 11, 30))[0]
-        self.assertTrue(x["due"])                                        # 12 jours sans séance : /routine-matin la propose
+        self.assertTrue(x["due"])                                        # 12 jours sans séance : /morning-routine la propose
         self.assertIn("séance due", formation.resume(formation.etat(self.d, date(2026, 11, 30))))
         self.assertFalse(formation.etat(self.d, date(2026, 11, 20))[0]["due"])
 

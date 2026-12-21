@@ -242,7 +242,7 @@ class Xargs(Base):
         for c in self.PRODUIT:
             with self.subTest(c):
                 self.assertIsNone(self.refus(c), c)
-        texte = (ROOT / ".claude/commands/create-opportunities.md").read_text(encoding="utf-8")
+        texte = (ROOT / ".claude/skills/prospecting/organismes.md").read_text(encoding="utf-8")
         self.assertEqual(texte.count("| xargs -0"), 5)
 
     def test_les_liens_vers_le_prive_sont_vus(self):
@@ -549,7 +549,7 @@ class Consignes(Base):
     def test_la_porte_et_hebdo_disent_le_chemin(self):
         import contrat_solo                                    # 10/12 : /emails-perso retirée, la porte du verrou le dit
         e = contrat_solo.porte("famille")
-        h = (ROOT / ".claude/commands/hebdo.md").read_text(encoding="utf-8")
+        h = (ROOT / ".claude/commands/weekly-routine.md").read_text(encoding="utf-8")
         self.assertIn("par l'outil d'écriture", e)
         self.assertIn("par la CLI seulement", h)
 

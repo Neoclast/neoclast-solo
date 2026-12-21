@@ -6,7 +6,7 @@
 """Le brouillon local (28/11/2026) : écrire un message sans boîte connectée ni prospection, et le retrouver le lendemain.
 
 Un brouillon est un fichier de `journal/brouillons/`, écrit par cette CLI seule. Il n'est jamais envoyé d'ici : c'est
-l'utilisateur qui l'envoie, puis le dit. Tant qu'il attend, `/routine-matin` le rappelle ; l'envoi confirmé, le rappel
+l'utilisateur qui l'envoie, puis le dit. Tant qu'il attend, `/morning-routine` le rappelle ; l'envoi confirmé, le rappel
 disparaît, et l'action du suivi qu'il servait se ferme avec lui.
 
     solo brouillon ecrire --a "…" --objet "…" --corps <fichier> [--projet <id> --public <persona> --action <id>]
@@ -18,7 +18,7 @@ disparaît, et l'action du suivi qu'il servait se ferme avec lui.
 
 Réécrire le même message (même destinataire, même objet) remplace la version qui attendait.
 
-Écrit pour un projet (`--projet`), le texte passe la garde de /promoter : une intention dite à la boussole n'y devient
+Écrit pour un projet (`--projet`), le texte passe la garde de /pitch : une intention dite à la boussole n'y devient
 pas une réalisation (« je veux former des équipes » ne s'écrit pas « j'ai formé des équipes » sans preuve).
 """
 from __future__ import annotations
@@ -183,7 +183,7 @@ def retirer(racine: Path, fichier: str, aujourd: date) -> dict:
 
 
 def ligne_du_matin(racine: Path, aujourd: date) -> str:
-    """Ce que /routine-matin dit des brouillons qui attendent : rien quand il n'y en a pas."""
+    """Ce que /morning-routine dit des brouillons qui attendent : rien quand il n'y en a pas."""
     att = en_attente(racine)
     if not att:
         return ""
@@ -233,7 +233,7 @@ def adresse(racine: Path, compte: str) -> str:
 
 
 def noter_lien(racine: Path, fiche: str, lien: str) -> Path:
-    """Le lien écrit dans l'échange (`brouillon_lien:`), pour que /envoye et les rapports le redonnent."""
+    """Le lien écrit dans l'échange (`brouillon_lien:`), pour que /sent et les rapports le redonnent."""
     rel = Path(fiche)
     if rel.is_absolute() or ".." in rel.parts or rel.suffix != ".md" or not (racine / rel).is_file() \
             or not (racine / rel).resolve().is_relative_to(racine.resolve()):
@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
                                               "(jamais un texte libre entre guillemets dans une commande)")
     p.add_argument("--corps", type=Path, help="le fichier qui porte le texte")
     p.add_argument("--projet", help="le projet servi (boussole, venture) ou « moi »")
-    p.add_argument("--public", help="le persona de /promoter")
+    p.add_argument("--public", help="le persona de /pitch")
     p.add_argument("--action-id", dest="action_id", help="l'action du suivi que ce message sert")
     p.add_argument("--compte", help="lien : l'adresse de la boîte du brouillon, ou sa clé de config/comptes.yml")
     p.add_argument("--message", help="lien : l'id du message du brouillon")

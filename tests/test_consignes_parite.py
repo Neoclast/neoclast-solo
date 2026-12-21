@@ -1,6 +1,6 @@
 """FB-17 (S58 de la vague du lot B, 01/12/2026, reporté puis fait le 10/12) : la section « Ce que {assistant} fait »
 de `templates/AGENTS.md` (Codex) nomme chaque verbe de la CLI et chaque commande que nomme celle de
-`templates/CLAUDE.md` — `objectif --resume` et `/promoter` y manquaient, un utilisateur sous Codex ne les avait pas.
+`templates/CLAUDE.md` — `objectif --resume` et `/pitch` y manquaient, un utilisateur sous Codex ne les avait pas.
 Une commande s'écrit `/nom` sous Claude, `$nom` sous Codex : les deux formes comptent."""
 import re
 import unittest
@@ -31,10 +31,10 @@ class Parite(unittest.TestCase):
     def test_les_deux_gestes_de_fb17(self):
         a = section("AGENTS.md")
         self.assertIn("objectif --resume", verbes(a))
-        self.assertIn("promoter", commandes(a))
+        self.assertIn("pitch", commandes(a))
 
     def test_le_detecteur_voit_un_manque(self):  # témoin du test lui-même
-        a = section("AGENTS.md").replace("$promoter", "promoter").replace(" objectif --resume", "")
+        a = section("AGENTS.md").replace("$pitch", "promoter").replace(" objectif --resume", "")
         self.assertNotIn("promoter", commandes(a))
         self.assertNotIn("objectif --resume", verbes(a))
 

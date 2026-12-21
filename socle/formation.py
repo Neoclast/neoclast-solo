@@ -9,13 +9,13 @@ Le patron vient d'une pratique réelle (un programme de progression écrit à la
 un point de départ mesuré, un objectif daté, des notions expliquées toujours dans le même ordre (terme → mécanisme →
 analogie → outil → nuance), un exercice sur les données de l'apprenant, des questions sans notes, et un journal de
 séances. Son défaut constaté — le journal jamais rempli — est traité ici : une formation ne se déclare pas acquise sans
-séance notée ni exercice au résultat réel, et `/routine-matin` rappelle une séance due.
+séance notée ni exercice au résultat réel, et `/morning-routine` rappelle une séance due.
 
   ① solo formation nouvelle <sujet> --niveau … --objectif "…" [--echeance AAAA-MM-JJ] [--projet X | --offre <fiche>]
   ② (la session écrit le programme, les fiches et l'exercice dans le dossier créé)
   ③ solo formation seance <slug> --score N --acquis "…" [--a-revoir "…"] [--type quiz|exercice|test]
   ④ solo formation acquise <slug> --preuve "…"     refusé sans séance notée ni exercice au résultat réel
-  ⑤ solo formation                                 les formations, la séance due ; `--resume` : une ligne pour /routine-matin
+  ⑤ solo formation                                 les formations, la séance due ; `--resume` : une ligne pour /morning-routine
      solo done formation                           refuse une formation acquise sans preuve, un dossier incomplet
 
 Les questions (20/11/2026) — QCM, questions ouvertes, re-test :
@@ -38,7 +38,7 @@ Les questions (20/11/2026) — QCM, questions ouvertes, re-test :
   solo formation comprehension <slug>              (FS-5) les encadrés du cours « pas compris » / « pas sûr » et les
                                                    demandes de reformulation : ce que la session réécrit d'abord
   solo formation bases                             la formation native « Les bases de ton assistant » : fichier .md,
-                                                   commande, skill, agent, natif ou à toi, point de reprise (12 QCM)
+                                                   les neuf notions de base (18 QCM) ; déjà là : complétée
   solo formation cadence <slug> --cadence …        son rythme : deux-par-jour · chaque-jour · tous-les-2-jours ·
                                                    chaque-semaine · a-la-demande (ajustable quand il veut)
   solo formation jouer <slug> --notion "…"         seulement cette notion : apprise au moment où on la rencontre
@@ -116,13 +116,29 @@ def _cli_nouvelle(a, racine, aujourd) -> int:
 
 
 BASES = {"sujet": "Les bases de ton assistant", "niveau": "decouverte", "type": "mise-a-niveau", "format": "qcm",
-         "objectif": "Expliquer en deux minutes, sans notes, ce que sont un fichier .md, une commande, un skill, un agent, "
-                     "ce qui est natif ou à toi, et le point de reprise"}
+         "objectif": "Expliquer en deux minutes, sans notes, ce que sont le focus, une commande, un skill, un module, un agent, "
+                     "un sub-agent, un hook, ce qui est natif ou à toi, et un fichier .md"}
+
+
+def completer_bases(d: Path) -> tuple[list[str], list[str]]:
+    """(notions ajoutées, questions ajoutées) : les bases d'une instance d'avant reçoivent les notions natives qui lui
+    manquent (21/12/2026 : six notions → neuf). On AJOUTE au bout de ses deux fichiers, ligne pour ligne ; rien de ce
+    qu'elle porte n'est réécrit ni retiré (ses exemples à elle, son historique, « le point de reprise »)."""
+    import formation_bases
+    return formation_bases.completer(d, MODELES / "bases")
 
 
 def _cli_bases(a, racine, aujourd) -> int:
     """La formation native aux bases de l'assistant (04/12/2026) : la même pour tous, cours et 12 questions à choix
     déjà écrits ; la session y ajoute un exemple tiré de la journée de l'utilisateur, notion par notion."""
+    deja = racine / DOSSIER / slug(BASES["sujet"])
+    if (deja / "README.md").is_file():
+        notions, ids = completer_bases(deja)
+        qs = banque.banque(deja)
+        banque.cours(deja, qs)                                  # refuse un ensemble devenu invalide
+        print(f"✅ {deja.relative_to(racine)} : {len(notions)} notion(s) ajoutée(s) ({', '.join(notions)}), {len(ids)} question(s)"
+              if notions or ids else f"✅ {deja.relative_to(racine)} : déjà à jour, rien à ajouter")
+        return 0
     d = nouvelle(racine, BASES["sujet"], BASES["niveau"], BASES["objectif"], aujourd, None, None, None,
                  BASES["type"], BASES["format"], modele="bases")
     if a.cadence:

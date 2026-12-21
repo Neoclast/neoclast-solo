@@ -32,7 +32,7 @@ existante. Elle contient :
 
 ## Toujours privé
 
-- les fiches de l'instance (organisations, personnes, opportunités), le suivi, le journal, la boussole ;
+- les fiches de l'instance (organisations, personnes, opportunités), le suivi, le journal, le focus ;
 - `config/` (comptes, boîtes, libellés, le registre perso lui-même) et `.env.local` ;
 - les adresses e-mail, les noms de clients, de contacts, d'entreprises et de projets, les montants réels ;
 - le contenu d'un mail, d'un document ou d'une page lus par l'assistant ;
@@ -51,7 +51,7 @@ Avant l'aperçu, chercher sans rien demander, puis lire ce qui ressort :
 > **[contribution] Relancer un devis resté sans réponse**
 > Module visé : pipeline.
 > Besoin : « un devis envoyé il y a dix jours n'a pas de réponse, rappelle-le-moi et prépare la relance ».
-> L'assistant date une échéance à l'envoi du devis, la remonte dans /relance à J+10, et rédige une relance courte en
+> L'assistant date une échéance à l'envoi du devis, la remonte dans /follow-up à J+10, et rédige une relance courte en
 > brouillon qui rappelle l'objet et propose un créneau. Il n'envoie jamais. Cas : un artisan qui perdait des devis
 > faute de relance.
 >

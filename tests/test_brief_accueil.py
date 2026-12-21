@@ -47,13 +47,13 @@ class Accueil(unittest.TestCase):
         self.assertIn("☀️ BONJOUR NINA — premier matin avec Iris", e)
         self.assertIn("« M'aider à trouver des clients et à ne plus oublier de relancer. »", e)   # ses mots, tels quels
         self.assertIn("Signer trois commerces avant mars.", e)
-        self.assertIn("pitch court, à dire en deux phrases (/promoter, 5 min)", e)
+        self.assertIn("pitch court, à dire en deux phrases (/pitch, 5 min)", e)
         self.assertNotIn("moi client-dirigeant", e)                       # lot C (02/12) : aucun argument interne affiché
-        self.assertIn("/opportunite", e)
+        self.assertIn("/opportunity", e)
         self.assertIn("dis « branche ma boîte »", e)
         for jargon in ("jeton absent", "(repli)", "propreté", "SORTANT", "🧬"):
             self.assertNotIn(jargon, e.split("Candidates :")[0], jargon)
-        self.assertIn("Candidates :", e)                     # les priorités se choisissent toujours (geste 2 de /routine-matin)
+        self.assertIn("Candidates :", e)                     # les priorités se choisissent toujours (geste 2 de /morning-routine)
 
     def test_des_la_premiere_action_l_ecran_habituel_revient(self):
         etat_p = self.d / "suivi/etat.json"
@@ -82,7 +82,7 @@ class Accueil(unittest.TestCase):
 
     def test_les_gestes_suivent_les_modules(self):
         self.assertEqual(brief_accueil.gestes({"modules": []}, None),
-                         ["Me dire ce qui compte pour toi en ce moment, dans l'ordre (/boussole)"])
+                         ["Me dire ce qui compte pour toi en ce moment, dans l'ordre (/focus-board)"])
         self.assertEqual(len(brief_accueil.gestes({"modules": ["pipeline", "jobs"]}, {"public": "ami"})), 3)
 
 

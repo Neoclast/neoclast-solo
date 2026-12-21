@@ -10,7 +10,7 @@ argument-hint: "[vide = la semaine visée : la suivante à partir du vendredi | 
 > **Phase 5 de la migration** (spec `migration/05-editorial.md`, validée par l'utilisateur le 31/10/2026 : « 1 » = A sur
 > Q1-Q5). Fini quand il y a **un calendrier de la semaine** : chaque chantier qui débloque une action bloquée a son jour
 > (ou un report avec sa raison), 1 à 3 publications nomment un brouillon existant, aucun créneau passé n'est sans issue.
-> Le **vendredi**, juste après `/hebdo`, pour la semaine qui vient ; `/routine-matin` montre ensuite le créneau du jour.
+> Le **vendredi**, juste après `/weekly-routine`, pour la semaine qui vient ; `/morning-routine` montre ensuite le créneau du jour.
 > Cible : moins de 20k tokens, un seul passage de jugement.
 > **Depuis le 03/11/2026** (équipe média) : le calendrier se lit **par projet**, sur **les canaux que nomme sa stratégie** (`canaux:` d'une stratégie active, ouverts le 09/12/2026 : un réseau, une newsletter, un blog…), et c'est **buzz**
 > (`.claude/agents/buzz.md`) qui le propose au geste 2 ; le mode `/editorial x` prépare le compte X.
@@ -91,7 +91,7 @@ Le texte entier de la boucle de retour des publications, gardé tel quel : elle 
 > commentaires, le nombre de likes […] vont devoir être aussi analysées […] une commande quotidienne ou hebdomadaire,
 > du moins quand je le souhaite » ; « peu importe les outils ». Posée d'office dès qu'une stratégie prévoit de
 > publier (le calendrier ci-dessus, une stratégie rattachée à un OKR, un canevas dont l'OKR se joue en publiant) ; relancée
-> selon son rythme (le matin, `/hebdo`, ou à sa demande) et avant chaque revue de sprint d'un OKR qui publie. Fini
+> selon son rythme (le matin, `/weekly-routine`, ou à sa demande) et avant chaque revue de sprint d'un OKR qui publie. Fini
 > quand chaque publication due a son relevé (ou son « illisible », dit) et sa décision.
 
 ### Ce qui fait foi (rien n'est recopié ici)
@@ -105,7 +105,7 @@ Le texte entier de la boucle de retour des publications, gardé tel quel : elle 
 ### Poser la boucle (une fois, dès qu'une stratégie publie)
 « une commande quotidienne ou hebdomadaire, du moins quand je le souhaite » : le **rythme** —
 `retours --rythme quotidien|hebdomadaire|demande` (quotidien : le relevé dû entre dans les routines du matin ;
-hebdomadaire : `/hebdo` le propose ; à la demande : rien ne le relance). Puis, pour chaque canal de sa stratégie, la
+hebdomadaire : `/weekly-routine` le propose ; à la demande : rien ne le relance). Puis, pour chaque canal de sa stratégie, la
 **voie**. Solo ne connaît d'avance aucun réseau : **dès qu'un canal s'ajoute, tu lis sa documentation officielle**
 (Context7 d'abord, puis l'aide officielle du réseau, jamais une page d'un tiers ni ta mémoire ; 09/12 : « il doit
 obligatoirement aller lire la documentation dès que cela se présente », après un réglage proposé que le réseau avait
@@ -146,7 +146,7 @@ qui n'existe pas. **Une voie qui ne sert plus** (un ancien nom, un canal quitté
 🏆 CE QUI MARCHE  {la publication, ses chiffres, pourquoi}
 🔧 À AJUSTER   {la publication, ce qui change}
 🎯 OKR         {le résultat clé relevé, ou « rien à relever »}
-⏭ PROCHAIN    {le prochain relevé, selon son rythme : demain au matin · dans /hebdo · à sa demande}
+⏭ PROCHAIN    {le prochain relevé, selon son rythme : demain au matin · dans /weekly-routine · à sa demande}
 ```
 
 ### Ce qui ne se fait jamais

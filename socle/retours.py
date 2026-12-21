@@ -279,7 +279,7 @@ def revues_dues(racine: Path, aujourd: date) -> list[str]:
 
 def routine(racine: Path, aujourd: date) -> list[dict]:
     """Le relevé dû entre dans les routines du matin (hors plafond) : chaque jour au rythme quotidien, et à tout
-    rythme quand la revue d'un sprint attend (ses chiffres d'abord) ; sinon, l'hebdomadaire passe par `/hebdo`."""
+    rythme quand la revue d'un sprint attend (ses chiffres d'abord) ; sinon, l'hebdomadaire passe par `/weekly-routine`."""
     try:                                                     # le matin ne tombe jamais pour un journal abîmé
         k = dus(racine, aujourd)
     except (ValueError, KeyError, TypeError, OSError):

@@ -175,7 +175,7 @@ def decider(commande, exts, chemins, lieux=(), ici=None):
     """Rend None (laisser passer) ou la raison du refus. `lieux` : les dossiers rangés ; `ici` : le dossier courant,
     suivi de `cd` en `cd` le long de la commande."""
     ici = Path(ici or Path.cwd())
-    passage = ("ne se fait pas par une commande : le rangement passe par `/clean-ordinateur` (`solo ranger`), sur un lot "
+    passage = ("ne se fait pas par une commande : le rangement passe par `/clean-computer` (`solo ranger`), sur un lot "
                "validé par l'utilisateur, et chaque geste s'y annule.")
     for seg in _segments(_mots(commande)):
         verbe = _verbe(seg)

@@ -31,7 +31,7 @@ REFUSEES = [
     "bash -lc 'rg -n relance suivi'",
 ]
 PERMISES = [
-    "cat suivi/etat.json",                              # /routine-matin, /editorial, /veille… lisent ce fichier nommé
+    "cat suivi/etat.json",                              # /morning-routine, /editorial, /digest… lisent ce fichier nommé
     "jq '.actions[0]' suivi/etat.json",
     "cat config/instance.yml",
     "sed -n '1,20p' config/_sources/categories-pro.md",

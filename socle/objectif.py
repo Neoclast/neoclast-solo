@@ -1107,7 +1107,7 @@ def main(argv: list[str] | None = None) -> int:
             jalons = [x.strip() for x in (a.jalons or "").split(",") if x.strip()]
             r = note(racine, a.slug, aujourd, a.projet or "", jalons, a.deposee)
             txt = {"reutilisee": f"♻️ note réutilisée : {r.get('chemin')} (déposée en v{r.get('depuis')}) — rien à déposer",
-                   "a_deposer": "📮 à déposer : `/transmettre` sur l'accord de l'utilisateur (un brouillon s'il n'y a "
+                   "a_deposer": "📮 à déposer : `/handoff` sur l'accord de l'utilisateur (un brouillon s'il n'y a "
                                 "pas de dépôt), puis `--deposee <chemin>`"
                                 + (f" — elle remplace {r['precedente']} (mêmes jalons, plan changé)"
                                    if r.get("precedente") else ""),

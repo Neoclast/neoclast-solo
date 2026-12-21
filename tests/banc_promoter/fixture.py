@@ -1,9 +1,9 @@
-"""Banc A/B de /promoter (21/11/2026) : une instance fictive, la même pour les deux passages.
+"""Banc A/B de /pitch (21/11/2026) : une instance fictive, la même pour les deux passages.
 
   uv run python tests/banc_promoter/fixture.py <dossier> [--avec-pitch] [--perime]
 
-Entreprise, personne et chiffres inventés. Sans option : l'état d'avant /promoter (Souffleur et portes d'entrée de
-la version précédente). `--promoter` : la version avec /promoter, sans pitch (le banc le fait écrire par le modèle).
+Entreprise, personne et chiffres inventés. Sans option : l'état d'avant /pitch (Souffleur et portes d'entrée de
+la version précédente). `--promoter` : la version avec /pitch, sans pitch (le banc le fait écrire par le modèle).
 `--avec-pitch` : un pitch « moi × recruteur-rh » écrit d'avance (texte de la fixture, pas du modèle). `--perime`
 modifie ensuite la preuve « clients-moi » (le pitch passe à relire).
 """
@@ -150,10 +150,10 @@ def construire(d: Path, avec_pitch: bool, perime: bool, promoter: bool = False, 
         lien = d / ".claude/agents/souffleur.md"
         lien.unlink()
         ecrire(lien, ancien)
-        for f in (d / ".claude/commands/promoter.md",):
+        for f in (d / ".claude/skills/pitch/SKILL.md",):
             if f.exists() or f.is_symlink():
                 f.unlink()
-        for nom in ("entretien", "opportunite", "presse"):         # les portes d'entrée d'avant /promoter
+        for nom in ("entretien", "opportunite", "presse"):         # les portes d'entrée d'avant /pitch
             avant = subprocess.run(["git", "-C", str(ROOT), "show", f"b5ad649~1:produits/solo/.claude/commands/{nom}.md"],
                                    capture_output=True, text=True, check=True).stdout
             f = d / f".claude/commands/{nom}.md"
@@ -162,7 +162,7 @@ def construire(d: Path, avec_pitch: bool, perime: bool, promoter: bool = False, 
                 ecrire(f, avant)
         c = d / "CLAUDE.md"
         c.write_text("\n".join(l for l in c.read_text(encoding="utf-8").splitlines()
-                               if "/promoter" not in l and "promoter pour" not in l and "rien n'y est écrit" not in l) + "\n",
+                               if "/pitch" not in l and "promoter pour" not in l and "rien n'y est écrit" not in l) + "\n",
                      encoding="utf-8")
     sc = d / "socle_commun"                       # banc seul : le moteur source n'a pas de socle_commun (l'assemblage
     if not (sc / "_METHODOLOGY").exists():        # le pose) ; sans lui le hook de démarrage dit « moteur introuvable »
@@ -187,7 +187,7 @@ if __name__ == "__main__":
     a.add_argument("dossier", type=Path)
     a.add_argument("--avec-pitch", action="store_true")
     a.add_argument("--perime", action="store_true")
-    a.add_argument("--promoter", action="store_true", help="version avec /promoter, sans pitch (le modèle l'écrira)")
+    a.add_argument("--promoter", action="store_true", help="version avec /pitch, sans pitch (le modèle l'écrira)")
     a.add_argument("--nuit", action="store_true", help="la preuve formation-chefs dit « de nuit »")
     x = a.parse_args()
     construire(x.dossier.resolve(), x.avec_pitch, x.perime, x.promoter, x.nuit)

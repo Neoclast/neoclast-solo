@@ -241,7 +241,7 @@ def preparer(racine: Path, donnees: dict, aujourd: date) -> tuple[dict, dict[str
             if not (racine / cible).is_file():
                 raise Refus(f"{cle} : {cible} introuvable")
             if cible in ("00-boussole/cap.md", "00-boussole/priorites.md"):   # C-068 A5 (17/12) : une seule porte d'écriture
-                raise Refus(f"{cle} : {cible} s'écrit par /boussole (contrôle et historique) — l'interview prépare : "
+                raise Refus(f"{cle} : {cible} s'écrit par /focus-board (contrôle et historique) — l'interview prépare : "
                             "garde sa réponse, puis propose `boussole --issues` avec ses mots, AVANT → APRÈS")
             if not _texte(p.get("apres")):
                 raise Refus(f"{cle} : proposition sur {cible} sans `apres`")

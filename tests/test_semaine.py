@@ -134,7 +134,7 @@ class Semaine(unittest.TestCase):
 
         # ── vendredi : l'oral, sa consigne, et la question reportée — elle seule, parce que l'oral attend encore ──
         self.assertIn("🎤 À PRÉPARER  Oral de vendredi (demain) : « Cinq minutes, sans notes, devant trois personnes : "
-                      "pourquoi cet atelier. » → s'y préparer avec /promoter atelier", self.matin("2026-12-03"))
+                      "pourquoi cet atelier. » → s'y préparer avec /pitch atelier", self.matin("2026-12-03"))
         self.assertNotIn("À PRÉPARER", self.matin("2026-12-02"))                  # pas avant la veille
         vendredi = self.matin("2026-12-04")
         self.assertIn("échéance · ACT-ATELIER-ORAL · Oral de vendredi — échéance aujourd'hui", vendredi)

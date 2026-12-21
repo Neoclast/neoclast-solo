@@ -169,7 +169,7 @@ def bilan(root):
 
 
 def rappel(root, aujourd):
-    """Pour /hebdo : le mois d'avant n'est pas clos → la commande à lancer ; sinon rien."""
+    """Pour /weekly-routine : le mois d'avant n'est pas clos → la commande à lancer ; sinon rien."""
     try:
         etat = t.read_json(t.local(root, t.STATE))
     except t.Invalid:
@@ -195,7 +195,7 @@ def au_matin(root, aujourd, bloc, n=3):
                                           "— faire ou abandonner", "date": aujourd.isoformat(), "dans_j": 0,
                                   "projets": [a["project_id"]], "source": f"suivi/etat.json [{a['id']}]"})
     if len(vieilles) > n:
-        bloc["echeances"].append({"quoi": f"et {len(vieilles) - n} autre(s) reportée(s) depuis trois mois : /hebdo",
+        bloc["echeances"].append({"quoi": f"et {len(vieilles) - n} autre(s) reportée(s) depuis trois mois : /weekly-routine",
                                   "date": aujourd.isoformat(), "dans_j": 0, "projets": None, "source": "suivi/etat.json"})
     return bloc
 

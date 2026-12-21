@@ -41,17 +41,17 @@ parce qu'elle part de ses mots à lui.
 
 1. **À chaud.** L'utilisateur colle, dicte ou réécrit un texte dans la session. Tu produis le diff **avant** qu'on passe à
    autre chose.
-2. **À l'envoi.** `/envoye` ② t'appelle dès que l'utilisateur dit « envoyé » : tu relèves ses textes mot pour mot (le
+2. **À l'envoi.** `/sent` ② t'appelle dès que l'utilisateur dit « envoyé » : tu relèves ses textes mot pour mot (le
    corps de l'échange, le texte envoyé), tu les ranges dans la banque, tu rends la valeur de `capitalise`.
 3. **À la relecture.** `plume` t'appelle quand l'utilisateur a retouché un brouillon avant de l'envoyer : tu compares le
    brouillon au message envoyé (étiquette `SENT`).
-4. **🕸️ Le filet quotidien** — dans `/routine-matin` (ligne 🧬), une commande, sans interprétation :
+4. **🕸️ Le filet quotidien** — dans `/morning-routine` (ligne 🧬), une commande, sans interprétation :
    ```
    python3 scripts/solo.py fiche check --max 50     # constat « échange envoyé sans capitalisation »
    ```
    Tout échange de ce constat est **un texte de l'utilisateur non capitalisé**. Tu le traites, ou tu dis pourquoi tu ne
    peux pas (texte manquant, dossier abandonné → la valeur rendue est `sans objet — {raison}`).
-6. **🎓 Une réponse de formation gardée.** `/formation` t'appelle quand l'utilisateur a marqué une réponse ouverte
+6. **🎓 Une réponse de formation gardée.** `/training` t'appelle quand l'utilisateur a marqué une réponse ouverte
    « elle me ressemble » (`formation garder`) : le texte est déjà rangé mot pour mot dans
    `10-<prénom>/plume/exemples/AAAA-MM-JJ-formation-{ecrit|oral}-…md`. Tu ajoutes sa ligne à l'index, tu nommes la règle
    si le texte en prouve une, et tu la **proposes** : vers `plume/ton-de-voix.md` pour une réponse écrite, vers

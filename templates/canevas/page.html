@@ -113,6 +113,25 @@ button.puce.skills { border-color:var(--accent); color:var(--accent); font-weigh
 body.vue-skills .filtres, body.vue-skills .intro, body.vue-skills #aller, body.vue-skills section:not(#mes-skills),
 body.vue-skills .legende { display:none !important; }
 body:not(.vue-skills) #mes-skills { display:none; }
+/* Lot 4 du tri (21/12) : la rangée des pièces, au-dessus des fiches des skills */
+.chaine { display:flex; flex-wrap:wrap; gap:6px 4px; align-items:center; }
+.chaine .fl { color:var(--doux); font-size:1.1rem; padding:0 2px; }
+.chaine .garde { font-size:.8rem; color:var(--doux); margin:0 4px 0 12px; }
+button.outil { font:600 .92rem var(--corps); color:var(--k); background:color-mix(in srgb,var(--k) 10%,var(--carte));
+  border:1px solid var(--k); border-radius:6px; padding:6px 10px; min-height:44px; cursor:pointer; display:inline-flex; gap:6px; align-items:center; }
+button.outil .n { font:500 .75rem var(--corps); background:var(--carte); border:1px solid var(--k); border-radius:999px; padding:0 7px; }
+button.outil[aria-pressed="true"] { background:var(--k); color:var(--carte); }
+button.outil[aria-pressed="true"] .n { color:var(--k); }
+button.outil:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+button.outil.lot { border-style:dashed; }
+.boite-def { margin:0; max-width:78ch; border-left:3px solid var(--k); padding-left:10px; }
+.boite-note { margin:0; max-width:78ch; color:var(--doux); }
+.boite-liste { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; }
+.boite-liste .groupe ul, .boite-liste .groupe ol { margin:0; padding-left:1.2em; display:grid; gap:6px; }
+.boite-liste .groupe li b { overflow-wrap:anywhere; } .boite-liste .groupe li small { color:var(--doux); display:block; }
+.boite-liste .vide { margin:0; color:var(--doux); }
+#mes-skills [hidden] { display:none !important; }
+.boite-suite { font-family:var(--titre); font-size:1rem; margin:6px 0 0; }
 .schema-liens { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:start; }
 .schema-liens .centre { font-weight:600; align-self:center; text-align:center; }
 .schema-liens ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
@@ -153,7 +172,7 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
   <section class="filtres" aria-label="Choisir une branche, un projet, puis un de ses canevas">
     <div class="rang" id="rang-branches"></div>
     <div class="rang" id="rang-savoirs" hidden></div>
-    <label class="rang"><input type="checkbox" id="seul-boussole"> Seulement ce qui est dans ma boussole</label>
+    <label class="rang"><input type="checkbox" id="seul-boussole"> Seulement ce qui est dans mon focus</label>
     <div class="rang" id="rang-projets"></div>
     <div class="rang" id="rang-vp" hidden></div>
     <p class="etat" id="etat" aria-live="polite"></p>
@@ -164,14 +183,20 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
 
   <div class="barre" id="barre">
     <p class="fil" id="fil" aria-live="polite"></p>
-    <button type="button" class="puce skills" id="vers-skills" data-cible="skills">🧰 Mes skills</button>
+    <button type="button" class="puce skills" id="vers-skills" data-cible="skills">🧰 Ma boîte à outils</button>
     <nav class="aller" id="aller" aria-label="Aller à"></nav>
   </div>
 
   <section class="mes-skills" id="mes-skills" aria-labelledby="t-skills">
-    <h2 id="t-skills">🧰 Mes skills — ce que ton assistant sait faire, et où il le fait</h2>
+    <h2 id="t-skills">🧰 Ma boîte à outils — ce que ton assistant a en main, et où il s'en sert</h2>
+    <div class="rang" id="boite-outil" role="group" aria-label="L'outil qui fait tourner ton assistant" hidden></div>
+    <div class="chaine" id="boite-chaine" role="group" aria-label="Les pièces de ta boîte à outils, dans l'ordre où elles s'enchaînent"></div>
+    <p class="boite-def" id="boite-def"></p>
+    <p class="boite-note" id="boite-note" hidden></p>
+    <div class="boite-liste" id="boite-liste"></div>
+    <h3 class="boite-suite" id="boite-suite">Leurs canevas, et où ils sont branchés</h3>
     <p class="compte" id="skills-compte"></p>
-    <div class="skills-vue">
+    <div class="skills-vue" id="skills-vue">
       <div id="skills-contenu"></div>
       <div class="skills-droite" id="skills-droite" aria-live="polite">
         <p id="skills-branche"></p>
@@ -231,32 +256,41 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
   <section class="def lex" id="lexique" aria-labelledby="t-lex">
     <h2 id="t-lex">Les pièces de ton assistant, en une phrase chacune</h2>
     <dl>
-      <div style="--k:var(--c0)" id="lex-boussole"><dt>🧭 boussole</dt>
-        <dd>Tes projets, dans ton ordre, et ce qui passe devant. Ton assistant la relit chaque matin pour savoir par quoi commencer.</dd></div>
-      <div style="--k:var(--c1)" id="lex-skill"><dt>🧩 skill</dt><dd>Un savoir-faire écrit une fois, qu'il relit chaque fois que le sujet revient.</dd></div>
-      <div style="--k:var(--c2)" id="lex-commande"><dt>⌨️ commande</dt>
-        <dd>Un mot que tu tapes après « / » pour lancer un travail tout prêt, par exemple ta routine du matin.</dd></div>
+      <div style="--k:var(--c0)" id="lex-focus"><dt>🧭 focus</dt>
+        <dd>Tes projets, dans ton ordre, et ce qui passe devant. Ton assistant le relit chaque matin pour savoir par quoi commencer.</dd></div>
+      <div style="--k:var(--c2)" id="lex-command"><dt>⌨️ command</dt>
+        <dd>Une commande : un mot que tu tapes après « / » pour lancer un travail tout prêt, par exemple ta routine du matin.</dd></div>
+      <div style="--k:var(--c1)" id="lex-skill"><dt>🧩 skill</dt>
+        <dd>Un savoir-faire écrit une fois, qu'il relit chaque fois que le sujet revient.</dd></div>
+      <div style="--k:var(--doux)" id="lex-module"><dt>🧳 module</dt>
+        <dd>La boîte dans laquelle tes outils arrivent (des commands, des skills, des agents). Ce n'est pas un outil : certains modules sont là dès l'arrivée, les autres s'activent le jour où tu en as besoin.</dd></div>
       <div style="--k:var(--c3)" id="lex-agent"><dt>🎭 agent</dt>
         <dd>Un rôle spécialisé que ton assistant prend pour une tâche : écrire, trier, surveiller.</dd></div>
-      <div style="--k:var(--c4)" id="lex-sous-agent"><dt>👥 sous-agent</dt>
-        <dd>Un second assistant, lancé par le tien, qui travaille à part et lui rend son résultat. Plusieurs peuvent travailler en même temps.</dd></div>
+      <div style="--k:var(--c4)" id="lex-sub-agent"><dt>👥 sub-agent</dt>
+        <dd>Un sous-agent : un second assistant, lancé par le tien, qui travaille à part et lui rend son résultat. Plusieurs peuvent travailler en même temps.</dd></div>
       <div style="--k:var(--flou)" id="lex-hook"><dt>🛡️ hook</dt>
         <dd>Une garde automatique : elle se déclenche seule à un moment précis, par exemple avant un envoi, pour vérifier une règle.</dd></div>
-      <div style="--k:var(--doux)" id="lex-fiche"><dt>🗂️ fiche</dt>
-        <dd>Une note rangée (une personne, une organisation, une offre) qu'il retrouve quand il en a besoin.</dd></div>
     </dl>
+    <h3>Deux idées qui expliquent le reste</h3>
+    <p><b>Natif ou à toi.</b> Natif, c'est ce que ton assistant sait faire pour tout le monde. À toi, c'est ce que tu y ajoutes.
+      Une mise à jour change le natif, jamais ce qui est à toi.</p>
+    <p><b>Le fichier .md.</b> Un simple fichier de texte, que tu peux lire comme une note. Tout ce que ton assistant sait
+      et range est écrit dans des fichiers .md.</p>
     <h3>Comment elles s'enchaînent</h3>
-    <p class="chaine"><b style="--k:var(--c2)">⌨️ commande</b> → <b style="--k:var(--c1)">🧩 skill</b> →
-      <b style="--k:var(--c3)">🎭 agent</b> → <b style="--k:var(--c4)">👥 sous-agents</b></p>
+    <p class="chaine"><b style="--k:var(--c0)">🧭 focus</b> → <b style="--k:var(--c2)">⌨️ command</b> →
+      <b style="--k:var(--c1)">🧩 skill</b> → <b style="--k:var(--c3)">🎭 agent</b> → <b style="--k:var(--c4)">👥 sub-agents</b></p>
     <ol>
-      <li>Tu tapes une <b>commande</b> (ou tu le demandes avec tes mots) : c'est le bouton qui lance le travail.</li>
-      <li>Le travail suit un <b>skill</b> : la façon de faire, écrite une fois. La commande dit « vas-y », le skill dit « comment ».</li>
+      <li>Ton <b>focus</b> dit où tu vas : tes projets, dans ton ordre. Tout le reste travaille pour lui.</li>
+      <li>Tu tapes une <b>command</b> (ou tu le demandes avec tes mots) : c'est le bouton qui lance le travail.</li>
+      <li>Le travail suit un <b>skill</b> : la façon de faire, écrite une fois. La command dit « vas-y », le skill dit « comment ».</li>
       <li>Quand une étape demande un métier précis (écrire, trier, surveiller), un <b>agent</b> prend le relais : c'est « qui » le fait.</li>
-      <li>S'il y a beaucoup à faire, l'agent confie des morceaux à des <b>sous-agents</b>, qui travaillent en même temps
+      <li>S'il y a beaucoup à faire, l'agent confie des morceaux à des <b>sub-agents</b>, qui travaillent en même temps
         et lui rendent leur résultat.</li>
     </ol>
-    <p>Par exemple : tu lances ta routine du matin (commande) ; elle suit la façon de prospecter que vous avez écrite ensemble (skill) ;
-      celui qui rédige prépare tes messages (agent) ; pour dix messages, plusieurs se préparent en même temps (sous-agents).
+    <p>Autour de cette chaîne, les <b>hooks</b> montent la garde : ils se déclenchent tout seuls, sans que personne les appelle.
+      Et tout ce qui vient de Solo est rangé dans des <b>modules</b> : ce ne sont pas des outils, mais les boîtes dans lesquelles ces pièces arrivent.</p>
+    <p>Par exemple : tu lances ta routine du matin (command) ; elle suit la façon de prospecter que vous avez écrite ensemble (skill) ;
+      celui qui rédige prépare tes messages (agent) ; pendant ce temps, un autre trie tes offres et un autre prépare tes posts (sub-agents).
       Et dans tous les cas, c'est toi qui décides de ce qui part.</p>
   </section>
 
@@ -267,7 +301,7 @@ details.ressource { font-size:.8rem; margin-top:2px; } details.ressource pre { w
     <span><span class="tag q">à préciser</span> tu l'as dit, un détail reste flou</span>
     <span><span class="tag x">🧩 skill · 🔁 routine · 🎯 OKR · ✋ manuel</span> qui exécute la ligne ; « hybride » : le dernier geste est à toi</span>
     <span><span class="vide" style="padding:0 6px">pointillés</span> un trou</span>
-    <span><span class="tag x">🧰 Mes skills</span> ce que ton assistant sait faire : un skill n'est pas un projet,
+    <span><span class="tag x">🧰 Ma boîte à outils</span> ce que ton assistant sait faire : un skill n'est pas un projet,
       il se branche sur la ligne qu'il exécute</span>
     <span id="legende-dim"></span>
   </p>
@@ -344,11 +378,11 @@ function filtres() {
       if (c.dimension_nom) b.title = "Canevas " + DE[c.dimension_nom]; return b; }));
   }
 }
-const LEX = {boussole: {id: "boussole", icone: "🧭", k: "--c0"}, skill: {id: "skill", icone: "🧩", k: "--c1"},
-  commande: {id: "commande", icone: "⌨️", k: "--c2"}, agent: {id: "agent", icone: "🎭", k: "--c3"},
-  "sous-agent": {id: "sous-agent", icone: "👥", k: "--c4"}, hook: {id: "hook", icone: "🛡️", k: "--flou"},
-  fiche: {id: "fiche", icone: "🗂️", k: "--doux"}};
-const MOTS_LEX = /\b(sous-agents?|skills?|commandes?|agents?|hooks?|boussole|fiches?)\b/i;
+const LEX = {focus: {id: "focus", icone: "🧭", k: "--c0"}, skill: {id: "skill", icone: "🧩", k: "--c1"},
+  command: {id: "command", icone: "⌨️", k: "--c2"}, agent: {id: "agent", icone: "🎭", k: "--c3"},
+  "sub-agent": {id: "sub-agent", icone: "👥", k: "--c4"}, hook: {id: "hook", icone: "🛡️", k: "--flou"},
+  module: {id: "module", icone: "🧳", k: "--doux"}};
+const MOTS_LEX = /\b(sub-agents?|skills?|commands?|modules?|agents?|hooks?|focus)\b/i;
 function caseDe(k) {
   const boite = el("div", "case" + (k.zone === "vp" ? " vp" : "")); boite.style.gridArea = k.zone;
   boite.append(el("span", "en", k.en), el("h3", "", k.fr));
@@ -361,7 +395,7 @@ function caseDe(k) {
     // les mots du lexique portent son étiquette et mènent à leur définition (20/12) ; hors de l'exemple, seul « skill » :
     // dans le canevas d'un métier, « commande », « agent » ou « fiche » ont leur sens courant
     for (const bout of x.texte.split(c.exemple ? MOTS_LEX : /\b(skills?)\b/i)) {
-      const m = LEX[bout.toLowerCase().replace(/s$/, "")];
+      const m = LEX[bout.toLowerCase()] || LEX[bout.toLowerCase().replace(/s$/, "")];   // « focus » finit par un s
       if (!m || (!c.exemple && m.id !== "skill")) { essentiel.append(bout); continue; }
       const b = el("button", "etoile", m.icone + " " + bout + (m.id === "skill" ? " *" : "")); b.type = "button";
       b.dataset.def = m.id === "skill" ? "def-skill" : "lex-" + m.id; b.style.setProperty("--k", "var(" + m.k + ")");
@@ -373,7 +407,7 @@ function caseDe(k) {
     if (x.execute_nom) {
       const t = el(x.execute_vers ? "button" : "span", "tag x", x.execute_nom);
       if (x.execute_vers) { t.type = "button"; t.dataset.cible = "skills:" + x.execute_vers;
-        t.setAttribute("aria-label", x.execute_nom + " : sa fiche dans Mes skills"); }
+        t.setAttribute("aria-label", x.execute_nom + " : sa fiche dans Ma boîte à outils"); }
       corps.append(t);
     }
     if (x.type_nom) corps.append(el("span", "tag a", x.type_nom));
@@ -483,7 +517,84 @@ function carteSkill(f, bouts) {
     if (v.ligne) b.dataset.ligne = v.canevas + "|" + v.ligne; if (v.texte) b.title = v.texte; rang.append(b); }
   d.append(rang); return d;
 }
+// Lot 4 du tri (21/12) : la rangée des pièces. `piece` = celle qu'on regarde ; les skills gardent leurs fiches et leurs canevas.
+const B = D.boite, piecesPar = Object.fromEntries(B.pieces.map(p => [p.id, p]));
+let piece = "skill", harnais = B.outil === "codex" ? "codex" : "claude", focusEntier = false;
+const signe = () => harnais === "codex" ? "$" : "/";
+function groupeBoite(titre, items, rendu, ordonne) {
+  const s = el("div", "groupe"), l = el(ordonne ? "ol" : "ul"); s.append(el("h3", "", titre + " (" + items.length + ")"));
+  for (const x of items) { const li = el("li"); rendu(li, x); l.append(li); } s.append(l); return s;
+}
+function ligneBoite(prefixe) { return (li, x) => { li.append(el("b", "", prefixe + x.nom));
+  const t = [x.phrase, x.module && "rangé dans : " + x.module, x.facon && "🎨 à ta façon"].filter(Boolean).join(" · "); if (t) li.append(el("small", "", t)); }; }
+function boiteVue() {
+  const o = piecesPar[piece], ch = document.getElementById("boite-chaine"), choixOutil = document.getElementById("boite-outil");
+  choixOutil.hidden = B.outil !== "les-deux";
+  if (B.outil === "les-deux") choixOutil.replaceChildren(el("span", "", "Ton outil"), ...[["claude", "Claude Code"], ["codex", "Codex"]].map(([k, t]) => {
+    const b = el("button", "puce", t); b.type = "button"; b.dataset.harnais = k; b.setAttribute("aria-pressed", String(k === harnais)); return b; }));
+  ch.replaceChildren();
+  B.pieces.forEach((t, i) => {
+    if (t.id === "hook") ch.append(el("span", "garde", "· en garde :")); else if (t.id === "module") ch.append(el("span", "garde", "· rangés dans :")); else if (i) ch.append(el("span", "fl", "→"));
+    const b = el("button", "outil" + (t.id === "module" ? " lot" : "")); b.type = "button"; b.style.setProperty("--k", "var(" + t.k + ")");
+    b.dataset.piece = t.id; b.setAttribute("aria-pressed", String(t.id === piece));
+    b.append(t.icone + " " + t.pluriel, el("span", "n", String(t.id === "module" ? t.items.filter(x => x.actif).length + " / " + t.items.length : t.items.length)));
+    ch.append(b);
+  });
+  const def = document.getElementById("boite-def"); def.style.setProperty("--k", "var(" + o.k + ")"); def.textContent = o.def.replace("{signe}", signe());
+  const note = document.getElementById("boite-note"); note.hidden = !(harnais === "codex" && B.codex[piece]); note.textContent = B.codex[piece] || "";
+  const liste = document.getElementById("boite-liste"), vide = t => { const p = el("p", "vide", t); liste.append(p); };
+  liste.replaceChildren(); liste.style.setProperty("--k", "var(" + o.k + ")");
+  for (const id of ["skills-vue", "skills-compte", "boite-suite"]) document.getElementById(id).hidden = piece !== "skill";
+  const moi = o.items.filter(x => x.origine === "moi"), solo = o.items.filter(x => x.origine !== "moi");
+  if (piece === "focus") {
+    if (!o.items.length) return vide("Ton focus est vide : ton assistant travaille quand même, il sait seulement moins bien par quoi commencer. "
+      + "Dis-lui ce qui compte pour toi, ou tape " + signe() + "focus-board.");
+    const g = groupeBoite("Tes projets, dans ton ordre", o.items, ligneBoite(""), true), lis = [...g.querySelectorAll("li")];
+    if (lis.length > 5 && !focusEntier) { lis.slice(5).forEach(li => { li.hidden = true; });       // les cinq premiers d'abord
+      const b = el("button", "puce", "Voir les " + (lis.length - 5) + " autres"); b.type = "button"; b.dataset.focusEntier = "1"; g.append(b); }
+    liste.append(g);
+    return vide("Pour changer l'ordre ou ce qui passe devant : " + signe() + "focus-board. Pour poser l'objectif d'un projet : " + signe() + "okr.");
+  }
+  if (piece === "module") {
+    const pose = (li, x) => { li.append(el("b", "", x.titre || x.nom)); if (x.phrase) li.append(el("small", "", x.phrase));
+      const bouts = [...x.pose.commands.map(c => signe() + c), ...x.pose.skills.map(s => "skill " + s), ...x.pose.agents.map(a => "agent " + a)];
+      li.append(el("small", "", (x.actif ? "apporte : " : "apporterait : ") + (bouts.join(" · ") || "ses dossiers"))); };
+    const fixes = o.items.filter(x => x.toujours), actifs = o.items.filter(x => x.actif && !x.toujours), reste = o.items.filter(x => !x.actif);
+    if (fixes.length) liste.append(groupeBoite("Là dès l'arrivée", fixes, pose));
+    if (actifs.length) liste.append(groupeBoite("Activés par toi", actifs, pose));
+    if (reste.length) liste.append(groupeBoite("À activer", reste, pose));
+    return vide("Pour en activer un, dis-le avec tes mots (« mets-toi à la vidéo ») : ton assistant te montre ce qu'il poserait, et attend ton oui.");
+  }
+  if (piece === "sub-agent") {
+    if (!o.items.length) return vide("Aucun pour l'instant : ton assistant fait le travail lui-même, une étape après l'autre (mode économe). "
+      + "Pour qu'un agent par domaine travaille en fond pendant que tu fais autre chose, dis-lui « va plus vite » : c'est le mode rapide, qui consomme plus.");
+    liste.append(groupeBoite("Lancés en fond, un par domaine, pendant que tu fais autre chose (mode rapide)", o.items,
+      (li, x) => { li.append(el("b", "", x.nom), el("small", "", [x.phrase, x.quand].filter(Boolean).join(" · "))); }));
+    return vide("Pour revenir à une chose à la fois, dis « consomme moins » : c'est le mode économe.");
+  }
+  if (piece === "hook") {
+    if (!o.items.length) return vide("Aucune garde branchée.");
+    return void liste.append(groupeBoite("En garde", o.items, (li, x) => { li.append(el("b", "", x.phrase), el("small", "", x.quand + " · " + x.nom)); }));
+  }
+  const prefixe = piece === "command" ? signe() : "";
+  if (piece === "command") {
+    const travail = solo.filter(x => !x.entretien), entretien = solo.filter(x => x.entretien);
+    if (moi.length) liste.append(groupeBoite("À moi", moi, ligneBoite(prefixe)));
+    if (travail.length) liste.append(groupeBoite("Pour ton travail", travail, ligneBoite(prefixe)));
+    if (entretien.length) liste.append(groupeBoite("Pour faire tourner ton assistant", entretien, ligneBoite(prefixe)));
+  } else {
+    if (moi.length) liste.append(groupeBoite("À moi", moi, ligneBoite(prefixe)));
+    if (solo.length) liste.append(groupeBoite("Venus de Solo", solo, ligneBoite(prefixe)));
+  }
+  if (!o.items.length) vide("Aucun pour l'instant.");
+}
+document.getElementById("mes-skills").addEventListener("click", e => {
+  const p = e.target.closest("button[data-piece]"); if (p) { piece = p.dataset.piece; rendre(); return; }
+  const fe = e.target.closest("button[data-focus-entier]"); if (fe) { focusEntier = true; rendre(); return; }
+  const h = e.target.closest("button[data-harnais]"); if (h) { harnais = h.dataset.harnais; rendre(); }
+});
 function skillsVue() {
+  boiteVue();
   const M = D.mes_skills, box = document.getElementById("skills-contenu"), g = (titre, liste, bouts, vide) => {
     const s = el("div", "groupe"); s.append(el("h3", "", titre + " (" + liste.length + ")"));
     if (!liste.length) s.append(el("p", "", vide)); for (const f of liste) s.append(carteSkill(f, bouts)); return s; };
@@ -509,7 +620,7 @@ function skillsVue() {
 function fil() {
   let parts;
   if (vueSkills()) { const f = fichesSkills().find(x => x.canevas && x.canevas === skillChoisi());
-    parts = ["Mes skills", ...(f ? [f.skill || f.nom] : [])]; }
+    parts = ["Ma boîte à outils", ...(piece !== "skill" ? [piecesPar[piece].pluriel] : f ? [f.skill || f.nom] : [])]; }
   else if (choix === "global" || choix === "recap") { const t = (D.branches.find(b => b.id === branche) || {}).titre;
     parts = [t || "Toutes les branches", ...(savoir !== "tous" ? [(D.savoirs.find(s => s.id === savoir) || {}).nom || savoir] : []),
              choix === "recap" ? "📌 Récap" : "Tous les projets"]; }

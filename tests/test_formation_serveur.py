@@ -1,4 +1,4 @@
-"""/formation, le serveur de la page (sécurisation du 20/11/2026) : JSON inerte même avec `<!--`, CSP par empreinte
+"""/training, le serveur de la page (sécurisation du 20/11/2026) : JSON inerte même avec `<!--`, CSP par empreinte
 (jamais `unsafe-inline`), délai par connexion, chemin non ASCII, Content-Type, `Origin: null`, garde de séance de
 `garder`, corps trop gros, reprise d'une page rechargée. Chaque garde a son témoin."""
 import base64

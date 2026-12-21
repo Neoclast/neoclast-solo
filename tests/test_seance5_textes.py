@@ -14,7 +14,7 @@ class Seance5(unittest.TestCase):
         self.assertIn("jamais un tri sans grille", t)
 
     def test_le_soir_enregistre_d_office_et_parle_du_travail(self):
-        t = lire(".claude/commands/routine-soir.md")
+        t = lire(".claude/commands/evening-routine.md")
         self.assertIn("enregistrer --tout`, sans rien demander", t)
         self.assertIn("jamais un nombre\n   de fichiers", t)
         self.assertNotIn("je les enregistre ?", t)

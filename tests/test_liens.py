@@ -36,7 +36,7 @@ class Liens(unittest.TestCase):
     def tearDown(self):
         self.t.cleanup()
 
-    def renommer_dans_le_moteur(self, actuelle="hebdo", ancienne="bilan-semaine"):
+    def renommer_dans_le_moteur(self, actuelle="weekly-routine", ancienne="bilan-semaine"):
         """L'instance d'avant : son lien porte l'ancien nom, que le moteur n'a plus ; le nom d'aujourd'hui lui manque."""
         (self.d / COMMANDES / f"{actuelle}.md").unlink()
         os.symlink(os.path.relpath(ROOT / COMMANDES / f"{ancienne}.md", self.d / COMMANDES), self.d / COMMANDES / f"{ancienne}.md")
@@ -75,10 +75,10 @@ class Liens(unittest.TestCase):
         sortie = self.demarrer(SOLO_ACCUEIL="non")                                     # l'accueil coupé, l'alignement reste
         self.assertIn("🔄 MOTEUR MIS À JOUR", sortie)
         self.assertIn("retiré du moteur : /bilan-semaine", sortie)
-        self.assertIn("nouveau : /hebdo", sortie)
+        self.assertIn("nouveau : /weekly-routine", sortie)
         self.assertNotIn("MISE À JOUR EN ATTENTE", sortie)
         self.assertFalse(os.path.lexists(self.d / COMMANDES / "bilan-semaine.md"))
-        self.assertTrue((self.d / COMMANDES / "hebdo.md").exists())
+        self.assertTrue((self.d / COMMANDES / "weekly-routine.md").exists())
         self.assertNotIn("🔄", self.demarrer(SOLO_ACCUEIL="non"))                       # une fois : le démarrage suivant se tait
 
     @requis
@@ -110,13 +110,13 @@ class Liens(unittest.TestCase):
         a_moi.write_text("ma commande\n", encoding="utf-8")
         ailleurs = self.d / COMMANDES / "vers-ailleurs.md"
         os.symlink("/nulle/part/x.md", ailleurs)                                       # lien mort, mais pas vers le moteur
-        (self.d / COMMANDES / "hebdo.md").unlink()
-        (self.d / COMMANDES / "hebdo.md").write_text("la mienne, sous le même nom\n", encoding="utf-8")
+        (self.d / COMMANDES / "weekly-routine.md").unlink()
+        (self.d / COMMANDES / "weekly-routine.md").write_text("la mienne, sous le même nom\n", encoding="utf-8")
         self.assertEqual(liens.morts(self.d), [])
         self.assertEqual(liens.realigner(self.d)[:2], ([], []))
         self.assertEqual(a_moi.read_text(encoding="utf-8"), "ma commande\n")
         self.assertTrue(ailleurs.is_symlink())
-        self.assertEqual((self.d / COMMANDES / "hebdo.md").read_text(encoding="utf-8"), "la mienne, sous le même nom\n")
+        self.assertEqual((self.d / COMMANDES / "weekly-routine.md").read_text(encoding="utf-8"), "la mienne, sous le même nom\n")
 
     @requis
     def test_ce_qui_demande_un_jugement_est_signale_jamais_pose(self):
@@ -161,7 +161,7 @@ class Liens(unittest.TestCase):
         retires, poses, reste = liens.realigner(self.d, ecrire=False)
         self.assertEqual((retires, reste), ([f"{COMMANDES}/bilan-semaine.md"], 0))
         self.assertTrue(os.path.lexists(self.d / COMMANDES / "bilan-semaine.md"))
-        self.assertFalse(os.path.lexists(self.d / COMMANDES / "hebdo.md"))
+        self.assertFalse(os.path.lexists(self.d / COMMANDES / "weekly-routine.md"))
 
     @requis
     def test_une_session_ouverte_par_un_clear_realigne_aussi(self):

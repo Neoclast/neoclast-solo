@@ -12,7 +12,7 @@ Une candidature de la séance = un échange `type_echange: candidature` sans `op
   FICHE      la fiche de l'organisation existe (`_fiche.md`) ;
   LINT       le brouillon passe le lint-brouillon (aucun critère bloquant) ; un mail porte son `brouillon_gmail` ;
   RELANCE    une action ouverte d'etat.json porte `fiche:` = l'échange, avec une `review.date` (ACT-CO au brouillon,
-             réutilisée en relance J+7 par /envoye).
+             réutilisée en relance J+7 par /sent).
 Moins de `par_jour` candidatures un jour ouvré = réserve (un objectif, pas un blocage) ; zéro = blocage.
 Fichiers seuls, aucun accès Gmail.
 

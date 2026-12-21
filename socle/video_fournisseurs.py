@@ -149,10 +149,10 @@ def voix(racine: Path, slug: str, fournisseur: str, aujourd: date, fichier: Path
     else:
         if o["a_revoir"]:
             raise Refus(f"{o['nom']} : relevé « à revoir » (plan {o.get('plan')}, {o.get('vu_le')}) — la veille d'abord, "
-                        "pour connaître le plan gratuit et le coût avant le premier appel (`/outils`)")
+                        "pour connaître le plan gratuit et le coût avant le premier appel (`/outillage`)")
         cu = o.get("cout_unitaire")
         if cu is None and o.get("plan") != "gratuit":
-            raise Refus(f"{o['nom']} : prix par caractère inconnu (plan {o.get('plan')}) — la veille d'abord (`/outils`) : "
+            raise Refus(f"{o['nom']} : prix par caractère inconnu (plan {o.get('plan')}) — la veille d'abord (`/outillage`) : "
                         "on ne génère rien dont on ne connaît pas le prix")
         cout = round(len(texte) * float(cu or 0), 4)
         estimation = {"estime": cout, "unites": len(texte), "unite": "caracteres", "vu_le": o.get("vu_le"),
@@ -242,7 +242,7 @@ def visuels(racine: Path, slug: str, aujourd: date, accord: float | None = None,
     except outils.Refus as e:
         raise Refus(str(e))
     if o["a_revoir"] or o.get("cout_unitaire") is None:
-        raise Refus(f"{o['nom']} : coût par image inconnu ou relevé à revoir — la veille d'abord (`/outils`) : on ne "
+        raise Refus(f"{o['nom']} : coût par image inconnu ou relevé à revoir — la veille d'abord (`/outillage`) : on ne "
                     "génère rien dont on ne connaît pas le prix")
     estime = round(len(a_faire) * float(o["cout_unitaire"]), 4)
     resultat = {"images": len(a_faire), "cout_unitaire": o["cout_unitaire"], "unite": o.get("unite_cout") or "image",

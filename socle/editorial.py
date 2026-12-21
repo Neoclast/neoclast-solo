@@ -121,7 +121,7 @@ def a_garder(chemin: Path) -> str:
 
 
 def garde(racine: Path, c: dict) -> str | None:
-    """Lot 2 de la boussole (28/11/2026) : un post écrit pour un projet passe la garde de /promoter, comme un mail de
+    """Lot 2 de la boussole (28/11/2026) : un post écrit pour un projet passe la garde de /pitch, comme un mail de
     Plume — une intention dite à la boussole ne s'y écrit pas comme une réalisation. Rend la raison, ou None.
     Fermée par défaut (sécurisation, décision D1 A du 29/11) : un post sans `projet:`, ou d'un projet inconnu, ne
     passe pas — il nomme un projet connu ou `moi`. Toute autre erreur se dit, elle ne fait pas tomber le relevé."""
@@ -393,10 +393,10 @@ def appliquer(racine: Path, donnees: dict, aujourd: date) -> Path:
     return p
 
 
-# ─────────────────────────────── lecture par /routine-matin, contrôle de fin ───────────────────────────────
+# ─────────────────────────────── lecture par /morning-routine, contrôle de fin ───────────────────────────────
 
 def du_jour(racine: Path, aujourd: date) -> list[dict]:
-    """Les lignes du calendrier pour aujourd'hui (lues par /routine-matin) ; aucun calendrier = liste vide."""
+    """Les lignes du calendrier pour aujourd'hui (lues par /morning-routine) ; aucun calendrier = liste vide."""
     a, s, _ = aujourd.isocalendar()
     p = chemin_calendrier(racine, f"{a}-S{s:02d}")
     if not p.is_file():

@@ -96,7 +96,7 @@ class Photos(test_scan.Decor, unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("⛔ le total a changé", out)
 
-    # 28/11 (essai rejoué de /clean-ordinateur) : l'album « retrouvé » et un total qui a bougé entre les comptes et l'album
+    # 28/11 (essai rejoué de /clean-computer) : l'album « retrouvé » et un total qui a bougé entre les comptes et l'album
     def test_album_retrouve_dit_qu_il_vient_d_un_passage_precedent(self):
         self.photos.garder(self.d, dict(COMPTES, jour=JOUR.isoformat()))
         code, out = self.cli("--album", lancer=mock.Mock(return_value=dict(ALBUM, cree=False, ajoutees=12)))

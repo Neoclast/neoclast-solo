@@ -68,12 +68,12 @@ class Alignement(unittest.TestCase):
 
     @requis
     def test_fichier_du_moteur_remplace(self):
-        (self.d / ".claude/commands/routine-matin.md").unlink()
-        self.ecrire(".claude/commands/routine-matin.md", "ma version\n")
+        (self.d / ".claude/commands/morning-routine.md").unlink()
+        self.ecrire(".claude/commands/morning-routine.md", "ma version\n")
         d, _ = self.derives()
         self.assertEqual(len(d), 1)
         self.assertIn("remplace le fichier du moteur", d[0])
-        self.assertIn("mv .claude/commands/routine-matin.md _avant-realignement/", d[0])
+        self.assertIn("mv .claude/commands/morning-routine.md _avant-realignement/", d[0])
         # TÉMOIN (25/11, démo) : jamais mis de côté DANS .agents/skills — Codex y chargerait un second skill du même nom
         self.assertNotIn(".md.avant-realignement", d[0])
 
@@ -132,14 +132,14 @@ class Alignement(unittest.TestCase):
 
     @unittest.skipUnless(LIB.is_file(), "moteur assemblé avec le socle commun requis (--maj-reglages)")
     def test_geste_de_realignement_ramene_le_lien_du_moteur(self):
-        (self.d / ".claude/commands/routine-matin.md").unlink()
-        self.ecrire(".claude/commands/routine-matin.md", "ma version\n")
+        (self.d / ".claude/commands/morning-routine.md").unlink()
+        self.ecrire(".claude/commands/morning-routine.md", "ma version\n")
         (self.d / "_avant-realignement").mkdir()
-        (self.d / ".claude/commands/routine-matin.md").rename(self.d / "_avant-realignement/matin.md")
+        (self.d / ".claude/commands/morning-routine.md").rename(self.d / "_avant-realignement/matin.md")
         ops, _ = init.plan_maj_reglages(self.d)
-        self.assertIn((".claude/commands/routine-matin.md"), [o[1] for o in ops if o[0] == "lien"])
+        self.assertIn((".claude/commands/morning-routine.md"), [o[1] for o in ops if o[0] == "lien"])
         init.appliquer_ajout(ops, self.d)
-        self.assertTrue((self.d / ".claude/commands/routine-matin.md").is_symlink())
+        self.assertTrue((self.d / ".claude/commands/morning-routine.md").is_symlink())
         self.assertTrue((self.d / "_avant-realignement/matin.md").is_file())   # l'ancien retrouvable
         self.assertFalse([x for x in self.derives()[0] if "_avant-realignement" in x])   # la mise de côté n'est pas une dérive
 
@@ -159,19 +159,19 @@ if __name__ == "__main__":
 
 
 class CommandeRenommee(unittest.TestCase):
-    """02/12 : /matin → /routine-matin. Le lien mort d'une instance existante part à --maj-reglages, le nouveau arrive."""
+    """02/12 : /matin → /morning-routine. Le lien mort d'une instance existante part à --maj-reglages, le nouveau arrive."""
 
     @unittest.skipUnless(LIB.is_file(), "moteur assemblé avec le socle commun requis (--maj-reglages)")
     def test_lien_mort_retire_nouveau_pose(self):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t).resolve() / "ada"
             init.appliquer(init.plan(test_init.REP, d, date(2026, 11, 8)), d)
-            nouveau = d / ".claude/commands/routine-matin.md"
+            nouveau = d / ".claude/commands/morning-routine.md"
             nouveau.unlink()
             mort = d / ".claude/commands/matin.md"
             mort.symlink_to(init.MOTEUR / ".claude/commands/matin.md")          # ce que porte une instance d'avant
             ops = [o for o in init.plan_maj_reglages(d)[0] if o[1] in (".claude/commands/matin.md",
-                                                                      ".claude/commands/routine-matin.md")]
+                                                                      ".claude/commands/morning-routine.md")]
             self.assertEqual(sorted(o[0] for o in ops), ["lien", "retirer"])
             init.appliquer_ajout(ops, d)
             self.assertFalse(os.path.lexists(mort))

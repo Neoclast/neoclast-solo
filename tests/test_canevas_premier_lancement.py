@@ -97,8 +97,8 @@ class Pose(Instance):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(formation.main(["maitrise", "les-bases-de-ton-assistant", "--racine", str(self.d)]), 0)
-        self.assertEqual(sum(l.startswith("| ") for l in out.getvalue().splitlines()[2:]), 6)   # les 6 notions, lisibles
-        self.assertNotIn("acquise", out.getvalue().replace("à revoir", ""))   # le premier jour : 0 sur 6
+        self.assertEqual(sum(l.startswith("| ") for l in out.getvalue().splitlines()[2:]), 9)   # les 9 notions, lisibles
+        self.assertNotIn("acquise", out.getvalue().replace("à revoir", ""))   # le premier jour : 0 sur 9
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(objectif.main(["nouveau", "seances-reussies", "--projet", "seances", "--objectif",
                                             "mes joueurs progressent et le club le voit", "--racine", str(self.d)]), 0)
@@ -144,8 +144,8 @@ class Methode(unittest.TestCase):
                       "Moi : mes projets pro et perso", "mon abonnement IA",
                       "Là où je lui écris et où je lui parle : l'app Claude, sur mon ordinateur",
                       "Il organise, il analyse, il prépare. Je décide.", "créer mon premier skill, puis les suivants",
-                      "Fixer mes projets et mes priorités dans ma boussole", "valider ou corriger, tout en améliorant mon assistant",
-                      "Ma boîte à outils : boussole, skills, commandes, agents, puis sous-agents et hooks",
+                      "Fixer mes projets et mes priorités dans mon focus", "valider ou corriger, tout en améliorant mon assistant",
+                      "Ma boîte à outils : focus, commands, skills, modules, agents, puis sub-agents et hooks",
                       "ce qu'il sait de moi : mes fiches, rangées",
                       "que je mets à sa disposition", "mon agenda…", "Le modèle qui le fait tourner", "NeoClast, qui fait",
                       "Une première séance de 45 minutes", "Mes objectifs tenus, rien laissé en suspens",
@@ -160,7 +160,7 @@ class Methode(unittest.TestCase):
                       "notions de base", "des heures rendues", "rien ne part sans moi ·", "mon cap,",
                       "deux agents en", "mots pour m'en servir", "mes fichiers :",
                       "si je les lui ouvre", "dire oui, non, ou corriger", "il recherche, il analyse",
-                      "app Claude de bureau"):     # séance 10 : remplacées (témoin)
+                      "app Claude de bureau", "boussole, skills, commandes"):     # séance 10 : remplacées (témoin)
             self.assertNotIn(vieux, SKILL, vieux)
 
     def test_les_trous_les_propositions_l_objectif_et_les_90_pour_cent(self):
@@ -175,7 +175,7 @@ class Methode(unittest.TestCase):
             self.assertIn(repere, SKILL, repere)
 
     def test_le_matin_et_l_installation_y_renvoient(self):
-        matin = " ".join((ROOT / ".claude/commands/routine-matin.md").read_text(encoding="utf-8").split())
+        matin = " ".join((ROOT / ".claude/commands/morning-routine.md").read_text(encoding="utf-8").split())
         self.assertIn("Avant le premier matin", matin)
         self.assertIn("skill `canevas`", matin)
         installer = (ROOT / ".claude/commands/installer.md").read_text(encoding="utf-8")

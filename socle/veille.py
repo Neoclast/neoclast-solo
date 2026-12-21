@@ -450,7 +450,7 @@ def nouvelle_action(a: dict, projet: str, revue: str, digest: str, depot: str | 
             "title": f"{a['outil']} : alerte récurrente à traiter dans le dépôt",
             "description": f"« {a['objet']} », vue {a['n']} fois. Ce que ça change : {a['change']}",
             "next_step": f"Traiter dans le dépôt {depot or 'du produit'} ; {instance.assistant()} pointe, le dépôt fait foi.",
-            "stakeholders": instance.prenom(), "why": "alerte de veille récurrente (/veille)",
+            "stakeholders": instance.prenom(), "why": "alerte de veille récurrente (/digest)",
             "source": digest, "local_refs": [], "opened_on": f"{aujourd:%d/%m/%Y}",
             "review": {"date": revue, "trigger": None, "confidence": "veille"},
             "due": {"text": "dès que possible : alerte qui revient", "confidence": "veille"},
@@ -680,7 +680,7 @@ def ecran(r: dict, chemin: Path) -> str:
     out.append(f"🚨 ALERTES   {len(r['alertes'])} récurrente(s)" + "".join(
         f"\n   · {a['outil']} — « {a['objet'][:70]} » vue {a['n']} fois" for a in r["alertes"]))
     if r["alertes_isolees"]:
-        out.append(f"   (isolées, laissées à /routine-matin : {len(r['alertes_isolees'])})")
+        out.append(f"   (isolées, laissées à /morning-routine : {len(r['alertes_isolees'])})")
     out.append(f"➕ INCONNUS  {len(r['inconnus'])}" + (" : " + ", ".join(r["inconnus"][:8]) if r["inconnus"] else ""))
     out.append(f"→ kiosque lit {chemin} et écrit journal/veille/lignes-{r['date']}.yml (`--aide-lignes`)")
     return "\n".join(out)

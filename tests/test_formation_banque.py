@@ -1,4 +1,4 @@
-"""/formation, les questions (20/11/2026) : une banque validée par le code, des QCM corrigés, des réponses ouvertes
+"""/training, les questions (20/11/2026) : une banque validée par le code, des QCM corrigés, des réponses ouvertes
 rangées mot pour mot et notées par la session, la maîtrise par notion, le tirage du re-test, la réponse gardée."""
 import os
 import sys

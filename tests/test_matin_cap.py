@@ -1,4 +1,4 @@
-"""`/routine-matin` suit le cap (T4, 28/11/2026) : le projet qui passe devant, la matinée réservée, l'échéance qui remonte par
+"""`/morning-routine` suit le cap (T4, 28/11/2026) : le projet qui passe devant, la matinée réservée, l'échéance qui remonte par
 sa date et reste visible tant qu'elle attend, le projet sans action, la formation due. On lit les mots affichés."""
 import json
 import os

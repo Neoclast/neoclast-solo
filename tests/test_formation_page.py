@@ -1,4 +1,4 @@
-"""/formation dans le navigateur (20/11/2026) : la page d'une séance ne porte pas les réponses, le serveur n'écoute que
+"""/training dans le navigateur (20/11/2026) : la page d'une séance ne porte pas les réponses, le serveur n'écoute que
 cette machine et exige son jeton, le tableau de bord est une vue générée."""
 import json
 import os

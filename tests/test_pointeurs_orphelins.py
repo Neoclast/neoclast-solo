@@ -34,7 +34,7 @@ class Orphelins(unittest.TestCase):
         base = Path(self.t.name).resolve()
         self.moteur, self.inst = base / "moteur", base / "inst"
         (self.moteur / ".claude/commands").mkdir(parents=True)
-        (self.moteur / ".claude/commands/hebdo.md").write_text("# hebdo\n", encoding="utf-8")
+        (self.moteur / ".claude/commands/weekly-routine.md").write_text("# hebdo\n", encoding="utf-8")
         (self.inst / ".claude/commands").mkdir(parents=True)
 
     def tearDown(self):
@@ -53,7 +53,7 @@ class Orphelins(unittest.TestCase):
                          [".agents/skills/matin/SKILL.md", ".agents/skills/soir/SKILL.md"])
 
     def test_temoins_negatifs_rien_d_autre_ne_part(self):
-        self.poser("hebdo", pointeur("hebdo"))                                     # la commande est encore au moteur
+        self.poser("weekly-routine", pointeur("weekly-routine"))                                     # la commande est encore au moteur
         self.poser("a-moi", pointeur("a-moi", marque=False))                       # sans la marque : à l'utilisateur
         self.poser("demandes", pointeur("demandes"))                               # sa commande, vrai fichier, pas inscrite
         (self.inst / ".claude/commands/demandes.md").write_text("la mienne\n", encoding="utf-8")
@@ -81,14 +81,31 @@ class Orphelins(unittest.TestCase):
 
 
 class Remplace(unittest.TestCase):
-    TABLE = {"courrier": "inbox tout", "matin": "routine-matin"}
+    TABLE = {"courrier": "inbox tout", "matin": "morning-routine"}
 
     def test_un_ancien_nom_se_dit_avec_son_nouveau_nom(self):
         m = liens.message([".claude/commands/courrier.md", ".agents/skills/courrier/SKILL.md",
                            ".agents/skills/matin/SKILL.md", ".claude/commands/vieux.md"], [], 0, self.TABLE)
-        self.assertIn("renommé : /courrier → /inbox tout, $matin → $routine-matin (Codex)", m)   # la porte, mode compris
+        self.assertIn("renommé : /courrier → /inbox tout, $matin → $morning-routine (Codex)", m)   # la porte, mode compris
         self.assertIn("retiré du moteur : /vieux", m)
         self.assertIn("fais ce que fait le nouveau", m)
+
+    def test_une_commande_devenue_skill_sous_le_meme_nom(self):
+        """21/12 : `/inbox` quitte les commandes et revient en skill natif. Ni « renommé », ni « retiré »."""
+        m = liens.message([".claude/commands/inbox.md", ".claude/commands/relance.md"], [], 0,
+                          {"inbox": "inbox", "relance": "follow-up"})
+        self.assertIn("renommé : /relance → /follow-up", m)
+        self.assertIn("devenu un skill, se tape pareil : /inbox", m)
+        self.assertNotIn("→ /inbox", m)
+        self.assertNotIn("retiré du moteur", m)
+        self.assertIn("retiré du moteur : /inbox", liens.message([".claude/commands/inbox.md"], [], 0, {}))   # témoin
+
+    def test_un_nouveau_nom_deja_dit_n_est_pas_redit(self):
+        m = liens.message([".claude/commands/relance.md"], [".claude/skills/follow-up", ".agents/skills/follow-up", ".claude/skills/neuf"],
+                          0, {"relance": "follow-up"})
+        self.assertIn("renommé : /relance → /follow-up", m)
+        self.assertIn("nouveau : skill neuf.", m)
+        self.assertNotIn("skill follow-up", m)
 
     def test_temoin_sans_la_table_rien_n_est_renomme(self):
         m = liens.message([".claude/commands/courrier.md"], [], 0, {})
@@ -97,11 +114,13 @@ class Remplace(unittest.TestCase):
 
     def test_la_table_du_moteur_se_lit(self):
         t = liens.remplace()
-        self.assertEqual(t.get("matin"), "routine-matin")
+        self.assertEqual(t.get("matin"), "morning-routine")
         for ancien, nouveau in t.items():
             with self.subTest(ancien=ancien):
                 self.assertFalse(os.path.lexists(ROOT / ".claude/commands" / f"{ancien}.md"), "un ancien nom revenu au moteur")
-                self.assertTrue(os.path.lexists(ROOT / ".claude/commands" / f"{nouveau.split()[0]}.md"), "le nouveau nom n'existe pas")
+                n = nouveau.split()[0]                       # 21/12 : la porte d'aujourd'hui est une commande ou un skill natif
+                self.assertTrue(os.path.lexists(ROOT / ".claude/commands" / f"{n}.md")
+                                or (ROOT / ".claude/skills" / n / "SKILL.md").is_file(), "le nouveau nom n'existe pas")
 
 
 @unittest.skipUnless(SOCLE, "le socle commun n'est posé que dans le moteur assemblé")
@@ -116,21 +135,52 @@ class InstanceSousLesDeuxOutils(unittest.TestCase):
         rep = {"assistant": "Iris", "protagoniste": {"prenom": "Nina"}, "cli": "duo", "outil": "les-deux",
                "raison": "M'aider à lancer mon atelier.", "modules": [], "priorites": ["projets"]}
         init.appliquer(init.plan(rep, self.d, date(2026, 12, 7)), self.d)
-        modele = (self.d / ".agents/skills/routine-matin/SKILL.md").read_text(encoding="utf-8")
+        modele = (self.d / ".agents/skills/morning-routine/SKILL.md").read_text(encoding="utf-8")
         for ancien in ("matin", "soir"):
             f = self.d / ".agents/skills" / ancien / "SKILL.md"
             f.parent.mkdir(parents=True)
-            f.write_text(modele.replace("routine-matin", ancien), encoding="utf-8")
+            f.write_text(modele.replace("morning-routine", ancien), encoding="utf-8")
 
     def tearDown(self):
         self.t.cleanup()
+
+    def test_qui_avait_le_cahier_des_charges_recoit_le_module_product(self):
+        """21/12 : le skill natif devient un module à activer. L'instance qui le portait le garde, sous son nouveau nom."""
+        import liens as l
+        ligne = lambda: next(x for x in (self.d / "config/instance.yml").read_text(encoding="utf-8").splitlines() if x.startswith("modules:"))  # noqa: E731
+        self.assertNotIn("product", ligne())
+        self.assertFalse(os.path.lexists(self.d / ".claude/skills/cdc-requirements"))      # une installation neuve ne l'a pas
+        self.assertEqual(l.heriter(self.d), [])                                             # témoin : sans l'ancien lien, rien
+        (self.d / ".claude/skills/cahier-des-charges").symlink_to(l.MOTEUR / ".claude/skills/cahier-des-charges")   # lien mort
+        l.realigner(self.d)
+        self.assertIn("product", ligne())
+        self.assertFalse(os.path.lexists(self.d / ".claude/skills/cahier-des-charges"))
+        self.assertTrue((self.d / ".claude/skills/cdc-requirements/SKILL.md").is_file())
+        self.assertTrue((self.d / ".agents/skills/cdc-requirements/SKILL.md").is_file())
+        self.assertEqual(l.heriter(self.d), [])                                             # une fois
+        self.assertIn("/cahier-des-charges → /cdc-requirements",
+                      l.message([".claude/skills/cahier-des-charges"], [".claude/skills/cdc-requirements"], 0))
+
+    def test_une_commande_devenue_skill_garde_sa_porte_codex_dans_le_meme_passage(self):
+        """21/12 (essai réel) : `/inbox` devenue skill sous le même nom. Son pointeur Codex généré partait, et le lien du
+        skill ne se posait qu'à la session suivante : une session entière sans `$inbox`."""
+        import codex
+        import liens as l
+        porte = self.d / ".agents/skills/inbox"
+        self.assertTrue(porte.is_symlink())
+        porte.unlink()
+        porte.mkdir()
+        (porte / "SKILL.md").write_text(f"{codex.MARQUE} : la vérité est .claude/commands/inbox.md , relis-la.\n", encoding="utf-8")
+        l.realigner(self.d)
+        self.assertTrue(porte.is_symlink(), "le lien du skill n'est pas posé dans le même passage")
+        self.assertTrue((porte / "SKILL.md").is_file())
 
     def test_le_demarrage_retire_les_orphelins_et_dit_leur_nouveau_nom(self):
         retires, poses, reste = liens.realigner(self.d)
         self.assertEqual(sorted(retires), [".agents/skills/matin/SKILL.md", ".agents/skills/soir/SKILL.md"])
         self.assertFalse(os.path.lexists(self.d / ".agents/skills/matin"))       # le dossier vide part avec
-        self.assertTrue((self.d / ".agents/skills/routine-matin/SKILL.md").is_file())
-        self.assertIn("$matin → $routine-matin (Codex)", liens.message(retires, poses, reste))
+        self.assertTrue((self.d / ".agents/skills/morning-routine/SKILL.md").is_file())
+        self.assertIn("$matin → $morning-routine (Codex)", liens.message(retires, poses, reste))
         self.assertEqual(liens.realigner(self.d)[:2], ([], []))                   # une fois : rien à refaire
 
     def test_la_mise_a_jour_les_retire_aussi_et_garde_la_zone_personnelle(self):

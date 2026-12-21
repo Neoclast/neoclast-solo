@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import formation_fiche  # noqa: E402  (son verrou : /formation garde aussi dans plume/exemples)
+import formation_fiche  # noqa: E402  (son verrou : /training garde aussi dans plume/exemples)
 import frontmatter  # noqa: E402
 import instance  # noqa: E402
 import tracking  # noqa: E402
@@ -37,7 +37,7 @@ MODES = {"ecrit": "plume/ton-de-voix.md", "oral": "plume/expression-orale.md"}
 ORIGINES = ("boussole", "promoter", "matin", "message", "post", "objectif", "formation", "autre")
 EXEMPLES = "plume/exemples"
 TEXTE_MAX = 50_000                  # octets : un texte qui lui ressemble, pas un document
-# le texte gardé, quel que soit son auteur : « **Son texte** : » (ce module) ou « **Sa réponse** (…) : » (/formation)
+# le texte gardé, quel que soit son auteur : « **Son texte** : » (ce module) ou « **Sa réponse** (…) : » (/training)
 TEXTE_GARDE = re.compile(r"\*\*(?:Son texte|Sa réponse)\*\*(?: \([^)]*\))? :\n\n(.*)\Z", re.S)
 
 
@@ -62,7 +62,7 @@ def empreinte(texte: str) -> str:
 
 
 def _deja(racine: Path, propre: str) -> str | None:
-    """Le fichier qui garde déjà ce texte — par son empreinte, ou (fichier d'avant l'empreinte, ou de /formation) par
+    """Le fichier qui garde déjà ce texte — par son empreinte, ou (fichier d'avant l'empreinte, ou de /training) par
     son corps lu sous l'un des deux intitulés (sécurisation L10 : un doublon ne passe plus d'un module à l'autre)."""
     e = empreinte(propre)
     for g in gardes(racine):
@@ -107,7 +107,7 @@ def garder(racine: Path, texte: str, mode: str, origine: str, sujet: str, aujour
         prenom = instance.lire(racine / "config/instance.yml")["protagoniste"]["prenom"]
     except (KeyError, TypeError, instance.InstanceIncomplete):
         raise Refus("config/instance.yml : le prénom manque (protagoniste.prenom)")
-    with formation_fiche.verrou(racine):             # le même verrou que /formation : deux gardes ne se croisent pas
+    with formation_fiche.verrou(racine):             # le même verrou que /training : deux gardes ne se croisent pas
         if (deja := _deja(racine, propre)):
             raise Refus(f"ce texte est déjà gardé ({deja})")
         base = f"{aujourd.isoformat()}-{origine}-{mode}-{s}"

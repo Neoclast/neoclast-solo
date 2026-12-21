@@ -23,7 +23,7 @@ class Matin(unittest.TestCase):
         brief = (ROOT / "socle/brief.py").read_text(encoding="utf-8")
         self.assertIn('not e.get("fait")', brief)                       # une échéance close se tait
         self.assertIn("echeance_m.a_preparer(a)", brief)
-        self.assertIn("`fait: <date>`", (ROOT / ".claude/commands/inbox.md").read_text(encoding="utf-8"))
+        self.assertIn("`fait: <date>`", (ROOT / ".claude/skills/inbox/SKILL.md").read_text(encoding="utf-8"))
 
 
 class Suivi(unittest.TestCase):

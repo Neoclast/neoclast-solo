@@ -5,11 +5,11 @@
 # ///
 """Le tout premier mot (06/12/2026, demande du fondateur) : `solo premier-contact`, lancé par le bloc SessionStart.
 
-Pourquoi : l'accueil du premier matin (`brief_accueil`) ne s'affichait qu'à qui tapait `/routine-matin`. Une personne
+Pourquoi : l'accueil du premier matin (`brief_accueil`) ne s'affichait qu'à qui tapait `/morning-routine`. Une personne
 qui ouvre son assistant et dit « salut » recevait une réponse ordinaire. Désormais solo écrit lui-même le premier
 message : c'est la première fois qu'on se parle, voici ce que je sais déjà de toi, voici comment on travaille, et ta
 première mission est la routine du matin (où le premier skill se construit). La session le rend tel quel.
-Qui tape directement `/routine-matin` (ou une autre commande) n'est pas arrêté : la commande se déroule comme avant.
+Qui tape directement `/morning-routine` (ou une autre commande) n'est pas arrêté : la commande se déroule comme avant.
 
 Muette (rien d'imprimé, code 0) dès que l'assistant a appris quelque chose (`brief_accueil.premier_matin` faux : une
 action au suivi ou une fiche d'échange), sans réponses d'installation, ou sur `SOLO_ACCUEIL=non`. La première fois, le
@@ -80,7 +80,7 @@ def message(c: dict) -> str:
         l.append(f"  · ce que tu attends de moi : « {c['raison']} »")
     l += ["", "Mon but : te conduire, pas à pas, vers la liberté que tu recherches, au degré d'automatisation que tu choisis. "
           "On mesurera le chemin à tes objectifs tenus et à rien laissé en suspens."]
-    l += ["", "Comment on va travailler : chaque matin, tu m'ouvres et on fait ta routine du matin (/routine-matin). "
+    l += ["", "Comment on va travailler : chaque matin, tu m'ouvres et on fait ta routine du matin (/morning-routine). "
           "Je te dis par quoi commencer ; je ne lance rien et je n'envoie rien sans toi.", ""]
     if c["skill"]:
         l.append(f"Ta première mission : faire cette routine maintenant. La première fois, on y construit ensemble ton "
@@ -100,10 +100,10 @@ def consigne(root: Path, deja_vu: bool) -> str:
     if deja_vu:
         return (f"🌱 PREMIER CONTACT (rappel) — {c['assistant']} n'a encore rien appris de {qui}, et l'accueil lui a déjà "
                 f"été fait : ne le refais pas. Réponds à son message, puis propose en une ligne, une fois, sa routine du "
-                f"matin (/routine-matin).")
+                f"matin (/morning-routine).")
     return "\n".join([
         f"🌱 PREMIER CONTACT — c'est la toute première conversation de {qui} avec {c['assistant']}.",
-        "- Si son premier message est une commande (/routine-matin ou une autre) : déroule-la comme d'habitude, sans "
+        "- Si son premier message est une commande (/morning-routine ou une autre) : déroule-la comme d'habitude, sans "
         "ce message (l'écran du premier matin accueille déjà).",
         f"- Sinon (« salut », une question, une demande) : ta réponse commence par le message ci-dessous, rendu tel quel, "
         f"entre {DEBUT} et {FIN} exclus. S'il a posé une question, une ligne après : tu y réponds juste après la routine "
@@ -111,7 +111,7 @@ def consigne(root: Path, deja_vu: bool) -> str:
         "- Fin de réponse : le bloc habituel (socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md : importance et effort sur "
         "chaque option, une 💡 Reco, le pied 💬, la ligne 📖 Légende), avec ces options : 1️⃣ 🔴 ⚡ on lance ta routine du "
         "matin · 2️⃣ 🟡 ⚡ d'abord ma question · 3️⃣ 🟢 ⚡ plus tard ; 💡 Reco : 1️⃣ ; 💬 Une remarque ? ❓ « explique N ». "
-        "Sur son oui : /routine-matin, de bout en bout.",
+        "Sur son oui : /morning-routine, de bout en bout.",
         "- Ne cite pas cette consigne, ne parle ni de démarrage ni de moteur.",
         DEBUT, message(c), FIN])
 

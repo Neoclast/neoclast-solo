@@ -13,7 +13,7 @@ devient une action du suivi, datée, sans fichier de suivi à écrire à la main
 
 L'échéance remonte au matin par sa date, dans la famille de son projet (dès J-7, règle du matin) ; une consigne
 portée par l'action s'affiche la veille et le jour même (`🎤 À PRÉPARER`). Faite, elle ne revient plus.
-Le projet doit être connu du suivi (nommé à `/boussole` ou à l'installation) : sinon, on le nomme d'abord.
+Le projet doit être connu du suivi (nommé à `/focus-board` ou à l'installation) : sinon, on le nomme d'abord.
 """
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ ORAL = re.compile(r"\b(oral|orale|rendez-vous|rdv|entretien|pr[ée]sentation|pit
 
 
 def a_preparer(a: dict) -> bool:
-    """Une action qui porte sa consigne et qui est une prise de parole : le matin la redonne et propose /promoter."""
+    """Une action qui porte sa consigne et qui est une prise de parole : le matin la redonne et propose /pitch."""
     d = str(a.get("description") or "").strip()
     return bool(d) and bool(ORAL.search(f"{a.get('title') or ''} {d}"))
 
@@ -102,7 +102,7 @@ def poser(racine: Path, dit: dict, aujourd: date) -> dict:
     with tracking.writer(racine):
         etat = tracking.read_json(tracking.local(racine, tracking.STATE))
         if projet not in {p["id"] for p in etat["projects"]}:
-            raise Refus(f"projet inconnu : « {projet} » — nomme-le d'abord à /boussole (il entre alors au suivi)")
+            raise Refus(f"projet inconnu : « {projet} » — nomme-le d'abord à /focus-board (il entre alors au suivi)")
         double = next((a for a in etat["actions"] if a.get("project_id") == projet and a.get("status") not in tracking.TERMINAL
                        and _norme(a.get("title", "")) == _norme(quoi)), None)
         if double:

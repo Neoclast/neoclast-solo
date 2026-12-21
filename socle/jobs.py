@@ -796,7 +796,7 @@ def jy_vais(racine: Path, passe: dict, n: int, aujourd: date) -> Path:
               "source": "linkedin" if o["plateforme"] == "linkedin" else "plateforme",
               "etape": "reperee" if posture == "salarie" else "qualifie", "jobid": o["cle"],
               "prochaine_action": ("confirmer le contrat, que l'annonce ne dit pas, puis " * (contrat == "non_precise"))
-              + "monter le dossier (/opportunite), annonce archivée mot pour mot",
+              + "monter le dossier (/opportunity), annonce archivée mot pour mot",
               "echeance": (aujourd + timedelta(days=1)).isoformat()}
     champs.update({k: o[k] for k in ("lieu", "remuneration") if o.get(k)})
     corps_ = f"# {o['titre']} — {o['entreprise']}\n\nAnnonce : {url_canon(o['cle'])} · repérée par /jobs le {passe['date']}.\n"
@@ -860,7 +860,7 @@ def main(argv: list[str] | None = None) -> int:
         except fiches.Refus as e:
             print(f"⛔ {e}")
             return 1
-        print(f"✅ fiche créée : {chemin.relative_to(racine)}\n→ /opportunite {chemin.relative_to(racine)}")
+        print(f"✅ fiche créée : {chemin.relative_to(racine)}\n→ /opportunity {chemin.relative_to(racine)}")
         return 0
     if a.comparer:
         code, lignes = comparer(passe, a.comparer.read_text(encoding="utf-8"))
@@ -874,7 +874,7 @@ def main(argv: list[str] | None = None) -> int:
         gmails = None
         if a.apply:
             gmails = ({c: Fixture(m) for c, m in json.loads(a.fixtures.read_text(encoding="utf-8")).items()}
-                      if a.fixtures else {c: Gmail(s["adresse"]) for c, s in cfg["sources"].items()})
+                      if a.fixtures else {c: Gmail(s["adresse"]) for c, s in (cfg["sources"] or {}).items()})
         code, msgs = etape_verdicts(passe, json.loads(a.verdicts.read_text(encoding="utf-8")), racine, gmails, a.apply, cfg)
         print("\n".join(("⛔ " if code else "• ") + m for m in msgs))
         if not code:
@@ -883,7 +883,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.fixtures:
         mails = json.loads(a.fixtures.read_text(encoding="utf-8"))
     else:
-        mails = {c: Gmail(s["adresse"]).alertes(s["libelle"], cfg["fenetre_jours"], s.get("aussi")) for c, s in cfg["sources"].items()}
+        mails = {c: Gmail(s["adresse"]).alertes(s["libelle"], cfg["fenetre_jours"], s.get("aussi")) for c, s in (cfg["sources"] or {}).items()}
     passe = collecter(mails, cfg, racine, aujourd)
     ecrire_passe(passe, racine)
     ecrire_candidates(passe, racine, quand, cfg)

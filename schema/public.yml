@@ -1,4 +1,4 @@
-# Public : le persona d'une cible de discours (21/11/2026, /promoter). Les 8 du moteur vivent dans
+# Public : le persona d'une cible de discours (21/11/2026, /pitch). Les 8 du moteur vivent dans
 # templates/discours/publics/ ; un fichier de même nom dans 60-strategie/discours/publics/ de l'instance les remplace.
 type: public
 chemin: "60-strategie/discours/publics/<id>.md"

@@ -30,7 +30,7 @@ scènes, que le rendu lit tel quel), puis la voix et le MP4. Le moteur ne publie
                                       une série : la structure d'une vidéo (format, rythme, rôles, couleurs) reprise pour
                                       chaque sujet ; le texte reste à écrire, sujet par sujet
   solo video perf                     la performance des vidéos publiées et des séries : vues, rétention, l'accroche
-                                      qui retient le mieux ; `--resume` : les mesures à relever (pour /hebdo)
+                                      qui retient le mieux ; `--resume` : les mesures à relever (pour /weekly-routine)
   solo video niveau [guide|autonome]  où en est la formation vidéo ; monter d'un niveau, seulement après une séance notée
                                       (60/100 ou plus) et une vidéo rendue au niveau actuel ; jamais à la main
   solo video --issues f.yml           script_valide · publiee · abandonnee ; un refus n'écrit rien
@@ -551,7 +551,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--racine", type=Path, default=None)
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--resume", action="store_true", help="une ligne, pour /routine-matin")
+    p.add_argument("--resume", action="store_true", help="une ligne, pour /morning-routine")
     p.add_argument("--aide-manifest", action="store_true")
     p.add_argument("--aide-issues", action="store_true")
     a = p.parse_args(argv)

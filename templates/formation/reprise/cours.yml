@@ -1,0 +1,15 @@
+# « Le point de reprise » (sorti des bases le 21/12/2026) : appris le jour où il sert, pas le premier jour.
+cours:
+  - notion: "le point de reprise"
+    definition: "Un point de reprise, c'est une pause propre quand la conversation devient longue : ton assistant range ce qui compte dans tes fichiers, écrit une note de reprise, et tu repars sur une conversation neuve sans rien perdre."
+    exemples:
+      - projet: "ton assistant"
+        cas: existe
+        texte: "Quand la conversation est très longue, ton assistant te le propose lui-même, puis finit par « ✅ Tu peux clear » : c'est le signal que tout est rangé."
+      - projet: "ton assistant"
+        cas: existe
+        texte: "La note de reprise s'appelle NEXT_SESSION.md : elle dit où tout est rangé et donne la ligne à coller pour repartir. Elle est réécrite à chaque point de reprise."
+        fichier: "NEXT_SESSION.md"
+    glossaire:
+      clear: "vider la conversation en cours pour en commencer une neuve"
+    mecanisme: "Une conversation très longue coûte plus cher, et l'assistant finit par perdre de vue son début. Repartir à neuf avec une bonne note lui rend sa précision."

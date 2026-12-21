@@ -18,7 +18,7 @@ chaque mesure de l'effet reliée à la priorité qui la rend possible ; le lien 
 canevas — jamais en relisant sa propre sortie —, puis l'alignement joué d'office dans les deux sens.
 
 C-031 (08/12, l'après-midi) : « si ils ne sont pas utiles pour méthode, faut vraiment les retirer du cahier des
-charges ». Les cibles (le chiffre visé, l'échéance) vivent dans l'OKR — un objectif de `/objectif` de forme okr,
+charges ». Les cibles (le chiffre visé, l'échéance) vivent dans l'OKR — un objectif de `/okr` de forme okr,
 rattaché à une case de ce canevas —, une seule fois. Le cahier des charges garde la mesure : ce que le produit doit
 permettre de compter, son point de départ et comment on le voit, lus dans les résultats clés de l'OKR (une mesure par
 résultat clé), jamais recopiés ni demandés deux fois.
@@ -38,7 +38,7 @@ résultat clé), jamais recopiés ni demandés deux fois.
   solo cahier relais <canevas>   prêt pour le Product Builder IA : le dossier du produit en dépôt git, son entrée d'onboarding, la phrase
         à coller (C-031, `cahier_relais.py`)
 
-Ce module ne pose aucune question : c'est le skill `cahier-des-charges` qui mène, une question à la fois.
+Ce module ne pose aucune question : c'est le skill `cdc-requirements` qui mène, une question à la fois.
 """
 from __future__ import annotations
 
@@ -199,7 +199,7 @@ def noter(racine: Path, ident: str, dit: dict) -> dict:
                 or any(not isinstance(m, dict) or set(m) - {"rc", "fonction"} for m in ms or [])):
             raise Refus("`effet` : {okr: <l'objectif de forme okr>, mesures: [{rc: RC-…, fonction}], origine?} — "
                         "l'objectif, le point de départ, la cible et l'échéance vivent dans l'OKR, une seule fois "
-                        "(`/objectif`, forme okr) : ni recopiés ici, ni demandés deux fois (C-031)")
+                        "(`/okr`, forme okr) : ni recopiés ici, ni demandés deux fois (C-031)")
         okr = _t(e.get("okr"), "effet.okr", False)
         if okr and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", okr):
             raise Refus("`effet.okr` : le nom court de l'objectif (minuscules, chiffres, tirets)")
@@ -260,11 +260,11 @@ def renvoi(c: dict) -> bool:
 
 
 def okr(racine: Path, j: dict) -> tuple[dict | None, str]:
-    """L'OKR de l'effet mesuré, lu comme `/objectif` le lit (son plan contrôlé), ou ce qui l'empêche."""
+    """L'OKR de l'effet mesuré, lu comme `/okr` le lit (son plan contrôlé), ou ce qui l'empêche."""
     slug = (j.get("effet") or {}).get("okr")
     if not slug:
         return None, ("pas d'OKR : l'objectif et ses résultats clés (départ, cible, échéance) se posent une fois, dans "
-                      "`/objectif` (forme okr, rattaché au canevas de ce qu'il mesure : ce produit, ou la "
+                      "`/okr` (forme okr, rattaché au canevas de ce qu'il mesure : ce produit, ou la "
                       "stratégie qui le porte)")
     try:                                                    # la version validée fait foi, comme sur la page de l'OKR
         p = objectif_page.lu(racine, slug)["plan"]

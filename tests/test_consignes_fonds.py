@@ -1,6 +1,6 @@
 """Vague du lot B (01/12/2026), S56 et décision 4 : la consigne « Sur quoi je m'appuie » ne s'exempte plus quand
 l'utilisateur désigne la pièce (cause de D11 : aucune commande de rédaction n'appelait le fonds), son ancien texte va
-au registre des règles antérieures, et /relance, /inbox et plume passent par `fonds pour`."""
+au registre des règles antérieures, et /follow-up, /inbox et plume passent par `fonds pour`."""
 import re
 import unittest
 from pathlib import Path
@@ -32,9 +32,9 @@ class Consigne(unittest.TestCase):
             self.assertFalse(any(a.strip() == puce(nom).strip() for a in anciens), nom)   # le texte d'aujourd'hui n'y est pas
 
     def test_les_commandes_de_redaction_passent_par_le_fonds(self):
-        for f in ("commands/relance.md", "commands/inbox.md", "agents/plume.md"):
+        for f in ("skills/follow-up/SKILL.md", "skills/inbox/SKILL.md", "agents/plume.md"):
             self.assertIn("fonds pour", (ROOT / ".claude" / f).read_text(encoding="utf-8"), f)
-        self.assertIn("hors `fonds pour` au geste 3", (ROOT / ".claude/commands/relance.md").read_text(encoding="utf-8"))
+        self.assertIn("hors `fonds pour` au geste 3", (ROOT / ".claude/skills/follow-up/SKILL.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

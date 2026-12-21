@@ -167,7 +167,7 @@ def verifier(racine: Path, aujourd: date) -> tuple[list[str], list[str], dict]:
         if m["etape"] not in ETAPES:
             blocages.append(f"MEDIA      {m['slug']} : étape {m['etape']!r} hors vocabulaire")
     if not ms:
-        reserves.append("aucun média dans le vivier : `/presse chercher <projet>`")
+        reserves.append("aucun média dans le vivier : `/press chercher <projet>`")
     par = {}
     for m in ms:
         par[m["etape"] or "sans"] = par.get(m["etape"] or "sans", 0) + 1

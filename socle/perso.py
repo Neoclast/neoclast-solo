@@ -423,7 +423,7 @@ def catalogue(moteur: Path = MOTEUR) -> list[dict]:
     """Ce que le moteur sait faire : une ligne par commande et par skill de chaque module (clé, module, nom, texte,
     déclencheurs du module)."""
     t = yaml.safe_load((moteur / "modules.yml").read_text(encoding="utf-8")) or {}
-    out = []
+    out, remplace = [], {str(a): str(n).split()[0] for a, n in (t.get("remplace") or {}).items()}
     for m, d in (t.get("modules") or {}).items():
         decl = [str(x) for x in (d.get("declencheurs") or []) + (d.get("declencheurs_recherche") or [])]
         for genre, cle, chemin in (("commande", "commandes", ".claude/commands/{}.md"),
@@ -433,7 +433,10 @@ def catalogue(moteur: Path = MOTEUR) -> list[dict]:
                 if desc.lower().startswith("renvoi"):      # une commande remplacée ne s'adopte pas
                     continue
                 out.append({"cle": f"{genre}:{nom}", "genre": genre, "module": m, "nom": nom,
-                            "texte": f"{nom.replace('-', ' ')} {desc}", "declencheurs": decl})
+                            "texte": f"{nom.replace('-', ' ')} {desc}", "declencheurs": decl,
+                            "anciens": (anciens := [a for a, n in remplace.items() if n == nom]),   # 21/12 : /objectif → /okr
+                            # ce qu'une instance a tranché sous l'ancien nom, ou quand c'était une commande, tient encore
+                            "cles": {f"{genre}:{nom}"} | {f"commande:{a}" for a in anciens}})
     return out
 
 
@@ -470,24 +473,25 @@ def ressemblances(racine: Path, moteur: Path = MOTEUR) -> list[dict]:
         if TOUT in tranches or e.get("source_de"):   # gardé, ou source d'un skill (19/12) : plus rien n'est redit
             continue
         # Tranché face à une commande d'un module : ce module ne revient plus par son seul déclencheur.
-        modules_tranches = {x["module"] for x in cat if x["cle"] in tranches}
+        modules_tranches = {x["module"] for x in cat if x["cles"] & tranches}
         trouves = []
         for x in cat:
-            if x["cle"] in tranches:
+            if x["cles"] & tranches:
                 continue
             communs = {m for m in mots & _racines(x["texte"]) if frequence.get(m, 0) <= DF_MAX}
             # 10/12/2026 (friction de la V1 : un mot commun rapprochait deux commandes sans rapport) — plus exigeant :
             # « même nom » veut TOUT le nom du moteur dans celui de l'entrée (`relance` dans `relances-clients`), pas un
             # mot partagé au hasard ; un déclencheur d'un seul mot (« contenu », « bureau ») doit être appuyé par un
             # autre mot du métier partagé, une expression de plusieurs mots (« boite de reception ») suffit seule.
-            nom_moteur = _racines(x["nom"].replace("-", " "))
-            par_nom = bool(nom_moteur) and nom_moteur <= mots_nom
+            par_nom = any((r := _racines(n.replace("-", " "))) and r <= mots_nom for n in (x["nom"], *x["anciens"]))
             decl = [d for d in x["declencheurs"] if f" {_plat(d)} " in plat and x["module"] not in modules_tranches]
             preuves = set(communs)
             for d in decl:
                 preuves |= _racines(d) or {_plat(d)}
-            # Un déclencheur d'un seul mot qui EST le nom de la commande du moteur (« objectif » → /objectif) suffit seul.
-            nomme = [d for d in decl if _plat(d) == _plat(x["nom"].replace("-", " "))]
+            # Un déclencheur d'un seul mot qui EST le nom de la commande du moteur, ou celui qu'elle portait avant
+            # (« objectif » → /okr, 21/12), suffit seul.
+            noms = {_plat(n.replace("-", " ")) for n in (x["nom"], *x["anciens"])}
+            nomme = [d for d in decl if _plat(d) in noms]
             decl = decl if len(preuves) >= SEUIL_DECLENCHEUR else nomme
             if par_nom or decl or len(communs) >= SEUIL_MOTS:
                 pourquoi = (["même nom"] if par_nom else []) + [f"« {d} »" for d in decl[:2]]
@@ -516,7 +520,7 @@ def rapport(racine: Path, actifs: list[str], cli: str = "solo", moteur: Path = M
     lignes = ["🔎 Ton perso et le moteur — ce qui se ressemble (rien n'est changé) :"]
 
     def outil(p: dict) -> str:
-        return ("/" if p["genre"] == "commande" else "le skill ") + p["nom"]
+        return "/" + p["nom"]                    # 21/12 : un skill natif se tape aussi avec « / »
 
     for x in r:
         decrits = [f"{outil(p)} (module {p['module']}"

@@ -43,7 +43,7 @@ class PremierContact(unittest.TestCase):
     def test_le_premier_salut_recoit_le_message_de_solo(self):
         s = self.lancer()
         self.assertIn("🌱 PREMIER CONTACT", s)
-        self.assertIn("Si son premier message est une commande (/routine-matin", s)   # la routine directe : inchangée
+        self.assertIn("Si son premier message est une commande (/morning-routine", s)   # la routine directe : inchangée
         m = s.split(premier_contact.DEBUT + "\n")[1].split("\n" + premier_contact.FIN)[0]
         self.assertTrue(m.startswith("Salut Nina ! C'est la première fois qu'on se parle : je suis Iris"), m)
         self.assertIn("ton projet en tête : Atelier de céramique", m)

@@ -64,6 +64,17 @@ def cherche_instance(cible: Path, ajouts) -> bool:
         return False
 
 
+def choisis(cible: Path, t: dict) -> set:
+    """Les modules qu'il a choisis à l'installation (ses réponses), anciens noms lus au nouveau. Depuis que la prospection
+    est native (21/12/2026), la ligne `modules:` ne dit plus s'il l'a voulue : seul un module natif CHOISI amène ceux qui
+    viennent avec lui (`vient_avec`). Sans réponses gardées, rien n'est amené : le doute n'ajoute rien chez quelqu'un."""
+    try:
+        rep = yaml.safe_load((cible / "00-boussole/reponses-installation.yml").read_text(encoding="utf-8")) or {}
+        return set(normaliser([str(m) for m in rep.get("modules") or []], t))
+    except (OSError, yaml.YAMLError, AttributeError, TypeError):
+        return set()
+
+
 def configs(module: str, t: dict, recherche: bool) -> list[str]:
     """Les lois d'un module à poser. `jobs` (la veille des offres, chaque matin) seulement pour qui cherche un emploi
     ou des missions : depuis que jobs a rejoint pipeline (19/12/2026), qui cherche des clients ne la reçoit pas."""

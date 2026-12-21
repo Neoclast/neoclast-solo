@@ -1,4 +1,4 @@
-"""/formation, la page jouée dans un vrai navigateur (sécurisation du 20/11/2026). Chez le mainteneur seulement :
+"""/training, la page jouée dans un vrai navigateur (sécurisation du 20/11/2026). Chez le mainteneur seulement :
 `SOLO_PLAYWRIGHT=<dossier du paquet Node playwright>` et `node` installés, sinon le test se saute (solo n'embarque ni
 navigateur ni dépendance Node). Ce qu'il joue : la bonne réponse nommée après une erreur, la correction annoncée,
 le serveur coupé (message en français, boutons réactivés), la page rechargée qui reprend, la réponse ouverte vide

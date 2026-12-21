@@ -68,7 +68,7 @@ AIDE_ISSUES = """Fichier YAML : une liste, une entrée par question (identifiant
   issue: envoyee                   # le dossier est parti : date et preuve obligatoires
   date: 2026-11-20
   preuve: "fil Gmail 1a18… (SENT)"
-  capitalise: "2026-11-20 → plume/…"   # facultatif (C-069 H) : ce que /envoye ② a capitalisé du texte envoyé
+  capitalise: "2026-11-20 → plume/…"   # facultatif (C-069 H) : ce que /sent ② a capitalisé du texte envoyé
 
 - id: boutique--q-rgpd-01
   issue: reponse                   # l'expert a répondu : la question est levée
@@ -329,7 +329,7 @@ def appliquer(racine: Path, issues: list[dict], aujourd: date) -> list[str]:
                 if fm.get("etat") == "leve":
                     raise Refus(f"{qid} : déjà levée")
                 fm |= {"envoye": _jour(e, aujourd), "preuve_envoi": _req(e, "preuve")}
-                if e.get("capitalise"):                   # C-069 H : la valeur du greffier (/envoye ②) a sa place
+                if e.get("capitalise"):                   # C-069 H : la valeur du greffier (/sent ②) a sa place
                     fm["capitalise"] = str(e["capitalise"])
             elif i == "reponse":
                 if e.get("verdict") not in VERDICTS:
@@ -398,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--racine", type=Path, default=None)
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--resume", action="store_true", help="une ligne, pour /routine-matin")
+    p.add_argument("--resume", action="store_true", help="une ligne, pour /morning-routine")
     p.add_argument("--aide-depot", action="store_true")
     p.add_argument("--aide-issues", action="store_true")
     a = p.parse_args(argv)

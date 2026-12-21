@@ -49,6 +49,10 @@ def des_modules(t: dict) -> list[str]:
     return [c for d in t["modules"].values() for c in d.get("commandes") or []]
 
 
+def des_skills(t: dict) -> list[str]:
+    return [k for d in t["modules"].values() for k in d.get("skills") or []]
+
+
 def comptes(t: dict) -> dict:
     toujours = [d for d in t["modules"].values() if d.get("toujours")]
     return {"commandes": len(des_modules(t)),
@@ -64,7 +68,7 @@ def origine(nom: str, remplace: dict) -> str | None:
         anciens = [a for a, n in remplace.items() if n.split()[0] == nom and a not in vus]
         if not anciens:
             return None
-        nom = anciens[0]
+        nom = next((a for a in anciens if a in V1), anciens[0])   # 21/12 : plusieurs anciens noms mènent au même nouveau
         vus.add(nom)
     return nom
 
@@ -87,7 +91,7 @@ def ecarts(t: dict, presents: set[str]) -> list[str]:
     for ancien, nouveau in remplace.items():
         if ancien in presents:
             out.append(f"remplace : « {ancien} » est encore au moteur")
-        if nouveau.split()[0] not in presents and nouveau.split()[0] not in remplace:
+        if nouveau.split()[0] not in presents | set(des_skills(t)) and nouveau.split()[0] not in remplace:   # 21/12 : ou un skill natif
             out.append(f"remplace : « {nouveau} » (pour {ancien}) n'existe pas")
     for c in sorted(set(mods) - V1):
         o = origine(c, remplace)
@@ -104,17 +108,32 @@ class Plafond(unittest.TestCase):
 
     def test_les_comptes_de_la_v1(self):
         t = table()
-        self.assertEqual(comptes(t), {"commandes": 27, "installation": 17, "skills_installation": 4, "modules": 17})   # 19/12 : tri de la coquille
-        self.assertEqual(set(des_modules(t)), V1)
+        self.assertEqual(comptes(t), {"commandes": 16, "installation": 11, "skills_installation": 12, "modules": 18})   # 21/12, le menu plié
+        remplace = {str(a): str(n) for a, n in t["remplace"].items()}       # 21/12 : un nom d'aujourd'hui vaut par celui de la V1 qu'il remplace
+        # 21/12 : une commande de la V1 vit encore, sous son nom, un nouveau nom, ou comme skill natif — aucune n'a disparu
+        # sauf `jobs`, rentrée dans `opportunity` (la porte unique, décision du 21/12, tri § 25) : sa passe est une page du skill
+        # puis `create-opportunities` (page `organismes` du même skill) et `entretien` (page du skill `rendez-vous`), tri § 36
+        self.assertEqual({origine(c, remplace) for c in [*des_modules(t), *des_skills(t)]} - {None},
+                         V1 - {"jobs", "create-opportunities", "entretien"})
+        self.assertEqual(remplace["jobs"], "opportunity")
+        self.assertEqual((remplace["create-opportunities"], remplace["entretien"]), ("opportunity organismes", "rendez-vous entretien"))
+        self.assertEqual({origine(k, remplace) for k in des_skills(t)} - {None}
+                         - {origine(c, remplace) for c in des_modules(t)},              # `press` : commande ET skill
+                         {"interview", "transmettre", "envoye", "relance", "promoter", "inbox", "outils", "rdv"})
         self.assertEqual(len(V1), 27)
 
     def test_la_table_remplace_dit_les_noms_retires(self):
         r = table()["remplace"]
-        for ancien, nouveau in {"courrier": "inbox tout", "clean-bureau": "clean-ordinateur",   # la porte exacte, mode compris
-                                "scan": "clean-ordinateur scan", "merci-rdv": "rdv next", "medias": "presse media",
-                                "retours": "editorial retour", "infra": "outils compte", "routine": "routine-matin",
-                                "postuler": "opportunite", "emails-perso": "inbox --compte perso",
-                                "matin": "routine-matin", "soir": "routine-soir"}.items():
+        for ancien, nouveau in {"courrier": "inbox tout", "clean-bureau": "clean-computer",   # la porte exacte, mode compris
+                                "scan": "clean-computer scan", "merci-rdv": "rendez-vous next", "rdv": "rendez-vous", "medias": "press media",
+                                "veille": "digest", "presse": "press", "clean-ordinateur": "clean-computer",
+                                "retours": "editorial retour", "infra": "outillage compte", "routine": "morning-routine",
+                                "postuler": "opportunity", "emails-perso": "inbox --compte perso",
+                                "matin": "morning-routine", "soir": "evening-routine",
+                                "routine-matin": "morning-routine", "routine-soir": "evening-routine", "hebdo": "weekly-routine",   # 21/12 : les deux langues
+                                "boussole": "focus-board", "objectif": "okr", "formation": "training", "aligner": "align",
+                                "opportunite": "opportunity", "jobs": "opportunity", "relance": "follow-up", "envoye": "sent", "promoter": "pitch",
+                                "transmettre": "handoff", "outils": "outillage", "inbox": "inbox", "interview": "interview"}.items():   # → skills
             with self.subTest(ancien=ancien):
                 self.assertEqual(r.get(ancien), nouveau)
 
@@ -135,29 +154,29 @@ class Temoins(unittest.TestCase):
         self.f.add("nouvelle")
         e = ecarts(self.t, self.f)
         self.assertIn("« nouvelle » n'est pas une commande de la V1 et ne dit pas ce qu'elle remplace (`remplace:`)", e)
-        self.assertIn("plafond `commandes` dépassé : 28 > 27", e)
+        self.assertIn("plafond `commandes` dépassé : 17 > 16", e)
 
     def test_monter_le_plafond_ne_suffit_pas(self):
         self.t["modules"]["core"]["commandes"].append("nouvelle")
         self.f.add("nouvelle")
-        self.t["plafond"]["commandes"] = 28
-        self.t["plafond"]["installation"] = 18
+        self.t["plafond"]["commandes"] = 21
+        self.t["plafond"]["installation"] = 15
         self.assertEqual(ecarts(self.t, self.f),
                          ["« nouvelle » n'est pas une commande de la V1 et ne dit pas ce qu'elle remplace (`remplace:`)"])
 
     def test_remplacer_un_nom_encore_present_echoue(self):
         self.t["modules"]["core"]["commandes"].append("nouvelle")
         self.f.add("nouvelle")
-        self.t["remplace"]["hebdo"] = "nouvelle"
+        self.t["remplace"]["update-assistant"] = "nouvelle"
         e = ecarts(self.t, self.f)
-        self.assertIn("remplace : « hebdo » est encore au moteur", e)
-        self.assertIn("« nouvelle » remplace « hebdo », qui est encore au moteur", e)
+        self.assertIn("remplace : « update-assistant » est encore au moteur", e)
+        self.assertIn("« nouvelle » remplace « update-assistant », qui est encore au moteur", e)
 
     def test_un_renommage_dit_passe(self):
         mods = self.t["modules"]["core"]["commandes"]
-        mods[mods.index("hebdo")] = "semaine"
-        self.f = (self.f - {"hebdo"}) | {"semaine"}
-        self.t["remplace"]["hebdo"] = "semaine bilan"                   # avec son mode : le premier mot compte
+        mods[mods.index("update-assistant")] = "semaine"
+        self.f = (self.f - {"update-assistant"}) | {"semaine"}
+        self.t["remplace"]["update-assistant"] = "semaine bilan"                   # avec son mode : le premier mot compte
         self.assertEqual(ecarts(self.t, self.f), [])                     # témoin positif : le compte net reste égal
 
     def test_un_ancien_nom_revenu_echoue(self):

@@ -61,7 +61,7 @@ ne passe une vidéo à « publiée ».
 
 ## Garde-fous
 - **Ne publie jamais**, ne programme rien, n'ouvre aucun compte : l'utilisateur publie.
-- Un outil externe ne sert qu'après sa carte (`/outils`) ; une clé d'API vit dans `.env.local` à la racine de l'instance (ignoré par git, `chmod 600`) ou dans l'environnement (Doppler en option), jamais dans une fiche ni dans `config/`.
+- Un outil externe ne sert qu'après sa carte (`/outillage`) ; une clé d'API vit dans `.env.local` à la racine de l'instance (ignoré par git, `chmod 600`) ou dans l'environnement (Doppler en option), jamais dans une fiche ni dans `config/`.
 - Aucun tiers identifiable (nom, visage, voix) dans un script ou un prompt sans son accord ; aucune donnée d'un tiers
   envoyée à un fournisseur.
 - Le script part d'une preuve vécue ; aucun client nommé, aucun chiffre inventé.

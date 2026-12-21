@@ -99,7 +99,7 @@ class Echeance(unittest.TestCase):
         """Sécurisation du lot 2 (L8) : un jalon d'objectif ou une action d'un autre module garde sa propre preuve."""
         self.assertEqual(self.poser().returncode, 0)
         etat = json.loads((self.d / "suivi/etat.json").read_text(encoding="utf-8"))
-        autre = dict(etat["actions"][0], id="OBJ-ATELIER-J2", title="Jalon 2", status="en_attente", source="objectif atelier (/objectif)")
+        autre = dict(etat["actions"][0], id="OBJ-ATELIER-J2", title="Jalon 2", status="en_attente", source="objectif atelier (/okr)")
         etat["actions"].append(autre)
         (self.d / "suivi/etat.json").write_text(json.dumps(etat, ensure_ascii=False, indent=2), encoding="utf-8")
         avant = (self.d / "suivi/etat.json").read_bytes()

@@ -1,6 +1,6 @@
 """Le matin d'accueil (02/12/2026, premier contact mesuré : F4) — tant que l'assistant n'a encore rien appris.
 
-Pourquoi : l'essai d'une installation neuve rendait au premier `/routine-matin` un écran de tableaux vides dans la langue
+Pourquoi : l'essai d'une installation neuve rendait au premier `/morning-routine` un écran de tableaux vides dans la langue
 interne de l'outil (« jeton absent », « (repli) », « propreté ❌ », « sortant »). Une personne qui découvre son
 assistant lit d'abord ce qu'il a compris d'elle, puis trois gestes qui marchent sans rien brancher.
 
@@ -67,17 +67,17 @@ def gestes(rep: dict, pitch: dict | None, root: Path | None = None) -> list[str]
         if len(projets) > 1:
             out.append("Me dire ce que tu veux faire en premier sur tes autres projets, quand tu voudras")
         if pitch:
-            out.append("Plus tard, quand un projet en aura besoin : ton pitch court, à dire en deux phrases (/promoter, 5 min)")
+            out.append("Plus tard, quand un projet en aura besoin : ton pitch court, à dire en deux phrases (/pitch, 5 min)")
         return out[:3]
     if pitch:                                           # lot C (02/12) : la commande seule, jamais ses arguments internes
-        out.append("Écrire ton pitch court, à dire en deux phrases (/promoter, 5 min)")
+        out.append("Écrire ton pitch court, à dire en deux phrases (/pitch, 5 min)")
     if "pipeline" in mods and en_recherche(rep):        # F13 : qui cherche un poste commence par une offre, pas par des clients
-        out.append("Me coller une offre qui te plaît (son lien ou son texte) : je te dis si elle te correspond (/opportunite, 10 min)")
-        out.append("Me dire ce qui compte pour toi en ce moment, dans l'ordre (/boussole)")
+        out.append("Me coller une offre qui te plaît (son lien ou son texte) : je te dis si elle te correspond (/opportunity, 10 min)")
+        out.append("Me dire ce qui compte pour toi en ce moment, dans l'ordre (/focus-board)")
     if "pipeline" in mods:
-        out.append("Lister avec toi tes premiers clients à contacter (/opportunite, 10 min)")
+        out.append("Lister avec toi tes premiers clients à contacter (/opportunity, 10 min)")
         out.append("Préparer ton premier message de prospection — c'est toi qui l'enverras")
-    out.append("Me dire ce qui compte pour toi en ce moment, dans l'ordre (/boussole)")
+    out.append("Me dire ce qui compte pour toi en ce moment, dans l'ordre (/focus-board)")
     return list(dict.fromkeys(out))[:3]
 
 
@@ -99,6 +99,15 @@ def avant_le_matin(root: Path, rep: dict) -> str:
             f"savoir-faire pour « {nom} »")
 
 
+def prospecte(rep: dict, root: Path) -> bool:
+    """Depuis le 21/12/2026 la prospection est posée chez tous : ce qui dit qu'il prospecte n'est plus le module, mais
+    une cible — il l'a choisie à l'installation, il cherche un poste ou des missions, il vend une offre, ou il a posé
+    depuis sa recherche (`config/jobs.yml`) ou ce qu'il propose (`40-catalogue/intervention.md`)."""
+    choisis = {str(m) for m in rep.get("modules") or []}
+    return bool(choisis & {"pipeline", "jobs"} or en_recherche(rep) or rep.get("offre")
+                or (root / "config/jobs.yml").is_file() or (root / "40-catalogue/intervention.md").is_file())
+
+
 def sortant_voulu(root: Path) -> bool:
     """F15 (02/12, répétition du kit) : la prospection (`pipeline`) est installée comme prérequis de la recherche d'emploi.
     Le « sortant du jour » ne se propose à qui cherche un poste (sa réponse à la question 5, depuis que `jobs` a rejoint
@@ -106,6 +115,8 @@ def sortant_voulu(root: Path) -> bool:
     try:
         import boussole
         rep = yaml.safe_load((root / REPONSES).read_text(encoding="utf-8")) or {}
+        if not prospecte(rep, root):                    # 21/12 : la prospection est native ; un côté sans cible ne part pas
+            return False
         if not en_recherche(rep):
             return True
         return any(o.get("cle") == "sortant" for o in boussole.cles_du_matin(root))

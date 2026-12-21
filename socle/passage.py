@@ -113,7 +113,7 @@ def connu(racine: Path, projet: str) -> dict:
     cap = boussole.lire_cap(racine) or {}
     p = next((x for x in cap.get("projets") or [] if x.get("id") == projet), None)
     if p is None:
-        raise Refus(f"--dit : le projet « {projet} » n'est pas dans la boussole "
+        raise Refus(f"--dit : le projet « {projet} » n'est pas dans le focus "
                     f"({', '.join(str(x.get('id')) for x in cap.get('projets') or []) or 'aucun projet'})")
     objectifs = []
     for f in sorted((racine / "objectifs").glob("*/objectif.yml")):

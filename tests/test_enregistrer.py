@@ -60,7 +60,7 @@ class Enregistrer(unittest.TestCase):
         self.ecrire("70-organisations/autre.md")                 # dossier d'un autre module : il attend
         self.ecrire("journal/commandes.md")
         ligne = enregistrer.apres_commande(self.d, "demandes")
-        self.assertIn("3 fichier(s) écrits par /demandes", ligne)
+        self.assertIn("3 fichier(s) de ce travail", ligne)
         self.assertIn("demandes/nouvelle.md", self.suivis())
         self.assertEqual(enregistrer.en_attente(self.d), ["70-organisations/autre.md"])
         self.assertIn("/demandes", git(self.d, "log", "-1", "--format=%s"))

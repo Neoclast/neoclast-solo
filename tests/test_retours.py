@@ -124,7 +124,7 @@ class LExportDuReseau(Base):
 class LaBoucleEstPosee(unittest.TestCase):
     def test_editorial_hebdo_et_le_module_y_menent(self):
         self.assertIn("/editorial retour", (ROOT / ".claude/commands/editorial.md").read_text(encoding="utf-8"))
-        self.assertIn("/editorial retour", (ROOT / ".claude/commands/hebdo.md").read_text(encoding="utf-8"))
+        self.assertIn("/editorial retour", (ROOT / ".claude/commands/weekly-routine.md").read_text(encoding="utf-8"))
         m = yaml.safe_load((ROOT / "modules.yml").read_text(encoding="utf-8"))
         self.assertIn("retours", json.dumps(m, ensure_ascii=False))
 
@@ -187,7 +187,7 @@ class LaBouclePoseeUneFois(Base):
         with mock.patch.object(brief, "avec", lambda root, m: m == "marketing"):
             self.assertEqual(brief.routines_dues(self.d, J, None), [])              # témoin : aucun rythme choisi
             self.cli("--rythme", "hebdomadaire")
-            self.assertEqual(brief.routines_dues(self.d, J, None), [])              # hebdomadaire : c'est /hebdo
+            self.assertEqual(brief.routines_dues(self.d, J, None), [])              # hebdomadaire : c'est /weekly-routine
             self.cli("--rythme", "quotidien")
             r = brief.routines_dues(self.d, J, None)
         self.assertEqual([(x["id"], x["commande"]) for x in r], [("RETOURS", "/editorial retour")])
@@ -381,8 +381,8 @@ class LeDeclencheurEstLaStrategie(test_okr.Base):
 class LesTextesPosentLaBoucle(unittest.TestCase):
     def test_objectif_canevas_et_editorial_le_disent(self):
         lire = lambda r: (ROOT / r).read_text(encoding="utf-8")
-        self.assertIn("Une stratégie qui publie pose sa boucle de retour dans le même tour", lire(".claude/commands/objectif.md"))
-        self.assertIn("Une revue d'un OKR qui\n    publie passe d'abord par `/editorial retour`", lire(".claude/commands/objectif.md"))
+        self.assertIn("Une stratégie qui publie pose sa boucle de retour dans le même tour", lire(".claude/commands/okr.md"))
+        self.assertIn("Une revue d'un OKR qui\n    publie passe d'abord par `/editorial retour`", lire(".claude/commands/okr.md"))
         self.assertIn("Un OKR qui se joue en publiant", lire(".claude/skills/canevas/SKILL.md"))
         self.assertIn("API ou MCP · export · navigateur · copie, dans cet ordre", lire(".claude/commands/editorial.md"))
         self.assertIn("### Poser la boucle", lire(".claude/commands/editorial.md"))

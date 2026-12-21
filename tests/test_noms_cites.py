@@ -75,7 +75,7 @@ class NomsCites(unittest.TestCase):
         texte = liens.demarrage(self.d)
         self.assertIn("📝 ANCIEN NOM CITÉ", texte)
         self.assertIn("/courrier → /inbox tout", texte)
-        self.assertIn("/matin → /routine-matin", texte)
+        self.assertIn("/matin → /morning-routine", texte)
         self.assertIn("CLAUDE.md", texte)
         self.assertIn("sans son oui", texte)
         self.assertIn("`/courrier`", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))   # rien n'est réécrit

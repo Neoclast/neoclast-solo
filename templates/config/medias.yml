@@ -1,4 +1,4 @@
-# /presse media — la loi des opportunités médias et presse. Écrit par `solo init` ; modifié avec l'utilisateur.
+# /press media — la loi des opportunités médias et presse. Écrit par `solo init` ; modifié avec l'utilisateur.
 version: 1
 segments: {}         # par projet : les types de médias visés (pas des noms ; aim vérifie chaque média)
 qualification:

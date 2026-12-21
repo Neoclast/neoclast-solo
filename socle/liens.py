@@ -77,6 +77,8 @@ def realigner(racine: Path, ecrire: bool = True) -> tuple[list[str], list[str], 
     alors la place libre et pose le lien d'aujourd'hui dans le même passage."""
     import init
     retires = []
+    if ecrire:
+        heriter(racine)
     for rel in morts(racine):
         try:
             if ecrire:
@@ -88,6 +90,11 @@ def realigner(racine: Path, ecrire: bool = True) -> tuple[list[str], list[str], 
     retires += [op[1] for op in surs if op[0] == "retirer" and op[1] not in retires]
     if ecrire and surs:
         init.appliquer_ajout(surs, racine)
+    if ecrire and any(op[0] == "retirer" for op in surs):    # 21/12 : une commande devenue skill sous le même nom — son
+        suite, reste = plan(racine)                          # pointeur Codex part, le lien du skill se pose dans le même
+        if suite:                                            # passage (sinon une session entière sans `$inbox`)
+            init.appliquer_ajout(suite, racine)
+            surs = [*surs, *suite]
     import notes_version                               # une note de version pas encore jouée attend aussi (v0.1.10)
     return retires, [op[1] for op in surs if op[0] in ("lien", "fichier")], len(reste) + len(notes_version.a_jouer(racine))
 
@@ -107,7 +114,34 @@ def remplace(moteur: Path = MOTEUR) -> dict[str, str]:
     cette commande » (lu aussi par `tests/test_plafond.py`, qui compare le premier mot)."""
     import yaml
     t = yaml.safe_load((moteur / "modules.yml").read_text(encoding="utf-8")) or {}
-    return {str(k): str(v) for k, v in (t.get("remplace") or {}).items()}
+    # 21/12 : un skill renommé se dit comme une commande renommée (il se tape aussi avec « / »)
+    return {str(k): str(v) for k, v in ((t.get("skills_renommes") or {}) | (t.get("remplace") or {})).items()}
+
+
+def heriter(racine: Path, moteur: Path = MOTEUR, ecrire: bool = True) -> list[str]:
+    """Un skill natif devenu module (`modules.yml` § herite, 21/12/2026) : l'instance qui portait ce skill reçoit le
+    module dans sa ligne `modules:`, une fois. Rien ne se retire chez quelqu'un qui s'en servait. Rend les modules
+    ajoutés. À jouer AVANT le retrait des liens morts : c'est le lien de l'ancien skill qui dit qu'elle l'avait."""
+    import yaml
+    try:
+        t = yaml.safe_load((moteur / "modules.yml").read_text(encoding="utf-8")) or {}
+        f = racine / "config/instance.yml"
+        texte = f.read_text(encoding="utf-8")
+        m = re.search(r"(?m)^modules:[ \t]*(.*)$", texte)
+    except (OSError, yaml.YAMLError):
+        return []
+    if not m:
+        return []
+    actifs = [x.strip() for x in m.group(1).split(",") if x.strip()]
+    plus = [mod for ancien, mod in (t.get("herite") or {}).items()
+            if mod in (t.get("modules") or {}) and mod not in actifs
+            and any(os.path.lexists(racine / d / ancien) for d in (".claude/skills", ".agents/skills"))]
+    plus = list(dict.fromkeys(plus))
+    if plus and ecrire:
+        import tracking
+        tracking.atomic_write(f, texte[:m.start()] + "modules: " + ", ".join(actifs + plus) + texte[m.end():])
+    return plus
+
 
 
 # Les textes de l'instance où chercher un ancien nom cité : ses fichiers à elle, jamais un lien vers le moteur, une vue
@@ -268,9 +302,14 @@ def message(retires: list[str], poses: list[str], reste: int, table: dict[str, s
                 renommes[n] = renommes.get(n, True) and sous_codex
             else:
                 autres.append(x)
+        memes = [a for a in renommes if table[a].split()[0] == a]          # 21/12 : devenue un skill sans changer de nom
+        renommes = {a: c for a, c in renommes.items() if a not in memes}
         quoi = [("renommé : " + ", ".join(f"${a} → ${table[a]} (Codex)" if c else f"/{a} → /{table[a]}"
                                            for a, c in renommes.items()))] if renommes else []
+        quoi += [f"devenu un skill, se tape pareil : {', '.join('/' + a for a in memes)}"] if memes else []
         quoi += [f"retiré du moteur : {', '.join(_nom(x) for x in autres)}"] if autres else []
+        dits = {table[a].split()[0] for a in [*renommes, *memes]}       # déjà dit par son renommage : pas redit en « nouveau »
+        poses = [x for x in poses if _cle(x)[0] not in dits]
         quoi += [f"nouveau : {', '.join(_nom(x) for x in poses)}"] if poses else []
         lignes.append("🔄 MOTEUR MIS À JOUR — les liens de l'assistant se sont réalignés seuls ; dis-le-lui en une ligne, "
                       "avant toute autre chose : " + " · ".join(quoi) + "."
@@ -311,7 +350,8 @@ def demarrage(racine: Path) -> str:
     textes = []
     for f in (lambda: message(*realigner(racine)), lambda: _cites_dits(racine),
               lambda: message_anciens_noms(anciens_noms(racine), racine),
-              lambda: _deux_sources(racine)):                                 # C-069 G : une seule source par chiffre
+              lambda: _deux_sources(racine),                                  # C-069 G : une seule source par chiffre
+              lambda: __import__("facon").demarrage(racine)):                 # 21/12 : ses façons se lisent avant le natif
         try:
             textes.append(f())
         except Exception:                               # un démarrage de session ne casse jamais pour un réalignement

@@ -72,11 +72,12 @@ class Messages(unittest.TestCase):
     # ── l'installation ──
     def test_plume_et_greffier_sont_la_sans_boite_ni_prospection(self):
         self.assertEqual(sorted(p.stem for p in (self.d / ".claude/agents").iterdir()),
-                         ["concierge", "facteur", "greffier", "plume"])   # le courrier, natif (19/12)
+                         ["atout", "concierge", "dix", "facteur", "greffier", "passeur", "plume", "radar", "souffleur"])
         self.assertTrue((self.d / "config/lint.yml").is_file())
         self.assertTrue((self.d / "journal/brouillons").is_dir())
         self.assertTrue((self.d / "70-organisations").is_dir())             # le suivi des relances, natif (19/12)
-        self.assertFalse((self.d / ".claude/commands/opportunite.md").exists())   # la prospection, elle, n'est pas venue
+        self.assertTrue((self.d / ".claude/commands/opportunity.md").exists())    # 21/12 : la prospection est native
+        self.assertFalse((self.d / "config/jobs.yml").exists())                   # sans recherche dite, aucune veille d'offres
 
     def test_plume_ne_porte_le_metier_de_personne(self):
         """Décision de l'utilisateur (28/11) : les règles d'une instance vivent dans SON dossier, pas dans le moteur."""
@@ -87,6 +88,17 @@ class Messages(unittest.TestCase):
         self.assertIn("10-<prénom>/plume/regles-propres.md", plume)
         self.assertIn("Ses règles propres priment", plume)
         self.assertIn("Lues par Plume avant chaque message", (self.d / "10-lou/plume/regles-propres.md").read_text(encoding="utf-8"))
+
+    def test_aucune_piece_ne_porte_la_situation_d_une_personne(self):
+        """21/12 : un agent posé chez quelqu'un d'autre ne travaille pas avec l'objectif d'argent ni les mots d'un autre."""
+        import re
+        motif = r"(?i)machine à cash|\d[\d  ]*€ encaissés|mois de trésorerie|sur mes lauriers|BUILD, LEARN"
+        self.assertTrue(re.search(motif, "il vise **3 000 € encaissés par mois**"))               # témoin : le motif mord
+        for f in sorted(x for x in (ROOT / ".claude").rglob("*.md") if x.is_file()):   # un lien du socle commun : assemblé
+            self.assertEqual(re.findall(motif, f.read_text(encoding="utf-8")), [], f.relative_to(ROOT))
+        for nom in ("agents/radar.md", "skills/prospecting/recherche-offres.md"):   # posés chez tous depuis le 21/12
+            t = (ROOT / ".claude" / nom).read_text(encoding="utf-8")
+            self.assertEqual(re.findall(r"Label_\d+|P4\.[ab]|migration/|_archive/20|[Dd]ouble fonctionnement", t), [], nom)
 
     def test_greffier_ne_porte_le_metier_de_personne(self):
         """Décision de l'utilisateur (28/11, lot 2) : comme Plume, Greffier lit les règles propres de l'instance."""

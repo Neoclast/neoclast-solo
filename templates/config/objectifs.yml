@@ -1,4 +1,4 @@
-# Les objectifs de /aligner : pour chacun, sa stratégie de discours, les sources de l'ADN qu'il suit et les éléments
+# Les objectifs de /align : pour chacun, sa stratégie de discours, les sources de l'ADN qu'il suit et les éléments
 # qui le servent (CV, plateformes, supports). Écrit par l'utilisateur, ou par la session sur son accord ; l'état des
 # revues vit dans suivi/alignement.json, écrit par `solo aligner --issues` seulement.
 # « <dossier> » = le dossier du protagoniste (config/instance.yml § protagoniste.dossier).

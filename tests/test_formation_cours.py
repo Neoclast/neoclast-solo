@@ -1,4 +1,4 @@
-"""/formation, le cours avant les questions (FS-4, 21/11/2026). Paroles de l’utilisateur : « ces question doivent etre la
+"""/training, le cours avant les questions (FS-4, 21/11/2026). Paroles de l’utilisateur : « ces question doivent etre la
 continuité de quelque théorie mise en exemple avec uniquement des exemples qui touchent à des choses reeles dans mes
 projet […] ou qui pourraint etre mise en place dans mes projet ou dans ma vie ». Ce qui est tenu par le code : chaque
 notion a son cours dès qu'il est écrit, chaque exemple porte son ancrage (fichier réel ou idée à mettre en place), la

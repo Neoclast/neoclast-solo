@@ -109,7 +109,7 @@ class Suivi(unittest.TestCase):
 
 
 class EssaiDu30(unittest.TestCase):
-    """3ᵉ essai de /clean-ordinateur (30/11/2026, 8/10) : (a) faux ⛔ sur un dossier refait aussitôt, (b) dossiers à
+    """3ᵉ essai de /clean-computer (30/11/2026, 8/10) : (a) faux ⛔ sur un dossier refait aussitôt, (b) dossiers à
     point cachés dans la Corbeille du Finder, (c) trace expirée pendant les questions, (d) étapes renumérotées après
     un scan relancé ; et la phrase sous chaque ligne à coller."""
     def setUp(self):

@@ -1,6 +1,6 @@
 ---
 name: scoring
-description: Trier une offre ou une opportunité sur la grille fermée de l'utilisateur (GO / PASSE / À DISCUTER), l'ordonner avec l'ordre de passage et rendre la carte « j'y vais ? ». Une seule façon de trier, partagée par radar (/jobs), atout et /opportunite. Ne rédige rien, ne crée aucune fiche.
+description: Trier une offre ou une opportunité sur la grille fermée de l'utilisateur (GO / PASSE / À DISCUTER), l'ordonner avec l'ordre de passage et rendre la carte « j'y vais ? ». Une seule façon de trier, partagée par radar (la recherche du jour), atout et /opportunity. Ne rédige rien, ne crée aucune fiche.
 ---
 
 # Scoring : un tri, une seule façon de le faire
@@ -34,7 +34,7 @@ inventaire, `python3 scripts/solo.py inventaire face "<exigence>" "<exigence>" �
 (pas encore, pas mon métier) · À DISCUTER (absente ou non validée : propose la ligne, `inventaire proposer`, jamais
 validée sans son oui). Lis aussi la règle de la ligne. **Ses vitrines (CV, profils) ne se lisent jamais pour trier** :
 un écart qu'il a choisi vit dans `ecarts-vitrine.md` ; avant un entretien, signale celui qui peut être questionné.
-**L'ordre de ses contrats** se lit dans la boussole (`boussole arbre`, le champ `contrats` du métier ou de son savoir).
+**L'ordre de ses contrats** se lit dans le focus (`boussole arbre`, le champ `contrats` du métier ou de son savoir).
 
 ## L'ordre
 Les survivants (GO, puis À DISCUTER) se classent avec le § « L'ordre de passage » : lexicographique (contrat → argent →
@@ -54,7 +54,7 @@ preuve d'Atout (`.claude/agents/atout.md` § « Chaque preuve dit d'où elle vie
 
 ## Ce que tu rends
 - **PASSE** : la raison courte (la ligne), pour une ligne de `journal/veille-offres/vues.md` (écrite par le script de
-  `/jobs`, ou par l'appelant hors `/jobs`). Aucune fiche.
+  la recherche du jour, ou par l'appelant hors d'elle). Aucune fiche.
 - **GO / À DISCUTER** : la **carte « j'y vais ? »** au format exact de [`00-boussole/fiche-offre.md`](../../../00-boussole/fiche-offre.md),
   puis `➡️ J'y vais ?`. Pour un À DISCUTER : la question, son enjeu, ce que change chaque réponse, ta recommandation.
 - **Rien d'autre** : pas de fiche, pas de dossier, pas de texte de candidature avant le « j'y vais » de l'utilisateur

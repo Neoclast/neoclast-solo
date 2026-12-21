@@ -66,7 +66,7 @@ class InstanceCodex(unittest.TestCase):
         self.assertFalse((d / ".mcp.json").exists())
         self.assertTrue((d / ".claude/neoclast-profil").is_file())       # la garde lit le profil `socle` sous Codex aussi
         regles = (d / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("$routine-matin", regles)
+        self.assertIn("$morning-routine", regles)
         self.assertNotIn(".claude/settings.json", regles)
         self.assertIn(".env.local", regles)                              # 25/11 : les clés Google dans .env.local,
         self.assertIn("connecteur_google.py", regles)                    # lues par le lanceur, rien à exporter
@@ -266,9 +266,9 @@ class MajCodex(unittest.TestCase):
         self.assertIn(".codex/hooks.json", texte)
 
     def test_ajouter_un_module_pose_ses_pointeurs(self):
-        ops, ajoutes, _ = init.plan_ajout(self.d, ["veille"])
-        self.assertIn("veille", ajoutes)
-        self.assertIn(".agents/skills/veille/SKILL.md", [o[1] for o in ops])
+        ops, ajoutes, _ = init.plan_ajout(self.d, ["veille"])              # 21/12 : l'ancien nom du module se lit encore
+        self.assertIn("digest", ajoutes)
+        self.assertIn(".agents/skills/digest/SKILL.md", [o[1] for o in ops])
         self.assertIn(".codex/agents/kiosque.toml", [o[1] for o in ops])
 
 

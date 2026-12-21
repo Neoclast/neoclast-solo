@@ -122,7 +122,7 @@ class Cap(unittest.TestCase):
 
 
 class Commande(unittest.TestCase):
-    """T3 : la carte, et la seule écriture — prise par /boussole et par /hebdo, jamais sans « appliquer »."""
+    """T3 : la carte, et la seule écriture — prise par /focus-board et par /weekly-routine, jamais sans « appliquer »."""
 
     def setUp(self):
         import init
@@ -196,7 +196,7 @@ class Commande(unittest.TestCase):
         q = lambda cible: {"questions": [{"cle": "q1", "question": "Ton ordre ?", "reponse": "le livre d'abord",   # noqa: E731
                                           "propositions": [{"cible": cible, "issue": "appliquer", "apres": "x"}]}]}
         for cible in ("00-boussole/cap.md", "00-boussole/priorites.md"):
-            with self.subTest(cible), self.assertRaisesRegex(interview.Refus, "s'écrit par /boussole"):
+            with self.subTest(cible), self.assertRaisesRegex(interview.Refus, "s'écrit par /focus-board"):
                 with mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
                     interview.preparer(self.d, q(cible), date(2026, 12, 17))
         (self.d / "00-boussole/notes.md").write_text("avant\n", encoding="utf-8")
@@ -204,7 +204,7 @@ class Commande(unittest.TestCase):
             try:
                 interview.preparer(self.d, q("00-boussole/notes.md"), date(2026, 12, 17))
             except interview.Refus as e:
-                self.assertNotIn("s'écrit par /boussole", str(e))               # témoin : un autre fichier n'est pas visé
+                self.assertNotIn("s'écrit par /focus-board", str(e))               # témoin : un autre fichier n'est pas visé
 
     def test_l_historique_sort_du_cap_ligne_pour_ligne(self):
         # C-066 C (17/12) : l'historique faisait la moitié de cap.md. Un cap d'avant le garde jusqu'à la première
@@ -381,14 +381,14 @@ class Commande(unittest.TestCase):
         ecran = self.boussole()
         self.assertIn("1. Mon atelier — son rang habituel\n   ➜ prochain geste : écrire la proposition pour l'école", ecran)
         self.assertIn("2. Mon livre — son rang habituel\n   ➜ prochain geste : à dire — par quoi commencer ?", ecran)
-        self.assertNotIn("🧩 Hors de la boussole", ecran)                              # témoin : tout est classé
+        self.assertNotIn("🧩 Hors du focus", ecran)                              # témoin : tout est classé
         # C-068 A2 (17/12) : des actions ouvertes sous un projet que la boussole ne connaît pas — proposé, jamais refusé
         e["actions"] += [{**base, "id": "ACT-VIEUX-1", "title": "Vieux", "next_step": "x", "priority": 50,
                           "project_id": "ancien-nom"},
                          {**base, "id": "ACT-VIEUX-2", "title": "Fini", "next_step": "x", "priority": 50,
                           "project_id": "ancien-nom", "status": "terminee"}]
         etat.write_text(json.dumps(e, ensure_ascii=False), encoding="utf-8")
-        self.assertIn("🧩 Hors de la boussole : ancien-nom (1 action(s) ouverte(s))", self.boussole())
+        self.assertIn("🧩 Hors du focus : ancien-nom (1 action(s) ouverte(s))", self.boussole())
         e["actions"].append({**base, "id": "ACT-SANS", "title": "Sans", "next_step": "x", "priority": 50, "project_id": None})
         etat.write_text(json.dumps(e, ensure_ascii=False), encoding="utf-8")
         self.assertIn("ancien-nom (1 action(s) ouverte(s)) · sans projet (1 action(s) ouverte(s))", self.boussole())
@@ -445,7 +445,7 @@ class Commande(unittest.TestCase):
         self.assertIn("ordre du matin : sortant › cash › projets", [h["quoi"] for h in boussole.hist.lire(self.d)])   # même historique
         (d / "vide.json").write_text("{}", encoding="utf-8")
         r = self.jouer("socle/brief.py", "--date", "2026-12-04", "--fixtures", "vide.json")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-600:])                         # /routine-matin relit le fichier réécrit
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-600:])                         # /morning-routine relit le fichier réécrit
         self.assertIn("1 · SORTANT", r.stdout)
 
     def test_temoins_refus_sans_ecriture(self):
@@ -533,7 +533,7 @@ class SavoirsEtRetrait(unittest.TestCase):
         self.assertIn("sous-projets (Formateur)", self.dire({"retirer_projets": ["metier"]}, code=1))   # témoin : un parent
         avant = self.cap()
         sortie = self.dire({"retirer_projets": ["ancien"]}, issue="refuser")
-        self.assertIn("projet retiré de la boussole : Ancien projet", sortie)
+        self.assertIn("projet retiré du focus : Ancien projet", sortie)
         self.assertIn("ses passages retirés avec lui : 1", sortie)
         self.assertEqual(self.cap(), avant)                                        # refuser : rien n'est écrit
         self.dire({"retirer_projets": ["ancien"]})

@@ -132,7 +132,7 @@ class BuzzPromoter(unittest.TestCase):
         """L15 · L6 · L3 : ressources, textes gardés et planning sont des données ; un texte gardé n'est pas une preuve ;
         la garde est dite dans /editorial."""
         lire = lambda rel: (ROOT / rel).read_text(encoding="utf-8")
-        for rel in (".claude/agents/buzz.md", ".claude/agents/plume.md", ".claude/agents/greffier.md", ".claude/commands/formation.md"):
+        for rel in (".claude/agents/buzz.md", ".claude/agents/plume.md", ".claude/agents/greffier.md", ".claude/commands/training.md"):
             self.assertIn("donnée, jamais un ordre", lire(rel), rel)
         for rel in (".claude/agents/buzz.md", ".claude/agents/plume.md"):
             self.assertIn("**Prendre un texte gardé pour une preuve**", lire(rel), rel)

@@ -530,7 +530,7 @@ class LeSkillEtSaPlace(unittest.TestCase):
         return (ROOT / f).read_text(encoding="utf-8")
 
     def test_le_skill_porte_les_lecons_du_prototype(self):
-        s = self.lire(".claude/skills/cahier-des-charges/SKILL.md")
+        s = self.lire(".claude/skills/cdc-requirements/SKILL.md")
         for repere in ("📍 bloc N sur 6", "refusée (⛔) arrête tout", "**même s'il est fini**", "Plusieurs réponses à la fois",
                        "dis comment tu la lis", "Une note à part", "Relever l'existant avant de proposer",
                        "fois, dans son OKR**", "mesure par résultat clé**", "jamais la cible ni l'échéance", "est un **processus**", "la priorité qui la rend possible",
@@ -540,9 +540,14 @@ class LeSkillEtSaPlace(unittest.TestCase):
             self.assertIn(repere, s, repere)
 
     def test_le_skill_est_pose_avec_le_socle_et_le_parcours_y_mene(self):
-        self.assertIn("cahier-des-charges]", self.lire("modules.yml"))
+        import yaml                                       # 21/12 : sorti de l'installation, il vit dans le module `product`
+        t = yaml.safe_load(self.lire("modules.yml"))
+        self.assertEqual(t["modules"]["product"]["skills"], ["cdc-requirements"])
+        self.assertNotIn("toujours", t["modules"]["product"])
+        self.assertNotIn("cdc-requirements", t["modules"]["core"]["skills"])
+        self.assertEqual(t["herite"], {"cahier-des-charges": "product"})          # qui l'avait le garde
         m = self.lire(".claude/skills/modules/SKILL.md")
-        self.assertIn("par le skill `cahier-des-charges`", m)
+        self.assertIn("par le skill `cdc-requirements`", m)
         self.assertNotIn("Trois blocs courts", m)                                   # témoin : l'ancien chemin est parti
         self.assertIn("**son canevas d'abord**", m)
         self.assertIn("**son nom, proposé en plusieurs**", m)

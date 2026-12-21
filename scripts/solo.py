@@ -10,7 +10,7 @@ from tracking import *  # Compatibilité de l'API de test et des commandes de ph
 def _execuv(prog, argv):
     """Lance `uv run`. Si le cache par défaut n'est pas inscriptible (bac à sable de Claude Code), le cache passe
     dans `.uv-cache/` de l'instance (le seul dossier où le bac à sable écrit ; persistant, ignoré par git), sinon du
-    moteur, au lieu d'échouer. G5 (02/12) : dans le moteur, le premier /routine-matin s'arrêtait sur « Operation not permitted »."""
+    moteur, au lieu d'échouer. G5 (02/12) : dans le moteur, le premier /morning-routine s'arrêtait sur « Operation not permitted »."""
     import os
     _cache_uv()
     if prog == "uv":                     # F2 (02/12) : `uv` posé dans ~/.local/bin, pas encore dans le PATH
@@ -130,6 +130,12 @@ if __name__ == "__main__":
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/criteres.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["inventaire"]:  # l'inventaire des compétences et les écarts de la vitrine (socle/inventaire.py, 16/12)
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/inventaire.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["mode"]:  # économe ou rapide : la façon de travailler de la prospection (socle/mode.py, 21/12)
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/mode.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["facon"]:  # « à ma façon » : la surcouche d'une pièce native (socle/facon.py, 21/12)
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/facon.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["pistes"]:  # la carte du jour de /opportunity, offres et organismes (socle/pistes.py, 21/12)
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/pistes.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["jobs"]:  # alertes emploi (socle/jobs.py) : PyYAML et lecture Gmail via uv
         import os
         import instance

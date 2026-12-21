@@ -87,7 +87,7 @@ def du_canevas(racine: Path, ident: str, lien: bool = False) -> list[dict]:
         try:
             x = lu(racine, slug)
         except (Refus, OSError, ValueError):
-            continue                                         # un objectif illisible se dit à `/objectif`, pas ici
+            continue                                         # un objectif illisible se dit à `/okr`, pas ici
         p = x["plan"]
         if p["critere"]["forme"] != "okr" or (p.get("ancre") or {}).get("canevas") != ident:
             continue

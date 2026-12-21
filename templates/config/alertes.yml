@@ -1,4 +1,4 @@
-# Alertes d'infrastructure et échéances datées, lues par /routine-matin (bloc ③) et /inbox. Écrit par `solo init`.
+# Alertes d'infrastructure et échéances datées, lues par /morning-routine (bloc ③) et /inbox. Écrit par `solo init`.
 # Une alerte d'infra se traite dans le dépôt du produit ; une échéance a sa source, jamais devinée.
 version: 1
 niveaux:

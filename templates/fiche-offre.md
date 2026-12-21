@@ -4,13 +4,13 @@
 > des décisions et saisir toutes les opportunités, lorsque tu me proposes des offres, je veux toujours voir » : le
 > provider, le contrat et ses conditions, le contexte et la mission, les responsabilités, l'environnement technique, le
 > profil recherché et les qualités.
-> **Source unique du format.** `radar` (la sélection), `atout` (la carte « j'y vais ? »), `/routine-matin` et
+> **Source unique du format.** `radar` (la sélection), `atout` (la carte « j'y vais ? »), `/morning-routine` et
 > les passes du courrier la **citent**, ils ne la recopient pas. Une offre se trie avec [`criteres.md`](criteres.md) ;
 > elle se **présente** avec ce fichier.
 
 ## Quand
 - **Chaque offre proposée** : chaque GO et chaque À DISCUTER d'une veille (`offres/veille/selection.md` et le rendu dans
-  le chat), la carte « j'y vais ? » d'Atout, l'offre du rang 1 de `/routine-matin`.
+  le chat), la carte « j'y vais ? » d'Atout, l'offre du rang 1 de `/morning-routine`.
 - Un **PASSE** n'est pas proposé : il reste une ligne avec sa raison (et la ligne de la grille qui l'a fait tomber).
 - **Toute offre soumise à une décision de l'utilisateur reçoit la fiche complète**, y compris un PASSE que Radar signale ou
   qu'une échéance oblige à trancher : sans l'intitulé et les principaux outils,

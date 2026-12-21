@@ -247,7 +247,7 @@ class Cloture(Base):
 
 
 class FicheEtMatin(Base):
-    """Lot 1b : la fiche du mois, la courbe, le rappel au /hebdo, les reportées depuis trois mois au matin."""
+    """Lot 1b : la fiche du mois, la courbe, le rappel au /weekly-routine, les reportées depuis trois mois au matin."""
 
     def ajouter(self, ident, ouverte, statut="prete", **plus):
         e = self.etat()

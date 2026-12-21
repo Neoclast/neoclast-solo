@@ -91,7 +91,7 @@ class Verrou(unittest.TestCase):
                   f"find {B} -name '*.tmp' -delete", f"echo vide > {B}/devis.pdf", f"rm -rf {C}", f"bash -c 'cd {B} && rm -rf Divers'",
                   f"rsync -a --delete /tmp/x/ {B}/", f"mv /tmp/x.txt {B}/devis.pdf"):
             self.assertIsNotNone(juger(c), c)
-            self.assertIn("clean-ordinateur", juger(c), c)
+            self.assertIn("clean-computer", juger(c), c)
         self.assertIsNotNone(juger("rm devis.pdf", B))                                 # le dossier courant de la session compte
         for c in (f"ls {B}", f"cp {B}/devis.pdf /tmp/copie.pdf", f"cp /tmp/x.txt {B}/", f"mkdir {B}/Factures", f"echo note > {B}/nouveau.txt",
                   f"du -sh {B}", "python3 scripts/solo.py ranger --executer", "python3 scripts/solo.py ranger --annuler",

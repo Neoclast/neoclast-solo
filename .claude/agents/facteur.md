@@ -54,7 +54,7 @@ tranché, tu travailles sur sa liste « Au jugement ».
      l'opportunité ouverte de ce dossier (`_vues/candidatures.md`). Tu cites le **chemin**, jamais un tableau.
    - **Cas** : `organisme répond` · `recruteur propose un échange` · `refus` · `accusé` (rien à écrire), avec l'étage
      (3.a ou 3.b). Si le recruteur propose un échange (appel, screening, entretien, visio, test), le rapport ajoute
-     « → `/entretien <slug>` » sur cette ligne.
+     « → `/rendez-vous entretien <slug>` » sur cette ligne.
    - **Preuve** : l'id du fil Gmail ; la session en fait le lien `https://mail.google.com/…#all/<id>` de l'action
      qu'elle ferme (`/inbox` ④).
    - **Aucune fiche** (domaine inconnu, dossier sans `_fiche.md`) : « STOP fiche : <domaine> » dans le rapport ; tu ne

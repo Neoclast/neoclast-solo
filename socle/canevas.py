@@ -25,7 +25,7 @@ dire ce qu'elle doit dire (le coût : du temps ET de l'argent) — elle est alor
 (08/12/2026 : « aucun trou » rendu une vingtaine de fois sur un coût qui ne disait ni temps ni argent). Ce qui ne fait
 pas la proposition de valeur va dans `a_creuser`, jamais effacé : une ligne est un texte, ou {texte, va} quand elle est
 triée pour le cahier des charges (va : hors_version · hypothese · decision · regle · priorite). La méthode qui s'en
-sert : le skill `canevas`, puis le skill `cahier-des-charges`.
+sert : le skill `canevas`, puis le skill `cdc-requirements`.
 """
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ import canevas_greffe as greffe  # noqa: E402
 import canevas_liens as liens  # noqa: E402
 import canevas_lignes as lignes_c  # noqa: E402
 import canevas_maison as maison  # noqa: E402
+import canevas_boite as boite_c  # noqa: E402
 import canevas_skills as skills_c  # noqa: E402
 import formation_banque as banque  # noqa: E402
 import formation_page as fpage  # noqa: E402
@@ -125,19 +126,19 @@ def valider(nom_court: str, brut, projets: list[dict] | None, segs: dict | None 
     projet = _texte(brut.get("projet"), "projet")
     hors = brut.get("hors_boussole")
     if hors is not None and hors not in HORS_BOUSSOLE:
-        raise Refus(f"`hors_boussole` : {' · '.join(HORS_BOUSSOLE)} (ou rien : un projet de la boussole)")
+        raise Refus(f"`hors_boussole` : {' · '.join(HORS_BOUSSOLE)} (ou rien : un projet du focus)")
     if hors is None and projets is not None and projet not in {p.get("id") for p in projets}:
-        raise Refus(f"« {projet} » n'est pas un projet de la boussole ({', '.join(p.get('id', '') for p in projets) or 'aucun'}) — "
-                    "demande où ranger ce canevas, jamais le seul projet accepté par défaut : A un projet de la boussole · "
-                    "B hors boussole, une capacité de l'assistant (`hors_boussole: assistant`) ou un savoir à lui "
-                    "(`hors_boussole: savoir`) · C un nouveau projet, proposé à la boussole (`boussole --issues`)")
+        raise Refus(f"« {projet} » n'est pas un projet du focus ({', '.join(p.get('id', '') for p in projets) or 'aucun'}) — "
+                    "demande où ranger ce canevas, jamais le seul projet accepté par défaut : A un projet du focus · "
+                    "B hors focus, une capacité de l'assistant (`hors_boussole: assistant`) ou un savoir à lui "
+                    "(`hors_boussole: savoir`) · C un nouveau projet, proposé au focus (`boussole --issues`)")
     out = {"type": "canevas", "projet": projet, "nom": _texte(brut.get("nom"), "nom")} | ({"hors_boussole": hors} if hors else {})
     out |= liens.valider(brut, Refus)                       # lot B : intro, commanditaire, relie
     if (g := greffe.valider_trace(brut, Refus)):            # lot G : la trace des greffes
         out["greffes"] = g
     if brut.get("branche") is not None:                     # C-049 : la branche d'un canevas hors boussole (sinon : son projet)
         if not hors or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(brut["branche"])):
-            raise Refus("`branche` : seulement hors boussole (un projet de la boussole donne la sienne), minuscules et tirets")
+            raise Refus("`branche` : seulement hors focus (un projet du focus donne la sienne), minuscules et tirets")
         out["branche"] = brut["branche"]
     if brut.get("dimension") is not None:
         if brut["dimension"] not in DIMENSIONS:
@@ -386,7 +387,7 @@ def etat(c: dict) -> str:
 
 
 def poses(racine: Path) -> list[dict]:
-    """Les canevas de l'instance, dans l'ordre des projets de la boussole ; un fichier illisible est ignoré, et dit."""
+    """Les canevas de l'instance, dans l'ordre des projets du focus ; un fichier illisible est ignoré, et dit."""
     rang = {p.get("id"): i for i, p in enumerate(boussole.premiers(racine))}   # C-068 A6 : le calcul du matin
     out = []
     for f in maison.fichiers(racine).values():
@@ -422,10 +423,10 @@ def exemple(racine: Path, aujourd: date) -> dict:
         "pour_qui": [L("Moi : mes projets pro et perso")],
         "par_ou": [L(f"Là où je lui écris et où je lui parle : {lieux}", f"ensuite, si je veux : {suite}")],
         "lien": [L("Il organise, il analyse, il prépare. Je décide.")],
-        "fais": [L("Fixer mes projets et mes priorités dans ma boussole"), L("Lancer ma routine du matin, ma première commande"),
+        "fais": [L("Fixer mes projets et mes priorités dans mon focus"), L("Lancer ma routine du matin, ma première command"),
                  L("Créer mon premier skill, puis les suivants"),
                  L("Décider : valider ou corriger, tout en améliorant mon assistant")],
-        "appui": [L("Ma boîte à outils : boussole, skills, commandes, agents, puis sous-agents et hooks", "clique sur un mot pour sa définition"),
+        "appui": [L("Ma boîte à outils : focus, commands, skills, modules, agents, puis sub-agents et hooks", "clique sur un mot pour sa définition"),
                   L("Ce qu'il sait de moi : mes fiches, rangées au fil de nos échanges"),
                   L("Mes documents pro et perso, que je mets à sa disposition", o="proposition")],            # l'exemple montre un ⓟ
         "avec_qui": [L("Le modèle qui le fait tourner (Claude d'Anthropic, ChatGPT…)"), L("NeoClast, qui fait évoluer la méthode"),
@@ -516,7 +517,7 @@ def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = Fal
         c["icone"] = ("📌 " + c["icone"]).strip() if c.get("dimension") != "reference" and c["reference"] else c["icone"]
         c["a_creuser"] = [creuser_texte(x) + (f" ({TRI[creuser_va(x)]})" if creuser_va(x) else "") for x in c["a_creuser"]]
     titres = {k: (lui if k == "assistant" else t) for k, t in {**boussole.branches(racine), A_RANGER: "À ranger"}.items()}
-    mes_skills = skills_c.page(racine, ROOT, tous, titres, noms, partage)      # lot 6 (C-069) : quatre étages, « Mes skills »
+    mes_skills = skills_c.page(racine, ROOT, tous, titres, noms, partage)      # lot 6 (C-069) : quatre étages, « Ma boîte à outils »
     faits = {c["projet"] for c in tous}
     return {"cases": [{"id": k, "fr": fr, "en": en, "zone": z, "aide": a} for k, fr, en, z, a in CASES], "canevas": tous,
             "dimensions": [{"icone": i, "nom": n} for i, n in DIMENSIONS.values()], "puce_max": PUCE_MAX,
@@ -525,7 +526,7 @@ def donnees(racine: Path, aujourd: date, lien: bool = False, partage: bool = Fal
             "branches": [{"id": k, "titre": t, "projets": sum(1 for p in (cap or {}).get("projets") or []   # C-070 C
                                                                 if (boussole.branche_de(cap, p.get("id")) or A_RANGER) == k)}
                          for k, t in titres.items() if k != "assistant"], "savoirs": savoirs,
-            "mes_skills": mes_skills,
+            "mes_skills": mes_skills, "boite": boite_c.boite(racine, ROOT),   # lot 4 du tri : la rangée entière
             "priorite": next(iter(noms.values()), ""), "lien": lien,
             "jour": f"{aujourd.day} {MOIS[aujourd.month - 1]} {aujourd.year}"}
 
@@ -673,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             c = poser(racine, brut["skill"], brut, aujourd)
             print(f"✅ canevas par défaut de « {c['skill']} » posé ({DOSSIER}/{c['id']}.yml) : sa case centrale est une "
-                  "proposition, à accepter ou retoucher ; il apparaît sur « 🧰 Mes skills »")
+                  "proposition, à accepter ou retoucher ; il apparaît sur « 🧰 Ma boîte à outils »")
         elif a.action == "greffer":                       # lot G : proposer, puis écrire sur son oui
             tous = poses(racine)
             c = next((x for x in tous if x["id"] == a.ident), None)

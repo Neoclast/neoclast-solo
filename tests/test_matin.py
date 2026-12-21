@@ -1,4 +1,4 @@
-"""Le premier matin (28/11/2026) : `/routine-matin` tient debout pour qui n'a ni boîte mail, ni prospection, ni rien de planifié.
+"""Le premier matin (28/11/2026) : `/morning-routine` tient debout pour qui n'a ni boîte mail, ni prospection, ni rien de planifié.
 
 Deux échecs rejoués sur des instances neuves avant le correctif : zéro boîte → `config/comptes.yml` introuvable ; une
 seule boîte pro → `KeyError: 'perso'`. Et, avec des sources simulées, un auteur sans prospection lisait « /inbox

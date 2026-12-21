@@ -18,7 +18,7 @@ sections:          # titres « ## … » exigés dans le corps (contrôlés par 
   "si prevue": ["## Préparation"]
   "si tenue": ["## Verbatim", "## Convenu"]
 regles:
-  - "prevue ⇒ la section « ## Préparation » (ex-fiche-entretien, /entretien) ; l'action ouverte de son dossier (opportunité ou organisation) passe à « préparer et tenir l'appel du … », revue = la date : pas d'action en plus (une seule par dossier)"
-  - "tenue ⇒ /rdv next : échange remerciement en brouillon sous 24 h, option LinkedIn posée, contacts rangés"
+  - "prevue ⇒ la section « ## Préparation » (ex-fiche-entretien, /rendez-vous entretien) ; l'action ouverte de son dossier (opportunité ou organisation) passe à « préparer et tenir l'appel du … », revue = la date : pas d'action en plus (une seule par dossier)"
+  - "tenue ⇒ /rendez-vous next : échange remerciement en brouillon sous 24 h, option LinkedIn posée, contacts rangés"
   - "les fichiers de préparation ne sont jamais réécrits après la réunion : les écarts se notent"
 vues_generees: [en-attente.md]

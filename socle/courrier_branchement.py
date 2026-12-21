@@ -31,7 +31,7 @@ def branchement_courrier(cli: str, prenom: str, harnais: str = "claude") -> str:
     if harnais == "codex":
         return f"""
 ## Courrier : le premier branchement (une fois, dans cet ordre)
-{etape0.format(prenom=prenom, phrase=connecteur_google.PHRASE, matin="$routine-matin")}
+{etape0.format(prenom=prenom, phrase=connecteur_google.PHRASE, matin="$morning-routine")}
 1. **Clés Google** : le connecteur Gmail (`.codex/config.toml`, serveur `workspace-mcp`, lancé par
    `scripts/connecteur_google.py`) lit `GOOGLE_OAUTH_CLIENT_ID` et `GOOGLE_OAUTH_CLIENT_SECRET` dans `.env.local` à la
    racine de l'instance (ignoré par git, `chmod 600 .env.local`). `solo init` ne les écrit jamais (secrets) : {prenom}
@@ -50,7 +50,7 @@ def branchement_courrier(cli: str, prenom: str, harnais: str = "claude") -> str:
 """
     return f"""
 ## Courrier : le premier branchement (une fois, dans cet ordre)
-{etape0.format(prenom=prenom, phrase=connecteur_google.PHRASE, matin="/routine-matin")}
+{etape0.format(prenom=prenom, phrase=connecteur_google.PHRASE, matin="/morning-routine")}
 1. **Clés Google** : le connecteur Gmail (`.mcp.json`) lit `GOOGLE_OAUTH_CLIENT_ID` et `GOOGLE_OAUTH_CLIENT_SECRET`
    (client OAuth « application de bureau » du projet Google de {prenom}), dans `.env.local` à la racine de l'instance
    (ignoré par git, `chmod 600 .env.local`), par `scripts/connecteur_google.py`. `solo init` ne les écrit jamais

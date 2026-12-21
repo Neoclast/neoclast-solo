@@ -1,4 +1,4 @@
-"""`done promoter` (P1 du premier contact, 02/12/2026) : la règle « aucune commande ne finit à moitié » visait /promoter,
+"""`done promoter` (P1 du premier contact, 02/12/2026) : la règle « aucune commande ne finit à moitié » visait /pitch,
 que `done` ne connaissait pas ; l'assistant passait outre sans le dire. Hors de promoter.py, gelé à sa taille.
 
 Fini : la carte des pitchs se lit. Réserve : un format « à relire » (une preuve a changé depuis sa validation)."""

@@ -92,13 +92,13 @@ class Style(unittest.TestCase):
             return t[t.index("- **« Ça me ressemble, garde-le »**"):].split("\n- **", 1)[0]
         self.assertEqual(bloc("CLAUDE.md"), bloc("AGENTS.md"))
         self.assertIn("style garder", bloc("CLAUDE.md"))
-        for f in (".claude/agents/plume.md", ".claude/agents/buzz.md", ".claude/commands/promoter.md", ".claude/agents/greffier.md"):
+        for f in (".claude/agents/plume.md", ".claude/agents/buzz.md", ".claude/skills/pitch/SKILL.md", ".claude/agents/greffier.md"):
             self.assertIn("ça me ressemble", (ROOT / f).read_text(encoding="utf-8").lower(), f)
-        self.assertIn("expression-orale.md", (ROOT / ".claude/commands/promoter.md").read_text(encoding="utf-8"))
+        self.assertIn("expression-orale.md", (ROOT / ".claude/skills/pitch/SKILL.md").read_text(encoding="utf-8"))
 
 
     def test_une_reponse_deja_gardee_par_formation_ne_se_garde_pas_deux_fois(self):
-        """Sécurisation L10 : /formation et `style garder` écrivent au même endroit ; le doublon se voit des deux côtés."""
+        """Sécurisation L10 : /training et `style garder` écrivent au même endroit ; le doublon se voit des deux côtés."""
         self.ex.mkdir(parents=True, exist_ok=True)
         (self.ex / "2026-11-29-formation-oral-reliure-R1.md").write_text(
             "---\ntype: exemple\norigine: formation\nmode: oral\n---\n# Réponse de formation gardée\n\n"

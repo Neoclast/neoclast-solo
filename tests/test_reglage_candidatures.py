@@ -61,8 +61,16 @@ class Reglage(unittest.TestCase):
                 self.assertEqual(g[cle], prospection.DEFAUT[cle])
         self.assertEqual(g["zone"], "")                                     # un inconnu n'hérite d'aucune zone
 
+    def test_la_page_cite_le_champ_que_l_ajout_exige(self):
+        """21/12, quatre essais réels : l'action de relance était refusée au premier `add`, la page ne citant pas `due`
+        (exigé par `tracking`). La page le cite, avec sa forme."""
+        t = (ROOT / ".claude/skills/prospecting/organismes.md").read_text(encoding="utf-8")
+        bloc = t.split("**une action par candidature**", 1)[1].split("③", 1)[0]
+        self.assertIn('`due` = `{"text":', bloc)
+        self.assertIn("`due` attendu", (ROOT / "socle/tracking.py").read_text(encoding="utf-8"))   # l'exigence existe
+
     def test_la_commande_lit_le_reglage(self):
-        t = (ROOT / ".claude/commands/create-opportunities.md").read_text(encoding="utf-8")
+        t = (ROOT / ".claude/skills/prospecting/organismes.md").read_text(encoding="utf-8")
         self.assertIn("§ `candidatures_ouvertes`", t)
         self.assertNotIn("Est parisien", t)
         self.assertNotIn("3 candidatures ouvertes par jour", t)

@@ -188,7 +188,7 @@ def appliquer(racine: Path, skill: str, n: int, regle: str, oui: bool = False, j
 
 
 def resume(racine: Path, skill: str) -> dict | None:
-    """Pour « 🧰 Mes skills » : `3 ✅ · 1 🧪 en cours · 4 📚` et le dernier ✅ ; None sans journal."""
+    """Pour « 🧰 Ma boîte à outils » : `3 ✅ · 1 🧪 en cours · 4 📚` et le dernier ✅ ; None sans journal."""
     try:
         tous = lire(racine, skill)
     except Refus:

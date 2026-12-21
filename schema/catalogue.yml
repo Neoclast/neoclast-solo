@@ -7,7 +7,7 @@ champs:
   format:       { requis: true,  valeurs: [atelier, cours, programme, mission, accompagnement, service] }
   public:       { requis: true,  format: "liste de [[cible]]" }
   prix:         { requis: true,  note: "seule source des prix ; le lint refuse tout € d'un brouillon absent d'ici" }
-  promesse:     { requis: true,  note: "BUILD · LEARN · LEAD : la proposition audible dans tout message" }
+  promesse:     { requis: true,  note: "la proposition audible dans tout message, dans ses mots" }
   contenu:      { requis: false }
   preuves:      { requis: false, note: "jamais une séance présentée comme déjà animée si elle ne l'a pas été" }
   vocabulaire_interdit: { requis: false, note: "ex. un mot que l'offre ne doit jamais porter" }

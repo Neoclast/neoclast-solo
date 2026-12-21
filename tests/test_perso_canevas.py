@@ -231,17 +231,17 @@ class RattacherApresCoup(Base):
 
 class DetacherInforme(Base):
     def test_detacher_informe_sans_bloquer(self):
-        self.assertTrue((self.d / ".claude/commands/relance.md").is_symlink())
-        code, out, _ = self.cli("detacher", "relance", "--quoi", "mes relances", "--pourquoi", "je la garde")
+        self.assertTrue((self.d / ".claude/commands/align.md").is_symlink())
+        code, out, _ = self.cli("detacher", "align", "--quoi", "mes relances", "--pourquoi", "je la garde")
         self.assertEqual(code, 0)
-        self.assertIn("ℹ️ aucun canevas rattaché à .claude/commands/relance.md : c'est une copie du moteur", out)
+        self.assertIn("ℹ️ aucun canevas rattaché à .claude/commands/align.md : c'est une copie du moteur", out)
         self.assertNotIn("⚠️ aucun canevas", out)
 
     def test_temoin_detachee_puis_dite_non_plus_rien(self):
         import perso
-        self.cli("detacher", "relance", "--quoi", "mes relances", "--pourquoi", "je la garde")
-        self.cli("canevas", ".claude/commands/relance.md", "non")
-        self.assertEqual(perso.sans_canevas(self.d, self.entree(".claude/commands/relance.md"), detache=True), "")
+        self.cli("detacher", "align", "--quoi", "mes relances", "--pourquoi", "je la garde")
+        self.cli("canevas", ".claude/commands/align.md", "non")
+        self.assertEqual(perso.sans_canevas(self.d, self.entree(".claude/commands/align.md"), detache=True), "")
 
 
 class Rattrapage(Base):

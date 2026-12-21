@@ -9,33 +9,49 @@ version: 1
 # qu'elle remplace (`remplace:`, en bas). commandes : celles des modules · installation : ce qu'un inconnu voit dans le
 # menu `/` (modules `toujours` + `problem` et `contribute` du socle) · skills_installation : les skills `toujours`.
 # 19/12/2026 : `installation` 13 → 17, sur décision du fondateur (tri de la coquille du 18/12, « 1 » du 19/12) :
-# l'alignement, le suivi des relances (/envoye, /relance), le courrier (/inbox) et /transmettre deviennent natifs,
+# l'alignement, le suivi des relances (/sent, /follow-up), le courrier (/inbox) et /handoff deviennent natifs,
 # le ménage de l'ordinateur sort de l'installation (docs/chantiers/2026-12-18-solo-coquille-tri.md §§ 4 et 5).
+# 21/12/2026 : `skills_installation` 4 → 10, `commandes` 27 → 20, `installation` 17 → 10, sur décision du fondateur
+# (tri de la coquille, § 6 et son « 1 » du 21/12) : sept commandes deviennent des skills natifs (interview, handoff,
+# sent, follow-up, pitch, inbox ; `/outils` rentre dans `outillage`). Le menu des commandes à raconter se réduit.
+# 21/12/2026 : `modules` 17 → 18, sur décision du fondateur (« Créer une partie product, je trouve ça pertinent ») :
+# le cahier des charges sort de l'installation et devient le module `product`, à activer.
+# 21/12/2026 : `commandes` 20 → 19 : `/jobs` rentre dans `/opportunity`, la porte unique de la prospection (tri § 25).
+# 21/12/2026 : `installation` 10 → 14, `skills_installation` 10 → 11, sur décision du fondateur (« la prospection […]
+# doit être proposé[e] d'office dans Solo […] de manière native », tri § 5 ; son « 1 » au § 25 : native sans toucher
+# aux trois autres commandes) : `/opportunity`, `/create-opportunities`, `/rdv`, `/entretien`, `prospecting`, `scoring`.
+# 21/12/2026 : `commandes` 19 → 16, `installation` 14 → 11 : le menu se plie (son « go 1 », tri § 36) —
+# `/create-opportunities` rentre dans `/opportunity organismes`, `/rdv` et `/entretien` deviennent le skill `rendez-vous`.
+# 21/12/2026 : `skills_installation` 11 → 12, sur décision du fondateur (son « go 1 » : plier le menu) : `/rdv` et
+# `/entretien` deviennent un seul skill natif, `rendez-vous`. Deux commandes de moins, un skill de plus.
 plafond:
-  commandes: 27
-  installation: 17
-  skills_installation: 4
-  modules: 17
+  commandes: 16
+  installation: 11
+  skills_installation: 12
+  modules: 18
 # Les modules retirés (19/12/2026) : un ancien nom, dans la ligne `modules:` d'une instance ou dans les réponses de
 # /installer, se lit comme le nouveau (`socle/modules.py` normaliser) ; vide = ce n'est plus un module, son dossier reste.
 # jobs → pipeline : un seul skill de prospection pour les clients, les missions et l'emploi, deux agents (tri § 5).
 anciens:
   jobs: pipeline
   famille: ""
+  catalogue: portfolio          # 21/12/2026 : des noms compris dans les deux langues ; les dossiers gardent le leur
+  veille: digest
+  rangement: cleanup
 modules:
   core:
     toujours: true
-    commandes: [routine-matin, routine-soir, hebdo, interview, boussole, update-assistant, transmettre]   # boussole (28/11/2026) : ce qui compte, l'ordre des projets ; transmettre (19/12 : natif, sorti du business plan)
+    commandes: [morning-routine, evening-routine, weekly-routine, focus-board, update-assistant]   # boussole (28/11/2026) : ce qui compte, l'ordre des projets ; transmettre (19/12 : natif, sorti du business plan)
     agents: []
-    skills: [modules, canevas, cahier-des-charges]   # modules : proposer d'activer (20/11) ; canevas : la méthode du savoir-faire (04/12) ; cahier-des-charges : du canevas au cahier des charges (08/12)
+    skills: [modules, canevas, interview, handoff]   # modules : proposer d'activer (20/11) ; canevas : la méthode du savoir-faire (04/12)
     configs: [alertes, interview]
     dossiers: [00-boussole, journal, suivi, _vues, famille, "<dossier>/manifeste", "<dossier>/plume/exemples", "<dossier>/matiere/convictions", "<dossier>/entretiens"]
   messages:                                # écrire un mail ou un message dans sa voix (28/11/2026) : pour tous, avec ou
     declencheurs: ["ecrire un mail", "ecris a", "reponds a", "message", "brouillon", "donner des nouvelles"]   # sans boîte connectée
     toujours: true                         # Plume et Greffier sortent de la prospection (décision de l'utilisateur) ;
-    commandes: [envoye, relance]           # sans boîte ni prospection, le brouillon est local (socle/brouillon.py) ;
+    commandes: []                          # sans boîte ni prospection, le brouillon est local (socle/brouillon.py) ;
     agents: [plume, greffier]              # le suivi des relances (19/12 : natif) avec ses fiches et sa loi
-    skills: []
+    skills: [sent, follow-up]
     configs: [lint, relances]
     dossiers: [journal/brouillons, 70-organisations, 80-personnes]
   pipeline:                                # la prospection (19/12/2026) : clients, missions ET emploi, un seul skill, deux agents
@@ -43,14 +59,15 @@ modules:
     # 19/12 : ceux de la recherche ; sans config/jobs.yml, `solo modules --pour` propose `--ajouter jobs`
     declencheurs_recherche: ["offre d emploi", "offres d emploi", "chercher un emploi", "chercher un job",
                              "chercher des missions", "candidature", "entretien d embauche"]
-    requiert: [messages]
-    commandes: [opportunite, create-opportunities, rdv, jobs, entretien]   # rdv : avant ET après (10/12, ex-merci-rdv) ; jobs, entretien : ex-module jobs
+    toujours: true                         # 21/12 : native (décision du fondateur) ; l'adresse d'envoi se demande au
+    requiert: [messages]                   # premier brouillon, plus à l'installation ; un côté sans cible ne part pas
+    commandes: [opportunity]               # 21/12 : la porte unique — /jobs, puis /create-opportunities (`organismes`), y sont rentrées
     agents: [atout, passeur, radar, souffleur, dix]   # clients et leads : atout, passeur · offres, missions, emploi : radar, souffleur, dix
-    skills: [prospection, scoring]
+    skills: [prospecting, scoring, rendez-vous]   # rendez-vous : avant ET après, entretien compris (ex-/rdv et /entretien, 21/12)
     configs: [jobs]
     dossiers: [journal/veille-offres, "<dossier>/assets"]
-  catalogue:
-    declencheurs: ["catalogue", "mes offres", "mes services"]   # `solo modules --pour` (20/11)
+  portfolio:                               # 21/12 : ex-catalogue ; ses dossiers gardent leur nom (40-catalogue)
+    declencheurs: ["catalogue", "portfolio", "mes offres", "mes services"]   # `solo modules --pour` (20/11)
     requiert: [pipeline]
     vient_avec: [pipeline]                 # 19/12 : choisir la prospection amène le catalogue, relié (tri § 3)
     commandes: []
@@ -65,42 +82,42 @@ modules:
     skills: []
     configs: [editorial]
     dossiers: [60-strategie/contenus/brouillons, 60-strategie/contenus/publies, journal/editorial, journal/retours]
-  discours:                                # /promoter (21/11/2026) : raconter ses projets et soi selon la cible ; pour tous,
+  discours:                                # /pitch (21/11/2026) : raconter ses projets et soi selon la cible ; pour tous,
     declencheurs: ["pitch", "pitchs", "mon discours", "elevator pitch", "promoter", "presenter mon projet", "me presenter"]   # `solo modules --pour` (20/11)
     toujours: true                         # chaque utilisateur est questionné dès l'installation (décision du 21/11) ; plus de requiert
-    commandes: [promoter]
+    commandes: []
     agents: []
-    skills: []
+    skills: [pitch]
     dossiers: [60-strategie/discours, 60-strategie/discours/pitchs]
   media:
     declencheurs: ["presse", "communique", "communique de presse", "journaliste", "journalistes", "medias"]   # `solo modules --pour` (20/11)
     requiert: [marketing, discours]
-    commandes: [presse]                    # les textes (vibe) et les médias (aim, `/presse media`) : 10/12
+    commandes: [press]                     # les textes (vibe) et les médias (aim, `/press media`) : 10/12
     agents: [vibe, aim]
-    skills: [presse]
+    skills: [press]
     configs: [medias]
     dossiers: [60-strategie/presse/communiques, 60-strategie/presse/dossiers]
-  alignement:                              # /aligner : CV, plateformes et supports d'un objectif, vérifiés contre l'ADN
+  alignement:                              # /align : CV, plateformes et supports d'un objectif, vérifiés contre l'ADN
     declencheurs: ["cv", "aligner", "mettre a jour mon cv", "profil malt"]   # `solo modules --pour` (20/11)
     toujours: true                         # 19/12 : natif, un principe de la méthode (« jamais deux endroits ») ; plus de requiert :
-    commandes: [aligner]                   # l'ADN seul est suivi, un discours absent n'est pas une erreur
+    commandes: [align]                     # l'ADN seul est suivi, un discours absent n'est pas une erreur
     agents: []
     skills: []
     configs: [objectifs]
     dossiers: [60-strategie/discours]
-  veille:
-    declencheurs: ["veille", "newsletters"]   # `solo modules --pour` (20/11)
+  digest:                                  # 21/12 : ex-veille ; le script et le dossier gardent leur nom (90-veille)
+    declencheurs: ["veille", "digest", "newsletters"]   # `solo modules --pour` (20/11)
     requiert: [email]                      # elle lit les boîtes classées par le tri (pour l'instant : pro et perso)
-    commandes: [veille]
+    commandes: [digest]
     agents: [kiosque]
     skills: []
     dossiers: [90-veille/digests, journal/veille]
   email:
     declencheurs: ["mails", "emails", "boite mail", "boite de reception", "courrier", "inbox"]   # `solo modules --pour` (20/11)
     toujours: true                         # 19/12 : natif ; les comptes se demandent au branchement, pas au module
-    commandes: [inbox]                     # toutes les boîtes : `/inbox tout` (10/12, ex-courrier)
+    commandes: []                          # toutes les boîtes : `/inbox tout` (10/12, ex-courrier)
     agents: [facteur, concierge]
-    skills: []
+    skills: [inbox]
     dossiers: [journal/courrier]
   admin:                                   # le relais d'expert (18/11/2026) : les questions des projets pour avocat,
     declencheurs: ["avocat", "expert comptable", "comptable", "dpo", "rgpd", "juridique"]   # `solo modules --pour` (20/11)
@@ -113,7 +130,7 @@ modules:
     declencheurs: ["me former", "formation", "apprendre", "m initier", "me perfectionner", "mettre a niveau", "remettre a niveau", "reviser", "cree moi une formation", "qcm", "quiz"]   # `solo modules --pour` (20/11)
     toujours: true
     paquet: true                           # extractible (contrat : tests/test_paquets.py) ; formation.py et ses frères formation_*.py
-    commandes: [formation]
+    commandes: [training]
     agents: []
     skills: []
     configs: [formation]
@@ -122,18 +139,18 @@ modules:
     declencheurs: ["objectif", "je veux atteindre", "mon objectif", "plan d action", "planifier", "retroplanning", "jalon", "jalons", "y arriver"]
     toujours: true
     paquet: true                           # extractible : objectif.py et objectif_plan.py (contrat tests/test_paquets.py)
-    commandes: [objectif]
+    commandes: [okr]
     agents: []
     skills: []
     configs: []
     dossiers: [objectifs]
   outils:                                  # les outils externes (20/11/2026) : pour tous, avant tout service hors du LLM ;
     declencheurs: ["outil", "outils", "quel outil", "logiciel", "abonnement", "plan gratuit",   # `solo modules --pour` (20/11)
-                   "mes comptes", "mon infrastructure", "infra", "hebergement", "nom de domaine", "abonnements", "quel compte", "ouvrir un compte"]   # le registre des comptes (09/12, C-036 ; `/outils compte` depuis le 10/12)
+                   "mes comptes", "mon infrastructure", "infra", "hebergement", "nom de domaine", "abonnements", "quel compte", "ouvrir un compte"]   # le registre des comptes (09/12, C-036 ; `/outillage compte` depuis le 10/12)
     toujours: true                         # autonome (aucun requiert), extractible en paquet à la naissance de l'agent
     paquet: true                           # extractible : contrat vérifié par tests/test_paquets.py ; avec lui,
     paquet_avec: [infra]                   # le registre des comptes (socle/infra.py, infra_scan.py), même contrat (10/12)
-    commandes: [outils]
+    commandes: []
     agents: []
     skills: [outillage]
     configs: [outils]
@@ -154,13 +171,19 @@ modules:
     agents: []
     skills: []
     dossiers: [20-ventures, business-plans]
-  rangement:                               # le ménage de l'ordinateur (25/11/2026) ; sur demande depuis le 19/12 (ClastHub, tri § 4)
+  cleanup:                                 # ex-rangement (21/12) ; le ménage de l'ordinateur (25/11/2026) ; sur demande depuis le 19/12 (ClastHub, tri § 4)
     declencheurs: ["menage", "bureau", "ranger", "rangement", "scan", "scanner", "disque", "espace disque", "faire de la place", "doublon", "doublons", "trier mes telechargements", "bazar", "menage de mon ordinateur", "ranger mon ordinateur", "cache", "caches"]   # photos, captures, onglets : à l'ouverture des lots 2 et 3
-    commandes: [clean-ordinateur]          # le ménage, le scan seul (`/clean-ordinateur scan`) : 10/12
+    commandes: [clean-computer]            # le ménage, le scan seul (`/clean-computer scan`) : 10/12
     agents: []
     skills: []
     configs: [rangement]
     dossiers: [journal/scan, journal/rangement, suivi/rangement]
+  product:                                 # 21/12/2026 : du canevas au cahier des charges d'un produit numérique, prêt pour
+    declencheurs: ["cahier des charges", "cdc", "requirements", "specifications", "specs de mon produit"]   # NeoClast Product Builder IA
+    commandes: []                          # sorti de l'installation sur décision du fondateur : à activer le jour où il sert.
+    agents: []                             # Une instance qui l'avait le garde (`herite:`, plus bas).
+    skills: [cdc-requirements]
+    dossiers: []
 # Les autres produits NeoClast (06/12/2026 ; l'utilisateur fondateur : « là où s'arrête le périmètre de l'un commence le
 # périmètre de l'autre »). Quand la demande sort de ce que l'assistant porte, `solo modules --pour` nomme le produit qui
 # y répond ; le skill `modules` le propose une fois, sans insister (`modules taire <produit>` : ne plus le proposer).
@@ -186,18 +209,55 @@ moteur:
 # du moteur ») et par `tests/test_plafond.py` (une commande hors de la liste V1 doit dire ce qu'elle remplace). Un
 # ancien nom ne revient jamais au moteur tant qu'il est ici ; la table ne se vide pas (une instance peut avoir dormi).
 remplace:
-  matin: routine-matin             # 02/12/2026
-  soir: routine-soir               # 02/12/2026
-  routine: routine-matin           # 10/12/2026 : un renvoi depuis le 02/11
-  postuler: opportunite            # 10/12/2026 : un renvoi depuis le 30/10
+  matin: morning-routine           # 02/12/2026, puis 21/12
+  soir: evening-routine            # 02/12/2026, puis 21/12
+  routine: morning-routine         # 10/12/2026 : un renvoi depuis le 02/11
+  postuler: opportunity            # 10/12/2026 : un renvoi depuis le 30/10
   emails-perso: "inbox --compte perso"   # 10/12/2026 : jamais installée ; la seconde boîte, c'est `/inbox --compte perso`
   courrier: "inbox tout"           # 10/12/2026 : « fais le courrier » la lance toujours
-  clean-bureau: clean-ordinateur   # 10/12/2026 : son alias
-  scan: "clean-ordinateur scan"    # 10/12/2026 : la CLI `scan` et `done scan` restent
-  merci-rdv: "rdv next"          # 10/12/2026
-  medias: "presse media"          # 10/12/2026 : la CLI `medias` et `done medias` restent
+  clean-bureau: clean-computer     # 10/12/2026 : son alias
+  scan: "clean-computer scan"      # 10/12/2026 : la CLI `scan` et `done scan` restent
+  merci-rdv: "rendez-vous next"    # 10/12/2026, puis 21/12
+  medias: "press media"           # 10/12/2026 : la CLI `medias` et `done medias` restent
   retours: "editorial retour"     # 10/12/2026 : la CLI `retours` reste
-  infra: "outils compte"          # 10/12/2026 : la CLI `infra` reste
+  infra: "outillage compte"          # 10/12/2026 : la CLI `infra` reste
+  # 21/12/2026 : des noms compris dans les deux langues (décision du fondateur). Les scripts et les dossiers gardent
+  # leur nom (`socle/boussole.py`, `00-boussole/`, `objectifs/`) : seule la commande tapée change.
+  routine-matin: morning-routine
+  routine-soir: evening-routine
+  hebdo: weekly-routine
+  boussole: focus-board
+  objectif: okr
+  formation: training
+  aligner: align
+  opportunite: opportunity
+  jobs: opportunity                # 21/12/2026 : la porte unique de la prospection ; la CLI `jobs` et `done jobs` restent
+  create-opportunities: "opportunity organismes"   # 21/12/2026 : même porte ; `done create-opportunities` reste
+  rdv: rendez-vous                 # 21/12/2026 : un skill natif, avant et après
+  entretien: "rendez-vous entretien"   # 21/12/2026 : une page de ce skill
+  # 21/12/2026 (tri de la coquille) : sept commandes sont devenues des skills natifs. Un skill se tape encore avec « / »
+  # (`/follow-up`), et l'assistant le lance aussi de lui-même quand le sujet arrive. Même nom des deux côtés : la
+  # commande est devenue un skill sans changer de nom.
+  relance: follow-up
+  envoye: sent
+  promoter: pitch
+  transmettre: handoff
+  outils: outillage
+  inbox: inbox
+  interview: interview
+  # 21/12/2026 : les commandes des modules, aux noms des deux langues. Les scripts gardent le leur (`solo veille`).
+  veille: digest
+  presse: press
+  clean-ordinateur: clean-computer
+# Un skill natif devenu module (21/12/2026) : l'instance qui portait ce skill reçoit le module, une fois, au premier
+# démarrage après la mise à jour. Rien ne se retire chez quelqu'un qui s'en servait. ancien skill → module.
+herite:
+  cahier-des-charges: product
+# Un skill renommé (21/12/2026) : ancien nom → nom d'aujourd'hui, dit au démarrage comme un renommage.
+skills_renommes:
+  presse: press
+  prospection: prospecting
+  cahier-des-charges: cdc-requirements
 # 16/12/2026 (C-054, décision B du fondateur) : les modes prennent les mots voulus — `rdv next`, `presse media`,
 # `editorial retour`, `outils compte` ; les anciens mots (`apres`, `medias`, `retours`, `comptes`) restent des synonymes.
 # Sortie sans remplaçante : `demandes` (10/12/2026), le circuit de liaison avec des projets qui ont une boîte `_INBOX/`,
@@ -228,9 +288,9 @@ boussole:
     revenus:
       titre: "Trouver des revenus"
       sous:
-        clients:  {titre: "Trouver des clients", modules: [pipeline], sert: {commandes: [opportunite, relance, rdv], agents: [atout, plume]}}
-        missions: {titre: "Trouver des missions (freelance)", modules: [pipeline], sert: {commandes: [jobs, entretien], agents: [radar, souffleur]}}
-        emploi:   {titre: "Trouver un travail (CDD, CDI, stage, alternance)", modules: [pipeline], sert: {commandes: [jobs, entretien], agents: [radar, souffleur, dix]}}
+        clients:  {titre: "Trouver des clients", modules: [pipeline], sert: {commandes: [opportunity], skills: [follow-up, rendez-vous], agents: [atout, plume]}}
+        missions: {titre: "Trouver des missions (freelance)", modules: [pipeline], sert: {commandes: [opportunity], skills: [rendez-vous], agents: [radar, souffleur]}}
+        emploi:   {titre: "Trouver un travail (CDD, CDI, stage, alternance)", modules: [pipeline], sert: {commandes: [opportunity], skills: [rendez-vous], agents: [radar, souffleur, dix]}}
     financement:
       titre: "Trouver du financement"
       sous:
@@ -245,22 +305,22 @@ boussole:
         contenus: {titre: "Créer du contenu adapté à la cible et au canal", modules: [marketing], sert: {commandes: [editorial], agents: [buzz]}}
         reseaux:  {titre: "Réseaux sociaux, pro ou perso", modules: [marketing], sert: {commandes: [editorial], agents: [buzz]}}
         video:    {titre: "Vidéos courtes", modules: [video], sert: {commandes: [video], agents: [clap]}}
-        presse:   {titre: "Presse et médias", modules: [media], sert: {commandes: [presse], agents: [vibe, aim]}}
+        presse:   {titre: "Presse et médias", modules: [media], sert: {commandes: [press], agents: [vibe, aim]}}
     reseau:
       titre: "Travailler et entretenir mon réseau"
       sous:
-        pro:   {titre: "Réseau professionnel (événements, prendre et donner des nouvelles)", modules: [pipeline], sert: {commandes: [rdv], agents: [plume, passeur]}}
+        pro:   {titre: "Réseau professionnel (événements, prendre et donner des nouvelles)", modules: [pipeline], sert: {skills: [rendez-vous], agents: [plume, passeur]}}
         perso: {titre: "Réseau personnel (soirées, vacances, nouvelles)", modules: [messages], sert: {agents: [plume]}}
     projets:
       titre: "Planifier des actions pour mes projets"
       sous:
-        avancer:     {titre: "Faire avancer un projet jusqu'au bout", modules: [objectif], sert: {commandes: [objectif]}}
-        transmettre: {titre: "Passer une note ou un plan à un projet", modules: [ventures], sert: {commandes: [transmettre]}}
+        avancer:     {titre: "Faire avancer un projet jusqu'au bout", modules: [objectif], sert: {commandes: [okr]}}
+        transmettre: {titre: "Passer une note ou un plan à un projet", modules: [ventures], sert: {skills: [handoff]}}
     formation:
       titre: "Me former"
       sous:
-        seul:  {titre: "Me former seul avec mon assistant", modules: [formation], sert: {commandes: [formation]}}
-        ecole: {titre: "Suivre une formation en école ou en centre (planning, cours, travaux de groupe)", modules: [formation], sert: {commandes: [formation]}}
+        seul:  {titre: "Me former seul avec mon assistant", modules: [formation], sert: {commandes: [training]}}
+        ecole: {titre: "Suivre une formation en école ou en centre (planning, cours, travaux de groupe)", modules: [formation], sert: {commandes: [training]}}
     connaissances:
       titre: "Acquérir, exploiter et créer des connaissances"
       sous:

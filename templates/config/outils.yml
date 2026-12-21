@@ -5,7 +5,7 @@
 # Ce que le moteur sait est DATÉ (`vu_le`) et périmé après `veille_jours` : une offre, un prix ou une licence change.
 # Une information périmée n'est jamais présentée comme actuelle ; elle est marquée « à revoir » et la veille la relève
 # (Context7 d'abord, sinon la documentation officielle). La veille PROPOSE une fiche, l'utilisateur tranche : jamais de
-# mise à jour automatique (même règle que config/outils-supports.yml, qui reste le catalogue des supports d'/aligner).
+# mise à jour automatique (même règle que config/outils-supports.yml, qui reste le catalogue des supports d'/align).
 #
 # Une fiche de l'instance (`outils/<id>.md`, écrite par `solo outils noter`) remplace la graine du même id.
 version: 1

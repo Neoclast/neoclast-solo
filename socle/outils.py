@@ -23,7 +23,7 @@ comme actuelle. Module autonome : il ne dépend d'aucun autre module (extractibl
   solo outils compte ouvrir|fermer <id> [--fait]
                                       les gestes jusqu'au bouton (l'utilisateur clique) ; `--fait`, après SON geste,
                                       note le compte ouvert ou fermé
-  solo outils --resume                la ligne de /routine-matin : rien quand aucune veille n'est due
+  solo outils --resume                la ligne de /morning-routine : rien quand aucune veille n'est due
   solo outils noter --file f.yml      la session propose une fiche, l'utilisateur dit oui : elle est écrite
                                       (`outils/<id>.md`, remplace la graine du même id) ; un refus n'écrit rien
   solo done outils                    refuse une fiche mal formée
@@ -257,7 +257,7 @@ def usages(racine: Path, commande: str) -> list[str]:
 def carte(c: dict) -> str:
     out = [f"🧰 OUTILS — {c['thematique']} : {c['but']}", f"Intention : {c['intention']} ({c['intention_dite']})"]
     if not c["outils"]:
-        return "\n".join(out + ["_aucun outil connu : veille à faire avant de choisir_ (`/outils`)"]) + "\n"
+        return "\n".join(out + ["_aucun outil connu : veille à faire avant de choisir_ (`/outillage`)"]) + "\n"
     out += ["| # | Outil | Accès | Plan | Limites | Coût | Relevé |", "|---|---|---|---|---|---|---|"]
     for i, x in enumerate(c["outils"], 1):
         releve = f"{x.get('vu_le')}{' ⚠️ à revoir' if x['a_revoir'] else ''}"
@@ -499,7 +499,7 @@ def resume_matin(v: list[dict]) -> str:
         return ""
     parts = [x["thematique"] + (f" ({', '.join(x['perimes'])} à relever)" if x["perimes"] else
                                 f" ({x['age']} j)" if x["age"] is not None else " (jamais faite)") for x in dues]
-    return "🧰 veille des outils due : " + ", ".join(parts) + " → /outils"
+    return "🧰 veille des outils due : " + ", ".join(parts) + " → /outillage"
 
 
 def ecran_veille(v: list[dict], aujourd: date) -> str:
@@ -595,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--racine", type=Path, default=None)
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     p.add_argument("--json", action="store_true")
-    p.add_argument("--resume", action="store_true", help="une ligne, pour /routine-matin")
+    p.add_argument("--resume", action="store_true", help="une ligne, pour /morning-routine")
     p.add_argument("--aide-noter", action="store_true")
     p.add_argument("--aide-mesure", action="store_true")
     a = p.parse_args(argv)

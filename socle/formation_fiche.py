@@ -44,7 +44,7 @@ OBJECTIFS = {"entretien": "tenir un entretien : expliquer à voix haute, sans no
              "maitrise": "maîtriser un outil ou une compétence : faire seul sur ses propres fichiers",
              "mise-a-niveau": "se remettre à niveau : comprendre ce que l'on fait déjà"}
 FORMATS = ("qcm", "ouvertes", "mixte")
-SEANCE_DUE = 7                      # jours sans séance sur une formation en cours → /routine-matin la propose
+SEANCE_DUE = 7                      # jours sans séance sur une formation en cours → /morning-routine la propose
 # 04/12 : le rythme que l'utilisateur choisit pour une formation (clé `cadence` du README), ajustable quand il veut.
 # Jours sans séance avant qu'elle soit due ; None = jamais proposée, il la demande. Absente : SEANCE_DUE.
 CADENCES = {"deux-par-jour": 0, "chaque-jour": 1, "tous-les-2-jours": 2, "chaque-semaine": 7, "a-la-demande": None}
@@ -312,7 +312,7 @@ def acquise(racine: Path, nom: str, preuve: str, aujourd: date) -> list[str]:
             raise Refus(f"{nom} est déjà acquise (le {fm.get('acquise')}) : rien à redéclarer")
         fm |= {"statut": "acquise", "acquise": aujourd.isoformat(), "preuve": preuve, "maj": aujourd.isoformat()}
         tracking.atomic_write(d / "README.md", rendre(fm, corps))
-        if fm.get("offre") and (racine / fm["offre"]).is_file():      # la vitrine de l'offre, comme `/entretien test`
+        if fm.get("offre") and (racine / fm["offre"]).is_file():      # la vitrine de l'offre, comme `/rendez-vous entretien test`
             o = racine / fm["offre"]
             tracking.atomic_write(o, o.read_text(encoding="utf-8").rstrip("\n")
                                   + f"\n\n🧪 testé le {aujourd:%d/%m/%Y} : formation « {fm['sujet']} » acquise — {preuve} "
@@ -361,7 +361,7 @@ def resume(lignes: list[dict]) -> str:
 def ecran(lignes: list[dict], aujourd: date) -> str:
     out = [f"🎓 FORMATIONS — {aujourd:%d/%m/%Y}", ""]
     if not lignes:
-        return "\n".join(out + ["Aucune formation. `/formation <sujet>` en crée une."]) + "\n"
+        return "\n".join(out + ["Aucune formation. `/training <sujet>` en crée une."]) + "\n"
     out += ["| Formation | Niveau | Lien | Séances | Dernier score | Depuis | Échéance | État |", "|---|---|---|---|---|---|---|---|"]
     for x in lignes:
         lien = x["projet"] or (Path(x["offre"]).stem if x["offre"] else "—")

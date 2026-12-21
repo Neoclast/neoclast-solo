@@ -1,4 +1,4 @@
-"""/promoter (21/11/2026) : une fiche par sujet × public, trois formats, chaque affirmation reliée à une preuve précise
+"""/pitch (21/11/2026) : une fiche par sujet × public, trois formats, chaque affirmation reliée à une preuve précise
 (valeur, période, périmètre), seule une preuve citée qui change fait relire, rien sans « appliquer ». Fixtures fictives."""
 import contextlib
 import io

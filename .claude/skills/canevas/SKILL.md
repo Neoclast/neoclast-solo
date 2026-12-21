@@ -71,22 +71,22 @@ l'outil que les entrepreneurs utilisent le plus pour mettre une idée ou une act
 de neuf cases : ce que tu apportes, à qui, comment, et ce qui manque encore. Je te le montre d'abord sur un exemple ;
 le même modèle servira pour chacun de tes projets. » Puis l'exemple fourni, « Maîtriser mon assistant », en neuf lignes, chaque case
 nommée en anglais, en français et en mots simples. Le compte des notions se lit, jamais inventé :
-`python3 scripts/<cli>.py formation maitrise les-bases-de-ton-assistant` (le premier jour : 0 sur 6). À l'écran :
+`python3 scripts/<cli>.py formation maitrise les-bases-de-ton-assistant` (le premier jour : 0 sur 9). À l'écran :
 `python3 scripts/<cli>.py canevas montrer exemple` (ces mêmes lignes, le compte lu), après avoir ouvert sa page.
 
 ```
 Value proposition · Ce que j'apporte    Un assistant qui fait avancer mes projets, pas à pas, à ma façon
-                                        (objectif : savoir m'en servir seul, sans mode d'emploi · <n> notions comprises sur 6 aujourd'hui,
+                                        (objectif : savoir m'en servir seul, sans mode d'emploi · <n> notions comprises sur 9 aujourd'hui,
                                         le compte seulement une fois la formation créée)
 Customer segments · Pour qui            Moi : mes projets pro et perso
 Channels · Par où                       Là où je lui écris et où je lui parle : l'app Claude, sur mon ordinateur
                                         (ensuite, si je veux : mon téléphone, VS Code ou le terminal ; sous Codex :
                                         l'app Codex, puis VS Code ou le terminal)
 Customer relationships · Le lien        Il organise, il analyse, il prépare. Je décide.
-Key activities · Ce que je fais         Fixer mes projets et mes priorités dans ma boussole · lancer ma routine du matin,
-                                        ma première commande · créer mon premier skill, puis les suivants · décider :
+Key activities · Ce que je fais         Fixer mes projets et mes priorités dans mon focus · lancer ma routine du matin,
+                                        ma première command · créer mon premier skill, puis les suivants · décider :
                                         valider ou corriger, tout en améliorant mon assistant
-Key resources · Ce sur quoi je m'appuie Ma boîte à outils : boussole, skills, commandes, agents, puis sous-agents et hooks
+Key resources · Ce sur quoi je m'appuie Ma boîte à outils : focus, commands, skills, modules, agents, puis sub-agents et hooks
                                         (clique sur un mot pour sa définition) · ce qu'il sait de moi : mes fiches, rangées
                                         au fil de nos échanges · proposition de ton assistant : mes documents pro et perso,
                                         que je mets à sa disposition
@@ -145,7 +145,7 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   Ce qui n'a pas de canevas (un ancien métier, des missions) se relie par `nom` au lieu de `canevas`, en pointillé ;
   `groupe` rassemble plusieurs liens dans une case du schéma. Pour ajouter ces clés à un canevas posé sans le
   re-poser entier : `canevas poser <nom> --dit <f> --ajout intro,relie` (le reste du fichier ne bouge pas).
-  Les `publics` du 🎤 se règlent sur le projet ou son savoir, à la boussole ; seuls les formats validés s'affichent.
+  Les `publics` du 🎤 se règlent sur le projet ou son savoir, au focus ; seuls les formats validés s'affichent.
 - **Une ligne, ses citations, le privé** (lot C, 16/12) : une ligne peut porter un `id` (on la cite par lui) ;
   `ressource: <chemin>#<ancre>` cite un document de l'instance, qui se déplie sur la page (R5 : citer, jamais recopier ;
   un dossier privé ne se déplie jamais de lui-même) ; `segment: <id>` cite un segment défini une fois (`canevas segment
@@ -227,7 +227,7 @@ va dans le skill (§ L'objectif) et dans un objectif. **Avant de le poser**, le 
 de faire grandir autre chose que ce canevas (une communauté, une entreprise, une audience), demande « ce chiffre
 mesure-t-il ce que tu construis, ou l'entreprise qui le porte ? » — l'objectif va au canevas de ce qu'il mesure. Puis :
 `python3 scripts/<cli>.py objectif nouveau <slug> --projet <id du projet> --objectif "<sa phrase>"` (ses jalons se
-construiront avec `/objectif`, plus tard), avec son **ancre** sur le canevas de ce qu'il mesure (`ancre: {canevas: <nom court>, case: apporte | fais |
+construiront avec `/okr`, plus tard), avec son **ancre** sur le canevas de ce qu'il mesure (`ancre: {canevas: <nom court>, case: apporte | fais |
 appui | rapporte}`) : les deux restent liés. La notion d'OKR (objectifs et résultats clés) ne s'enseigne pas ce jour-là :
 elle viendra au premier bilan ; quand l'objectif prend ses résultats clés chiffrés (forme okr), le canevas le montre à
 part (§ Un canevas qui a un OKR).
@@ -258,7 +258,7 @@ allés dans le canevas, le skill disait encore « à préciser au premier lancem
 
 Mécanique, dans l'instance :
 - `.claude/skills/<nom>/SKILL.md`, un nom que le moteur ne porte pas, **proposé en plusieurs** (trois noms courts, en lettres ; il choisit ou corrige, et sa façon de nommer te guide pour les suivants) ; il **se sert d'abord de ce qui existe**
-  (boussole, échéances, `/objectif`, fonds, messages, routines) et n'ajoute que ce qui lui est propre ;
+  (boussole, échéances, `/okr`, fonds, messages, routines) et n'ajoute que ce qui lui est propre ;
 - son dossier de travail, avec un numéro libre (lire les dossiers présents d'abord) ;
 - **le SKILL.md s'écrit avec ton outil d'écriture de fichiers** (Write sous Claude, jamais une commande du terminal :
   le bac à sable du terminal refuse `.claude/`) ; l'outil peut lui demander une autorisation, un clic, qui vaut son
@@ -314,7 +314,7 @@ lances jamais de recherche pour nourrir un skill : tu ranges ce qui arrive.
 2. Les deux questions à choix de la notion (la commande de la ligne 📖), une à la fois.
 3. Après ses réponses, son rythme d'apprentissage (la ligne 🕰️), une seule question.
 4. « Une seule chose d'abord : on commence par <sa priorité n° 1> ; le reste viendra au fil. »
-5. Le premier matin (`/routine-matin`), qui part de ce skill.
+5. Le premier matin (`/morning-routine`), qui part de ce skill.
 
 ## Un outil, pas une offre : le canevas d'abord, sans exception
 
@@ -337,22 +337,22 @@ déjà écrit sans canevas, `perso` le signale une fois : tu le proposes en une 
 
 L'utilisateur fondateur, le 11/12 : « il faudrait que Solo […] soit capable de me demander où est-ce que ça se classe
 et me proposer des solutions » ; le 15/12 : « tous les Canvas ne vont pas correspondre forcément aux priorités de la
-Boussole ». Les canevas vivent dans `canevas/`, hors de la boussole : elle range ce qui se dispute son temps, pas ses
+Boussole ». Les canevas vivent dans `canevas/`, hors du focus : il range ce qui se dispute son temps, pas ses
 savoir-faire. Quand le rattachement n'est pas évident, une question fermée, ta reco en premier :
-**A** un projet de la boussole (le canevas porte son `projet`) · **B** hors boussole : une capacité de l'assistant
+**A** un projet du focus (le canevas porte son `projet`) · **B** hors focus : une capacité de l'assistant
 lui-même (`hors_boussole: assistant`) ou un savoir à lui, un métier, des engagements (`hors_boussole: savoir`), le
-`projet` le nommant · **C** un nouveau projet, proposé à la boussole (`boussole --issues`, sur son « appliquer »).
+`projet` le nommant · **C** un nouveau projet, proposé au focus (`boussole --issues`, sur son « appliquer »).
 Un refus de `canevas poser` ne se contourne **jamais** en prenant le seul projet accepté : il se pose en question.
 
 **Quatre étages sur la page** (17/12, « là, c'est un gros fourre-tout ») : branche › savoir › projet, et les skills à
 part. Le canevas d'un skill porte `skill: <nom>` : il n'est **jamais** dans la grille des projets, il est sur
-« 🧰 Mes skills », branché sur les lignes de projets qui le citent (`execute: skill:<nom>`) — c'est ce champ qui
+« 🧰 Ma boîte à outils », branché sur les lignes de projets qui le citent (`execute: skill:<nom>`) — c'est ce champ qui
 greffe un skill sur un projet. Un moyen qui sert plusieurs projets (contenu, médias, fabrique) porte `nature: moyen`
 et ses `relie` de sens `sert`. Le canevas de l'assistant (`hors_boussole: assistant`, sans `skill:`) est en tête de
-« Mes skills » : l'assistant n'est pas une branche.
+« Ma boîte à outils » : l'assistant n'est pas une branche.
 
 ## Un canevas qui a un cahier des charges : les deux restent alignés
-Un canevas dont un cahier des charges est né (skill `cahier-des-charges`) lui est lié : le cahier des
+Un canevas dont un cahier des charges est né (skill `cdc-requirements`) lui est lié : le cahier des
 charges le cite (ligne « Canevas d'origine »), et `canevas` (la liste) dit où il est. L'utilisateur fondateur, le
 07/12/2026 : « lorsque l'on modifie une canvas qui est liée à un cahier des charges, il faut que les deux soient
 parfaitement alignés ». Toute décision qui change l'un change l'autre, **dans le même tour** : d'abord le canevas (la
@@ -380,7 +380,7 @@ pour le canevas, le cahier des charges, une stratégie, tout ce qui se construit
    doute, une question : « ça s'écrit comment ? ». Sa réponse va à son lexique (`lexique ajouter <nom> --vu
    "<forme dictée>"`, C-069 F) : la fois suivante, le carnet le propose de lui-même.
 
-Sur « 🧰 Mes skills », un skill est **branché** quand une ligne d'un canevas de **projet** le cite
+Sur « 🧰 Ma boîte à outils », un skill est **branché** quand une ligne d'un canevas de **projet** le cite
 (`execute: skill:<nom>`) ; les lignes du canevas de l'assistant et celles des moyens ne comptent pas. Le compteur
 « n sans projet » en tête de la vue suit cette règle (C-079 B) : c'est lui qu'on cite, jamais un compte fait à la main.
 
@@ -392,7 +392,7 @@ page, ou un script qui charge une ressource, est refusé.
 ## Avant un canevas neuf : le test du doublon
 
 Avant de **proposer** un canevas qui n'existe pas (« un canevas au-dessus », « un canevas pour tout ça »), chaque
-ligne candidate se cherche là où elle pourrait déjà vivre : ses autres canevas, sa boussole, ses branches. Tu montres
+ligne candidate se cherche là où elle pourrait déjà vivre : ses autres canevas, son focus, ses branches. Tu montres
 le tableau « ligne → où elle existe déjà » (ou « nulle part »). Quand la plupart vivent ailleurs, tu proposes de
 **séparer ou de déplacer** (un canevas coupé en deux, une ligne qui change de canevas, sans en recopier aucune),
 jamais d'en créer un de plus. Un canevas neuf ne se propose que pour des lignes qui ne vivent nulle part. Mesuré
@@ -425,13 +425,13 @@ une carte, chacun nommant les autres.
 L'utilisateur fondateur, le 08/12/2026 (C-031) : « le but avec Neoclast, c'est à l'origine, c'est de lier les OKR à
 la canvas […] si mon OKR change, il faut l'aligner avec la canvas. Mais en tout cas, les deux sont toujours liés » ;
 « lorsque je clique sur OKR, on puisse avoir accès directement à un artefact avec les OKR et les différents sprints ».
-Un OKR est un objectif de `/objectif` de forme okr, **rattaché à une seule case** de son canevas (`ancre` : ce que
+Un OKR est un objectif de `/okr` de forme okr, **rattaché à une seule case** de son canevas (`ancre` : ce que
 j'apporte · ce que je fais · ce sur quoi je m'appuie), comme dans NeoClast App. **Ses cibles ne vivent que là** :
 jamais recopiées sur une case (ni « Ce que ça rapporte »), ni dans le cahier des charges, ni dans un skill. La page
 du canevas le montre **à part** (« Ton OKR »), avec ses résultats clés et un lien qui s'ouvre sur sa page (ses
 résultats clés, ses sprints, ses jalons) ; `canevas montrer` le dit aussi. Pour le lien privé : `objectif page <slug>
 --lien`, publiée en lien privé, puis `objectif lien <slug> <adresse>` ; republie ensuite la page du canevas, qui y
-renvoie. Un OKR qui change passe par `/objectif` (une trajectoire, son oui) : le canevas le montre de lui-même, rien à
+renvoie. Un OKR qui change passe par `/okr` (une trajectoire, son oui) : le canevas le montre de lui-même, rien à
 recopier. **Changer de case** (l'ancre) change le critère : une trajectoire, jamais en silence.
 **Un OKR qui se joue en publiant** (posts, articles, lettres, quel que soit le réseau — C-034) appelle d'office la
 boucle de retour des publications : tu la proposes au moment où l'OKR ou sa stratégie s'écrit (`/editorial retour`, son

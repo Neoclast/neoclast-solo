@@ -1,4 +1,4 @@
-# Presse : un communiqué ou un dossier de presse, du brouillon à la diffusion — /presse (équipe média, 03/11/2026).
+# Presse : un communiqué ou un dossier de presse, du brouillon à la diffusion — /press (équipe média, 03/11/2026).
 type: presse
 chemin: "60-strategie/presse/<dossier>/<slug>.md"   # slug : AAAA-MM-JJ-<venture>-<objet>[-vN]
 dossier: { selon: genre, communique: communiques, pitch: communiques, dossier: dossiers }   # <dossier> du chemin, choisi par le champ

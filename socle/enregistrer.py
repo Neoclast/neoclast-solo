@@ -155,7 +155,7 @@ def apres_commande(racine: Path, commande: str) -> str:
     lignes = []
     propres = [f for f in fait if f != ".gitignore"]
     if propres:
-        lignes.append(f"📦 enregistré dans git : {len(propres)} fichier(s) écrits par /{commande}")
+        lignes.append(f"📦 enregistré dans git : {len(propres)} fichier(s) de ce travail")
     if ".gitignore" in fait:
         lignes.append("🔒 .gitignore : les pièces personnelles (passeport, carte d'identité, RIB…) sont désormais exclues de git")
     if ecartes:

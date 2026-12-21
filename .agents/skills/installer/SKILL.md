@@ -1,6 +1,6 @@
 ---
 name: "installer"
-description: "Créer un assistant neuf : le questionnaire (une question à la fois, « je passe » toujours possible), les réponses relues par l'utilisateur, puis `solo init` qui installe seulement les modules choisis, verrous compris, et un premier /routine-matin. N'envoie rien, ne crée aucun compte."
+description: "Créer un assistant neuf : le questionnaire (une question à la fois, « je passe » toujours possible), les réponses relues par l'utilisateur, puis `solo init` qui installe seulement les modules choisis, verrous compris, et un premier /morning-routine. N'envoie rien, ne crée aucun compte."
 ---
 <!-- GÉNÉRÉ par solo init (neoclast-solo) pour Codex — ne pas éditer : la vérité est .claude/commands/installer.md -->
 

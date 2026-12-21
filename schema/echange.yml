@@ -4,7 +4,7 @@ type: echange
 chemin: "70-organisations/<slug>/echanges/AAAAMMJJ_<type_echange>.md"
 statut: { valeurs: [brouillon, envoye, recu], ouvert: [brouillon] }
 champs:
-  type_echange:  { requis: true,  valeurs: [candidature, relance-1, relance-2, reponse, maj-offre, proposition, remerciement, linkedin, recu], note: "reponse = l'utilisateur répond à leur réponse (/inbox ④ → /envoye), 28/10" }
+  type_echange:  { requis: true,  valeurs: [candidature, relance-1, relance-2, reponse, maj-offre, proposition, remerciement, linkedin, recu], note: "reponse = l'utilisateur répond à leur réponse (/inbox ④ → /sent), 28/10" }
   opportunite:   { requis: false, format: "[[AAAAMMJJ_<contrat>_<poste>]]" }
   destinataire:  { requis: "si statut != recu",  format: "[[personne]] ou adresse générique" }
   canal:         { requis: true,  valeurs: [email_pro, email_perso, linkedin, plateforme, formulaire] }
@@ -20,11 +20,11 @@ champs:
   lint:          { requis: false, note: "résultat du lint-brouillon : ok | liste des critères en échec" }
   brouillon_gmail: { requis: false, note: "id du brouillon Gmail (create_draft) ; `done inbox` relie chaque brouillon de la passe à son échange et le relinte (Phase 4, 28/10)" }
   strategie:     { requis: false, valeurs: [commerciale, job_mission, medias], note: "le discours (60-strategie/discours/) ; déduit du pipeline de l'organisation si absent : intervention ou une venture → commerciale, jobs → job_mission, media → medias (03/11/2026)" }
-  capitalise:    { requis: false, note: "posé par /envoye ② : AAAA-MM-JJ → fichier(s) de <dossier du protagoniste>/plume/, ou « sans objet — texte de Claude envoyé sans retouche » ; absent sur un envoye = à rattraper (/envoye liste)" }
+  capitalise:    { requis: false, note: "posé par /sent ② : AAAA-MM-JJ → fichier(s) de <dossier du protagoniste>/plume/, ou « sans objet — texte de Claude envoyé sans retouche » ; absent sur un envoye = à rattraper (/sent liste)" }
 regles:
   - "recu : le corps est le texte exact reçu, jamais résumé ni reformulé ; posé par `fiche new` sur déclaration de l'utilisateur et preuve ; gelé ensuite (texte, de, recu_le, preuve, statut)"
   - "le corps du fichier est le texte exact du message ; un brouillon qui passe envoye n'est plus modifié"
-  - "envoye ⇒ une action de relance datée existe dans etat.json, `fiche:` = l'opportunité (ou l'échange si aucune opportunité) (règle /envoye et /create-opportunities)"
-  - "l'utilisateur envoie, toujours : la CLI n'a aucun outil d'envoi ; `envoye` est posé par /envoye sur sa déclaration + preuve"
+  - "envoye ⇒ une action de relance datée existe dans etat.json, `fiche:` = l'opportunité (ou l'échange si aucune opportunité) (règle /sent et /opportunity organismes)"
+  - "l'utilisateur envoie, toujours : la CLI n'a aucun outil d'envoi ; `envoye` est posé par /sent sur sa déclaration + preuve"
   - "une version retouchée par l'utilisateur avant envoi alimente <dossier du protagoniste>/plume/exemples/ (ex-greffier, devenu CLI `solo style-diff`)"
 vues_generees: [relances-du-jour.md, en-attente.md]

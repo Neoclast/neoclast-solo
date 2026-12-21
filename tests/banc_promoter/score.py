@@ -1,4 +1,4 @@
-"""Compter le banc A/B de /promoter : questions répétées, affirmations chiffrées reliées à une preuve qui les soutient.
+"""Compter le banc A/B de /pitch : questions répétées, affirmations chiffrées reliées à une preuve qui les soutient.
 
   uv run python tests/banc_promoter/score.py <dossier de sortie de banc.sh>
 

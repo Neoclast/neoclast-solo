@@ -97,7 +97,7 @@ def retirer(cap: dict, pid: str, racine: Path, etat: dict | None, refus: type[Ex
     """Retire `pid` du cap (le cap est modifié sur place) et rend les lignes de l'AVANT → APRÈS, dépendances comprises."""
     par_id = {p.get("id"): p for p in cap.get("projets") or []}
     if pid not in par_id:
-        raise refus(f"retirer_projets : {pid!r} n'est pas un projet de la boussole")
+        raise refus(f"retirer_projets : {pid!r} n'est pas un projet du focus")
     fils = enfants(cap, pid)
     if fils:
         raise refus(f"retirer_projets : {par_id[pid].get('nom') or pid} a des sous-projets "
@@ -106,7 +106,7 @@ def retirer(cap: dict, pid: str, racine: Path, etat: dict | None, refus: type[Ex
     cap["projets"] = [p for p in cap["projets"] if p.get("id") != pid]
     avant = len(cap.get("cap") or [])
     cap["cap"] = [e for e in cap.get("cap") or [] if pid not in (e.get("projet"), e.get("devant"))]
-    lignes = [f"projet retiré de la boussole : {nom}"]
+    lignes = [f"projet retiré du focus : {nom}"]
     if avant != len(cap["cap"]):
         lignes.append(f"  ses passages retirés avec lui : {avant - len(cap['cap'])}")
     toiles = _canevas_de(racine, pid)
@@ -183,7 +183,7 @@ def clore(cap: dict, pid: str, racine: Path, jour, etat: dict | None, refus: typ
     elif p is not None:
         lignes.append("  pas de maison déclarée (`maison:`) : aucun dossier ne se déplace")
     tete = retirer(cap, pid, racine, etat, refus)
-    return [tete[0].replace("projet retiré de la boussole", "projet clos"), *lignes, *tete[1:]], deplacement
+    return [tete[0].replace("projet retiré du focus", "projet clos"), *lignes, *tete[1:]], deplacement
 
 
 BRANCHES = Path("config/branches.yml")

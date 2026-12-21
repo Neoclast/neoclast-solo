@@ -1,6 +1,6 @@
 ---
 name: outillage
-description: Avant toute commande qui se sert d'un service externe à Claude ou Codex (voix de synthèse, générateur d'images, moteur de rendu, transcription…), montrer la carte 🧰 OUTILS — les outils comparés en accès, plan gratuit, limites, coût et date du relevé — et laisser l'utilisateur choisir selon son intention (s'initier, coût le plus bas, capitaliser). Une seule façon de proposer un outil, partagée par toutes les commandes. Ne crée aucun compte, n'achète rien, n'écrit aucune fiche.
+description: "Avant toute commande qui se sert d'un service externe à Claude ou Codex (voix de synthèse, générateur d'images, moteur de rendu, transcription…), montrer la carte 🧰 OUTILS — les outils comparés en accès, plan gratuit, limites, coût et date du relevé — et laisser l'utilisateur choisir selon son intention (s'initier, coût le plus bas, capitaliser). Une seule façon de proposer un outil, partagée par toutes les commandes. Ne crée aucun compte, n'achète rien, n'écrit aucune fiche. Aussi quand l'utilisateur demande ses outils ou ses comptes (« mes outils », « quel compte pour X », « quel outil pour la voix ») : le registre, la veille des relevés et le registre des comptes sont dans registre.md."
 ---
 
 # Outillage : un outil externe ne s'utilise qu'après sa carte
@@ -23,7 +23,7 @@ fois que la carte dit « à revoir ». Une commande qui ne sort pas du LLM n'aff
 3. **Montrer la carte telle quelle**, puis ta recommandation en une ligne : le premier outil, et pourquoi pour **cette**
    intention. Si un outil interne au LLM ou local fait le travail, il passe d'abord : on ne sort de son environnement
    que si ça apporte quelque chose qu'on peut nommer.
-4. **Un relevé « ⚠️ à revoir »** ou une thématique sans outil : le dire, et proposer la veille (`/outils`) avant tout
+4. **Un relevé « ⚠️ à revoir »** ou une thématique sans outil : le dire, et proposer la veille (`/outillage`) avant tout
    compte ou achat. Tu peux continuer avec un outil local et gratuit déjà connu, jamais t'engager sur une information
    périmée.
 5. L'utilisateur choisit. Tu continues la commande avec son choix.
@@ -43,7 +43,12 @@ d'exemples dans ses canevas.
   reste passe par la veille (Context7, puis la documentation officielle).
 - Ouvrir ou fermer un compte, accepter des conditions, saisir une carte ou un mot de passe : tu prépares jusqu'au
   bouton, l'utilisateur clique.
-- Écrire une fiche d'outil sans son accord (`outils noter` vient après son « oui », dans `/outils`).
+- Écrire une fiche d'outil sans son accord (`outils noter` vient après son « oui », dans `/outillage`).
 - Coller une clé d'API dans une fiche ou dans `config/` : une clé vit dans `.env.local` à la racine de l'instance (ignoré par git, `chmod 600`) ou dans l'environnement (Doppler en option), jamais dans une fiche ni dans `config/`.
 - Lancer un appel payant ou un envoi de données sans avoir montré le coût et ce qui part, puis obtenu l'accord sur
   ce montant (`--accord <montant>`).
+
+## Le registre, la veille, les comptes
+Quand l'utilisateur demande ses outils ou ses comptes, ou tape `/outillage` (seul, `choisir <thématique>`, `pour
+<commande>`, `compte`) : lis `registre.md`, à côté de ce fichier, et suis-le. C'était la commande `/outillage` jusqu'au
+21/12/2026 ; la CLI garde son nom (`outils`, `infra`).

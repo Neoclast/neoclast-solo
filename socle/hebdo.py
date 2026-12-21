@@ -58,7 +58,7 @@ AIDE_ISSUES = """Fichier YAML : la réponse unique de l'utilisateur, puis une is
 
 ordre: confirme                      # l'ordre tient. S'il le corrige (28/11) : le même bloc que `boussole --issues`, sans
                                      # `issue` — ordre: {cles: [projets, sortant]} (familles du matin), {ordre: [livre, atelier]}
-                                     # (projets), {passages: [...]} ; c'est la même écriture que /boussole, sur son « appliquer »
+                                     # (projets), {passages: [...]} ; c'est la même écriture que /focus-board, sur son « appliquer »
 euros: "…"                          # facultatif : seulement pour CORRIGER le calcul (ses mots, mot pour mot)
 menage: {vide: true}                 # relevé sans nouvel expéditeur ; sinon {lot: 3} une fois le lot validé et exécuté
 weekend: "ok"                        # ou ce qu'il ajoute, mot pour mot
@@ -142,7 +142,7 @@ def bilan(racine: Path, aujourd: date, tout: list) -> dict:
 
 
 def tendance(racine: Path, sem: str) -> list[dict]:
-    """Les 4 semaines d'avant : passoire relevée à l'ouverture de chaque /hebdo."""
+    """Les 4 semaines d'avant : passoire relevée à l'ouverture de chaque /weekly-routine."""
     out = []
     for p in sorted((racine / JOURNAL).glob("*-S*.md")):
         if p.stem < sem:
@@ -256,7 +256,7 @@ def releve(racine: Path, aujourd: date, avec_agenda: bool = True) -> dict:
         "ordre": ordre(racine, aujourd),
         "menage": menage(racine, sem),
         "ordinateur": ordinateur(racine, aujourd),
-        "cloture": cloture.rappel(racine, aujourd),        # C-066 : le mois d'avant à clore, au premier /hebdo du mois
+        "cloture": cloture.rappel(racine, aujourd),        # C-066 : le mois d'avant à clore, au premier /weekly-routine du mois
         "weekend": {"jours": [d.isoformat() for d in jours],
                     "agenda": agenda_weekend(racine, jours) if avec_agenda else {"repli": "agenda non lu (--sans-agenda)"},
                     "dates": perso_dates(racine, aujourd)},
@@ -308,7 +308,7 @@ def preparer(racine: Path, donnees: dict, aujourd: date) -> tuple[dict, dict]:
     corrige = ordre_corrige(racine, donnees, aujourd)        # contrôlé ici : un refus de la boussole n'écrit rien
     if donnees.get("ordre") != "confirme" and corrige is None:
         raise Refus("`ordre: confirme` attendu, ou la correction de l'ordre (`hebdo --aide-issues`) : elle passe par "
-                    f"l'écriture de la boussole, avec le GO de {instance.prenom()}")
+                    f"l'écriture du focus, avec le GO de {instance.prenom()}")
     if not str(donnees.get("weekend") or "").strip():
         raise Refus(f"`weekend` manque (« ok » ou ce que {instance.prenom()} ajoute)")
     m = donnees.get("menage") or {}
@@ -413,7 +413,7 @@ def equilibre(fm: dict) -> str:
 
 def ordre_corrige(racine: Path, donnees: dict, aujourd: date) -> dict | None:
     """L'ordre corrigé depuis l'hebdo (28/11/2026, décision de l'utilisateur) : le plan de `boussole.preparer`, la même
-    écriture que /boussole — même fichier, même ligne d'historique. None quand l'ordre est seulement confirmé."""
+    écriture que /focus-board — même fichier, même ligne d'historique. None quand l'ordre est seulement confirmé."""
     o = donnees.get("ordre")
     if not isinstance(o, dict):
         return None
@@ -436,7 +436,7 @@ def confirmer_ordre(racine: Path, aujourd: date, texte: str | None = None) -> st
 
 
 def _avec_projets(candidat: dict, corrige: dict) -> dict:
-    """Les projets que la boussole vient d'ajouter au suivi restent dans l'état que l'hebdo enregistre ensuite."""
+    """Les projets que le focus vient d'ajouter au suivi restent dans l'état que l'hebdo enregistre ensuite."""
     if corrige.get("etat") is None:
         return candidat
     connus = {p["id"] for p in candidat["projects"]}
@@ -537,7 +537,7 @@ def ecran(r: dict) -> str:
         frais = o_["jours"] is not None and o_["jours"] < 7
         out.append("🖥️ ORDINATEUR " + (f"scan du {date.fromisoformat(o_['dernier']):%d/%m}" if o_["dernier"] else "jamais scanné")
                    + ("" if frais else f" — à relancer : `{instance.commande()} scan`")
-                   + (f" · {o_['a_revenir']} dossier(s) à revoir → /clean-ordinateur scan" if o_["a_revenir"] else "")
+                   + (f" · {o_['a_revenir']} dossier(s) à revoir → /clean-computer scan" if o_["a_revenir"] else "")
                    + ("".join(f" · ⚠️ {a}" for a in o_["alertes"])))
     if r.get("cloture"):
         out.append(f"📦 MOIS       {r['cloture']}")

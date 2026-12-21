@@ -28,7 +28,7 @@ class PremierMatin(unittest.TestCase):
         self.assertIn("Mon atelier", g[0])
         self.assertIn("priorité n° 1", g[0])
         self.assertIn("Plus tard", next(x for x in g if "pitch" in x))
-        self.assertFalse(any("/boussole" in x for x in g))            # il vient de dire ce qui compte : on ne le redemande pas
+        self.assertFalse(any("/focus-board" in x for x in g))            # il vient de dire ce qui compte : on ne le redemande pas
 
     def test_temoin_qui_cherche_un_poste_garde_le_pitch_en_tete(self):
         g = brief_accueil.gestes({"modules": ["jobs", "pipeline"], "recherche": "un CDI", "cap": CAP}, PITCH)
@@ -38,7 +38,7 @@ class PremierMatin(unittest.TestCase):
     def test_temoin_sans_projet_rien_ne_change(self):
         g = brief_accueil.gestes({"modules": []}, PITCH)
         self.assertIn("pitch court", g[0])
-        self.assertTrue(any("/boussole" in x for x in g))
+        self.assertTrue(any("/focus-board" in x for x in g))
 
 
 class Conseil(unittest.TestCase):
@@ -85,15 +85,46 @@ class Bases(unittest.TestCase):
         d = self.d / "formations/les-bases-de-ton-assistant"
         qs = banque.banque(d)                                         # refuse une banque invalide
         c = banque.cours(d, qs)                                       # refuse un cours invalide, ou une notion sans cours
-        self.assertEqual(len(qs), 12)
+        self.assertEqual(len(qs), 18)
         self.assertTrue(all(q["type"] == "qcm" for q in qs))          # questions fermées
-        self.assertEqual(list(c), ["le fichier .md", "la commande", "le skill", "l'agent", "natif ou à toi", "le point de reprise"])
+        self.assertEqual(list(c), ["le focus", "la commande", "le skill", "le module", "l'agent", "le sub-agent", "le hook",
+                                   "natif ou à toi", "le fichier .md"])           # 21/12 : la liste unique des neuf notions
         for notion in c:
             self.assertEqual(sum(q["notion"] == notion for q in qs), 2, notion)
         texte = (d / "cours.yml").read_text(encoding="utf-8") + (d / "questions.yml").read_text(encoding="utf-8")
-        self.assertIn("NEXT_SESSION.md", texte)
+        self.assertNotIn("le point de reprise", {q["notion"] for q in qs} | set(c))   # sorti des bases : appris le jour où il sert
+        reprise = ROOT / "templates/formation/reprise"
+        self.assertEqual([q["id"] for q in banque.banque(reprise)], ["b11", "b12"])          # ses deux questions, gardées
+        self.assertIn("NEXT_SESSION.md", (reprise / "cours.yml").read_text(encoding="utf-8"))
         self.assertNotIn("global", texte.lower())                     # jamais l'atelier : « natif » et « à toi »
-        self.assertEqual(len(banque.tirage(d, banque.loi(self.d), J, n=12, mode="qcm", graine=1)), 12)
+        self.assertEqual(len(banque.tirage(d, banque.loi(self.d), J, n=18, mode="qcm", graine=1)), 18)
+
+    def test_les_bases_d_une_instance_d_avant_sont_completees_sans_rien_reecrire(self):
+        """21/12 : une instance porte le cours à six notions. `formation bases` lui ajoute les quatre qui manquent, au
+        bout de ses deux fichiers ; ce qu'elle porte (ses lignes, « le point de reprise ») reste mot pour mot."""
+        import subprocess
+        d = formation.nouvelle(self.d, formation.BASES["sujet"], "decouverte", "x", J, modele="bases")
+        avant = {}
+        for f in ("cours.yml", "questions.yml"):
+            vieux = subprocess.run(["git", "show", f"0973a493:produits/solo/templates/formation/bases/{f}"],
+                                   capture_output=True, text=True, cwd=ROOT)
+            if vieux.returncode:
+                self.skipTest("hors du dépôt de l'atelier : l'ancien cours ne se lit pas")
+            avant[f] = vieux.stdout + "# une ligne à elle\n"
+            (d / f).write_text(avant[f], encoding="utf-8")
+        self.assertEqual(len(banque.cours(d, banque.banque(d))), 6)
+        self.assertEqual(formation.main(["bases", "--racine", str(self.d), "--date", J.isoformat()]), 0)
+        qs = banque.banque(d)
+        c = banque.cours(d, qs)
+        self.assertEqual(set(c) - {"le point de reprise"}, {"le focus", "la commande", "le skill", "le module", "l'agent",
+                                                           "le sub-agent", "le hook", "natif ou à toi", "le fichier .md"})
+        self.assertIn("le point de reprise", c)                                   # le sien : jamais retiré
+        self.assertEqual(len(qs), 20)
+        for f in ("cours.yml", "questions.yml"):
+            self.assertTrue((d / f).read_text(encoding="utf-8").startswith(avant[f]), f)       # rien de réécrit
+        deux = {f: (d / f).read_text(encoding="utf-8") for f in avant}
+        self.assertEqual(formation.main(["bases", "--racine", str(self.d), "--date", J.isoformat()]), 0)
+        self.assertEqual({f: (d / f).read_text(encoding="utf-8") for f in avant}, deux)       # témoin : rien deux fois
 
     def test_une_notion_a_la_fois(self):
         d = formation.nouvelle(self.d, formation.BASES["sujet"], "decouverte", "x", J, modele="bases")
@@ -147,11 +178,11 @@ class Regles(unittest.TestCase):
             self.assertIn("jamais de l'atelier", t.replace("\n  ", " "))
 
     def test_les_commandes_portent_le_premier_jour(self):
-        self.assertIn("Le premier matin part de sa priorité n° 1", (ROOT / ".claude/commands/routine-matin.md").read_text(encoding="utf-8"))
+        self.assertIn("Le premier matin part de sa priorité n° 1", (ROOT / ".claude/commands/morning-routine.md").read_text(encoding="utf-8"))
         i = (ROOT / ".claude/commands/installer.md").read_text(encoding="utf-8")
         self.assertIn("trois phrases pour la suite", i)
         self.assertIn("formation bases` (l'auto-formation, d'office", i)
-        f = (ROOT / ".claude/commands/formation.md").read_text(encoding="utf-8")
+        f = (ROOT / ".claude/commands/training.md").read_text(encoding="utf-8")
         self.assertIn("formation bases", f)
         self.assertIn("questions fermées", f)
 

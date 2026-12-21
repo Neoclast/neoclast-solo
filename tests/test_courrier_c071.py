@@ -17,7 +17,7 @@ import objectif_carnet  # noqa: E402
 import tracking  # noqa: E402
 import tri  # noqa: E402
 
-COMMANDES = ROOT / ".claude/commands"
+SKILLS = ROOT / ".claude/skills"                     # 21/12 : inbox et sent sont des skills natifs
 
 
 def cfg_du_modele(contenu=None):
@@ -39,13 +39,13 @@ def fil(de, objet):
 
 class FormulaireEtEtoiles(unittest.TestCase):
     def test_a_une_reponse_par_formulaire_ne_prend_jamais_l_attente(self):
-        envoye = (COMMANDES / "envoye.md").read_text(encoding="utf-8")
+        envoye = (SKILLS / "sent/SKILL.md").read_text(encoding="utf-8")
         ligne = next(l for l in envoye.splitlines() if l.startswith("| **Réponse par formulaire"))
         self.assertIn("2 - Réponses envoyées", ligne)
         self.assertIn("**jamais ⏳**", ligne)
 
     def test_b_le_lot_finit_par_une_seule_question(self):
-        inbox = (COMMANDES / "inbox.md").read_text(encoding="utf-8")
+        inbox = (SKILLS / "inbox/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("« je retire ⭐ et j'archive les N fils clos ? »", inbox)
         self.assertIn("**sans les marquer lus**", inbox)
         self.assertIn("Jamais de geste Gmail sur une ligne close sans ce oui.", inbox)
@@ -111,7 +111,7 @@ class ExpediteursDeContenu(unittest.TestCase):
         cfg = cfg_du_modele(["lettre@site-emploi.exemple"])                 # témoin : la même règle placée en fin
         cfg["regles"].append(cfg["regles"].pop(0))
         self.assertEqual(tri.decider(article, cfg, set()).regle, "R2-mots-cles")
-        inbox = (COMMANDES / "inbox.md").read_text(encoding="utf-8")
+        inbox = (SKILLS / "inbox/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("`R2-contenu`, **en tête des règles**", inbox)
 
 

@@ -302,7 +302,7 @@ class Methode(unittest.TestCase):
                        "modules taire method", "passage preparer --vers", "Le pas-à-pas, trois étapes",
                        "`/onboarding-methodology`", "Il reste libre", "Seulement s'il veut vraiment le **construire**",
                        "Cadrer avant de passer", "« je passe »", "parcours", "Must", "Won't", "règles du métier",
-                       "skill `canevas`", "`/boussole`"):
+                       "skill `canevas`", "`/focus-board`"):
             self.assertIn(repere, SKILL, repere)
         self.assertIn('["passage"]', (ROOT / "scripts/solo.py").read_text(encoding="utf-8"))
 

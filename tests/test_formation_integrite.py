@@ -1,4 +1,4 @@
-"""/formation, l'intégrité des données (sécurisation du 20/11/2026) : aucune écriture concurrente perdue, aucun
+"""/training, l'intégrité des données (sécurisation du 20/11/2026) : aucune écriture concurrente perdue, aucun
 « rien n'est écrit » après une écriture, des fichiers mal formés refusés avec leur ligne (jamais un plantage), des
 chemins confinés à l'instance. Chaque garde a son témoin."""
 import io

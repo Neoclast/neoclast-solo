@@ -2,5 +2,5 @@
 # l'école, un mail d'organisation, la page de la plateforme enregistrée en PDF). La session le recopie ici, date par date ;
 # rien n'est inventé. Une ligne par rendez-vous :
 #   - {date: AAAA-MM-JJ, quoi: "…", type: cours|rendu|examen|groupe|autre, ressource: "<fichier de ressources/>"}
-# `ressource` est facultatif : le document d'où vient la ligne. Le jour dit, /routine-matin la montre (pas la veille).
+# `ressource` est facultatif : le document d'où vient la ligne. Le jour dit, /morning-routine la montre (pas la veille).
 seances: []

@@ -2,7 +2,7 @@
 
 - P3 : la grille de tri et la fiche d'offre n'étaient créées par rien ; `solo criteres` les pose au premier besoin, à
   partir des réponses d'installation mot pour mot, et ne touche jamais une grille qui existe.
-- P1 : `done promoter` était refusé (« ni une commande de solo ») ; la fin de /promoter est maintenant vérifiée."""
+- P1 : `done promoter` était refusé (« ni une commande de solo ») ; la fin de /pitch est maintenant vérifiée."""
 import subprocess
 import sys
 import tempfile

@@ -34,7 +34,7 @@ Le format du cap (frontmatter de `00-boussole/cap.md`) :
 
 Une échéance n'est pas un passage devant : elle vit sur l'action (suivi/etat.json) et remonte par sa date.
 
-Une seule écriture (`preparer` puis `poser`), prise par `/boussole` et par `/hebdo` : tout est contrôlé avant d'écrire,
+Une seule écriture (`preparer` puis `poser`), prise par `/focus-board` et par `/weekly-routine` : tout est contrôlé avant d'écrire,
 rien n'est écrit sans `issue: appliquer`, chaque changement laisse une ligne datée dans `historique`.
 
     solo boussole                      la carte : projet, pourquoi il remonte, prochain geste
@@ -101,7 +101,7 @@ projets:                             # un projet nouveau, ou ses mots mis à jou
     sous_projet_de: atelier          # facultatif : un projet de second niveau (il hérite de la branche)
     boussole: non                    # facultatif : « non » = un moyen, pas une fin ; il ne prend pas de rang
     contrats: [freelance, cdd, cdi]  # facultatif (C-057) : l'ordre des contrats d'un métier ou d'un savoir
-    publics: [recruteur-rh]          # facultatif (C-057) : les publics de /promoter du 🎤 de sa référence
+    publics: [recruteur-rh]          # facultatif (C-057) : les publics de /pitch du 🎤 de sa référence
     maison: atelier                  # facultatif (v0.1.7) : le dossier de l'instance où il vit
     skills: [revision-manuscrit]     # un skill personnel qu'il a accepté pour ce projet (déjà dans config/perso.yml)
 retirer_branches: [famille]         # facultatif (C-077 E4) : une branche du modèle qui ne te sert pas (vide d'abord)
@@ -381,7 +381,7 @@ def cles_du_matin(racine: Path) -> list[dict]:
     return sorted((fiches.lire(p)[0] or {}).get("ordre") or [], key=lambda x: x["rang"]) if p.is_file() else []
 
 
-FAIT_FOI = ("> 🔢 L'ordre qui fait foi est la liste `ordre:` ci-dessus, écrite par /boussole ; le texte qui suit "
+FAIT_FOI = ("> 🔢 L'ordre qui fait foi est la liste `ordre:` ci-dessus, écrite par /focus-board ; le texte qui suit "
             "l'explique, il ne la recopie pas.")
 
 
@@ -526,7 +526,7 @@ DEPARTAGE = ("🔀 Le rang d'un projet départage seulement : le matin trie d'ab
 
 def ecran_carte(c: dict, detail: bool = False) -> str:
     quand = datetime.fromisoformat(c["quand"])
-    l = [f"🧭 BOUSSOLE — {_date_en_mots(quand)}"]
+    l = [f"🧭 FOCUS — {_date_en_mots(quand)}"]
     if not c["projets"]:
         l.append("Aucun projet nommé pour l'instant : dis-moi ce qui compte pour toi, une phrase suffit.")
     for p in c["projets"]:
@@ -545,7 +545,7 @@ def ecran_carte(c: dict, detail: bool = False) -> str:
     if c["projets"]:                                  # C-068 A1 (17/12) : il croyait que classer pesait sur sa journée
         l.append(DEPARTAGE)
     if c.get("hors"):
-        l.append("🧩 Hors de la boussole : " + " · ".join(f"{k} ({n} action(s) ouverte(s))" for k, n in sorted(c["hors"].items()))
+        l.append("🧩 Hors du focus : " + " · ".join(f"{k} ({n} action(s) ouverte(s))" for k, n in sorted(c["hors"].items()))
                  + " — à classer (un projet de plus) ou à rattacher à un projet classé ; je te propose, tu choisis.")
     if c["matin"]:
         l.append("📐 Ordre du matin (familles) : " + " · ".join(f"{o['rang']}. {o['titre']}" for o in c["matin"]))
@@ -565,7 +565,7 @@ def ecran_carte(c: dict, detail: bool = False) -> str:
 def rendre_cap(cap: dict) -> str:
     fm = {"type": "boussole-cap", "resume": "Les projets de l'utilisateur dans son ordre, et ce qui passe devant",
           "projets": cap["projets"], "cap": cap["cap"]} | ({"historique": cap["historique"]} if cap.get("historique") else {})
-    corps = ["# Le cap", "", "> Écrit par `boussole --issues` (depuis /boussole ou /hebdo). Ne pas éditer : dis-le, c'est rangé.", ""]
+    corps = ["# Le cap", "", "> Écrit par `boussole --issues` (depuis /focus-board ou /weekly-routine). Ne pas éditer : dis-le, c'est rangé.", ""]
     corps += [f"{k}. **{p['nom']}**" + (f" — {str(p['description']).strip()}" if str(p.get("description") or "").strip() else "")
               + (f" · rythme : {str(p['rythme']).strip()}" if str(p.get("rythme") or "").strip() else "")
               for k, p in enumerate(cap["projets"], 1)]
@@ -578,7 +578,7 @@ def _meme_passage(a: dict, b: dict) -> bool:
 
 def poser_passage(cap: dict, brut: dict, quand: datetime, t: dict) -> str:
     """Un passage devant, posé dans le cap (en place) ; rend sa ligne d'historique. La seule traduction, partagée par
-    /boussole, /hebdo et l'installation (28/11, S7 : `init` rangeait un durable dans `cap:`, une seconde vérité) :
+    /focus-board, /weekly-routine et l'installation (28/11, S7 : `init` rangeait un durable dans `cap:`, une seconde vérité) :
     un passage durable EST un changement de l'ordre durable ; une date passée, ou une matinée déjà passée, est refusée."""
     jour = quand.date()
     e = {k: (v.isoformat() if isinstance(v, date) else v) for k, v in brut.items() if v is not None}
@@ -694,7 +694,7 @@ def preparer(racine: Path, donnees: dict, quand: datetime, par: str = "boussole"
 
 
 def poser(racine: Path, plan: dict, quand: datetime) -> list[str]:
-    """Écrit ce que `preparer` a rendu. Le verrou d'écriture est pris par l'appelant (`appliquer`, ou /hebdo)."""
+    """Écrit ce que `preparer` a rendu. Le verrou d'écriture est pris par l'appelant (`appliquer`, ou /weekly-routine)."""
     for src, dst in plan.get("deplacements") or []:   # la maison d'un projet clos d'abord : un refus du disque n'écrit rien
         (racine / dst).parent.mkdir(parents=True, exist_ok=True)
         os.rename(racine / src, racine / dst)

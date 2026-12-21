@@ -163,7 +163,7 @@ class LuAvantDAgir(Base):
         for doc in ("templates/CLAUDE.md", "templates/AGENTS.md"):
             self.assertIn('infra pour "<le service ou le projet>"', (ROOT / doc).read_text(encoding="utf-8"))
         self.assertIn("Ses comptes et ses services", (self.d / "CLAUDE.md").read_text(encoding="utf-8"))
-        self.assertTrue((self.d / ".claude/commands/outils.md").exists())        # pour tous : `/outils compte` (10/12)
+        self.assertTrue((self.d / ".claude/skills/outillage/registre.md").exists())        # pour tous : `/outillage compte` (10/12)
 
 
 class LaRegleDuTitulaire(Base):
@@ -385,16 +385,16 @@ class LesTextes(unittest.TestCase):
         t = yaml.safe_load((ROOT / "modules.yml").read_text(encoding="utf-8"))
         m = t["modules"]["outils"]                                 # 10/12 : le registre est une partie d'`outils`
         self.assertTrue(m["toujours"] and m["paquet"])
-        self.assertEqual((m["commandes"], m["paquet_avec"]), (["outils"], ["infra"]))
+        self.assertEqual((m["commandes"], m["skills"], m["paquet_avec"]), ([], ["outillage"], ["infra"]))   # 21/12 : /outils rentre dans le skill
         self.assertNotIn("infra", t["modules"])
-        self.assertEqual(t["remplace"]["infra"], "outils compte")
-        self.assertIn("## Les comptes et les services : `/outils compte`", (ROOT / ".claude/commands/outils.md").read_text(encoding="utf-8"))
+        self.assertEqual(t["remplace"]["infra"], "outillage compte")
+        self.assertIn("## Les comptes et les services : `/outillage compte`", (ROOT / ".claude/skills/outillage/registre.md").read_text(encoding="utf-8"))
 
     def test_l_installation_et_la_semaine_y_menent(self):
         lire = lambda r: (ROOT / r).read_text(encoding="utf-8")
         self.assertIn("As-tu déjà des projets en cours", lire(".claude/commands/installer.md"))
-        self.assertIn("infra scan", lire(".claude/commands/hebdo.md"))
-        c = lire(".claude/commands/outils.md")       # 10/12 : `/outils compte`
+        self.assertIn("infra scan", lire(".claude/commands/weekly-routine.md"))
+        c = lire(".claude/skills/outillage/registre.md")       # 10/12 : `/outillage compte`
         self.assertIn("sur une capture d'écran", c)                              # le piège du premier essai
         self.assertIn("Chaque fait vit à un seul endroit", c)
 

@@ -489,7 +489,7 @@ def verifier_jobs(racine: Path, aujourd: date, gmails: dict | None) -> Bilan:
     jobs, b = charger_jobs(), Bilan()
     passe = jobs.lire_passe(racine)
     if not passe or passe.get("date") != aujourd.isoformat():
-        b.blocages.append(f"PASSE      aucune passe /jobs du {aujourd:%d/%m/%Y} ({jobs.PASSE} absent ou d'un autre jour)")
+        b.blocages.append(f"PASSE      aucune recherche des offres (/opportunity) du {aujourd:%d/%m/%Y} ({jobs.PASSE} absent ou d'un autre jour)")
         return b
     cand = racine / jobs.CANDIDATES
     if not cand.exists() or f"{aujourd:%d/%m/%Y}" not in cand.read_text(encoding="utf-8").split("\n", 1)[0]:

@@ -13,8 +13,8 @@
   ⑤ solo done relance                  refuse s'il reste une ligne due (scripts/done.py)
 
 Format d'un fichier d'issues : `--aide-issues`. Chaque issue laisse une ligne datée dans le corps de l'opportunité :
-`- AAAA-MM-JJ /relance : <issue> → <cible> · <raison> [etape: <étape>]` ; c'est elle que `done relance` relit et
-qui compte les reports (anti-passoire, Q2 A). Aucun envoi : l'utilisateur envoie, puis `/envoye`.
+`- AAAA-MM-JJ /follow-up : <issue> → <cible> · <raison> [etape: <étape>]` ; c'est elle que `done relance` relit et
+qui compte les reports (anti-passoire, Q2 A). Aucun envoi : l'utilisateur envoie, puis `/sent`.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ import tracking  # noqa: E402
 CONFIG = Path("config/relances.yml")
 ISSUES = ("relancer", "attendre", "clore", "bloquer")
 SUCCES = {"gagne", "acceptee", "reference"}            # clore sur un succès → action `terminee`, sinon `abandonnee`
-LIGNE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) /relance : (relancer|attendre|clore|bloquer) → (\S+) · (.*?)"
+LIGNE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) /follow-up : (relancer|attendre|clore|bloquer) → (\S+) · (.*?)"
                    r"(?: \[etape: (\w+)\])?( \[assumé\])?\s*$", re.M)
 AIDE_ISSUES = """Fichier d'issues (YAML), une entrée par ligne due :
 - fiche: 70-organisations/<slug>/<opportunité>.md
@@ -299,7 +299,7 @@ def preparer(racine: Path, issues: list[dict], aujourd: date, assume: set[str]) 
                 raise Refus(f"{rel} : {reports(corps) + 1}e « attendre » sans fait nouveau (ni étape changée, ni échange "
                             f"ou réunion daté d'après) — relancer, clore, ou `--assume {rel}` tapé par {instance.prenom()}")
             champs = {"echeance": d, "prochaine_action": e.get("prochaine_action") or f"Attendre : {r}"}
-            ligne = f"- {j} /relance : attendre → {d} · {r}{etp}" + (" [assumé]" if signale else "")
+            ligne = f"- {j} /follow-up : attendre → {d} · {r}{etp}" + (" [assumé]" if signale else "")
             for a in acts:
                 a["review"] = {**a.get("review", {}), "date": d}
         elif i == "relancer":
@@ -319,8 +319,8 @@ def preparer(racine: Path, issues: list[dict], aujourd: date, assume: set[str]) 
             if n == 2 and cfg["relance_2"]["offre"] is None:
                 raise Refus(f"{rel} : pas de relance-2 (config/relances.yml) — clore")
             d = (aujourd + timedelta(days=cfg["delai_envoi_brouillon"])).isoformat()
-            champs = {"echeance": d, "prochaine_action": f"Envoyer la relance-{n} (brouillon prêt), puis /envoye"}
-            ligne = f"- {j} /relance : relancer → {ech} · relance-{n}{etp}"
+            champs = {"echeance": d, "prochaine_action": f"Envoyer la relance-{n} (brouillon prêt), puis /sent"}
+            ligne = f"- {j} /follow-up : relancer → {ech} · relance-{n}{etp}"
             for a in acts:
                 a["review"] = {**a.get("review", {}), "date": d}
         elif i == "clore":
@@ -329,10 +329,10 @@ def preparer(racine: Path, issues: list[dict], aujourd: date, assume: set[str]) 
             if etape not in permises:
                 raise Refus(f"{rel} : clore exige `etape:` terminale de la posture {fm.get('posture')} ({' · '.join(sorted(permises))})")
             champs = {"etape": etape}
-            ligne = f"- {j} /relance : clore → {etape} · {r}{etp}"
+            ligne = f"- {j} /follow-up : clore → {etape} · {r}{etp}"
             for a in acts:
                 a["status"] = "terminee" if etape in SUCCES else "abandonnee"
-                a["next_step"] = f"Close par /relance le {j} ({etape}) : {r}"
+                a["next_step"] = f"Close par /follow-up le {j} ({etape}) : {r}"
                 a["evidence"] = a.get("evidence", []) + [{"kind": "cloture_relance", "reference": rel,
                                                           "verified_at": j, "verified_by": f"{instance.commande()} relance"}]
         else:   # bloquer
@@ -342,7 +342,7 @@ def preparer(racine: Path, issues: list[dict], aujourd: date, assume: set[str]) 
             if not acts:
                 raise Refus(f"{rel} : aucune action d'etat.json avec `fiche:` = cette opportunité, où écrire la dépendance")
             champs = {"echeance": d, "prochaine_action": f"Bloquée par {dep} : {r}"}
-            ligne = f"- {j} /relance : bloquer → {dep} · {r}{etp}"
+            ligne = f"- {j} /follow-up : bloquer → {dep} · {r}{etp}"
             for a in acts:
                 a["status"] = "bloquee"
                 if dep not in [x.get("action_id") for x in a.get("dependencies", [])]:
@@ -442,7 +442,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--date", help="AAAA-MM-JJ (tests)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--aide-issues", action="store_true")
-    p.add_argument("--canal", help="/envoye ③ : relance ou point, et ses délais, pour cet envoi (règles de la stratégie)")
+    p.add_argument("--canal", help="/sent ③ : relance ou point, et ses délais, pour cet envoi (règles de la stratégie)")
     p.add_argument("--scenario", choices=SCENARIOS, default="clients")
     p.add_argument("--cas", action="append", default=[], help="ce qui distingue l'envoi : une catégorie, contact, sans-contact")
     p.add_argument("--genre", choices=["organisme", "offre"], default="organisme")

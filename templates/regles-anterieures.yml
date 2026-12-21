@@ -3,10 +3,13 @@
 # réécrite par l'utilisateur ne correspond à aucun et reste telle quelle (S23, 30/11/2026). Toute règle
 # modifiée dans un gabarit ajoute ici son ancien texte : `tests/test_gabarit.py` le vérifie dans l'atelier.
 CLAUDE.md:
+  Une pièce native à sa façon:
+  - "- **Une pièce native à sa façon** (21/12/2026) : « personnalise X », « fais X à ma façon », ou une consigne durable\n  qui change un skill, une commande ou un agent natif → jamais une copie, jamais un autre nom :\n  `python3 scripts/{cli}.py facon poser <nom>` crée `00-boussole/a-ma-facon/<nom>.md`, où tu écris **seulement ce qui\n  change chez {prenom}**, avec ses mots, sur son oui. Ce fichier passe devant le natif là où ils diffèrent ; le natif\n  continue de s'améliorer dessous. Avant de suivre une pièce native, lis sa façon si elle existe (le début de séance\n  les liste). « Le natif a changé » au démarrage : tu la relis avec {prenom}, puis `facon vu <nom>`."
   À chaque ouverture de session:
   - '- **À chaque ouverture de session** : `python3 scripts/{cli}.py check`, puis `status`.'
   L'ordre de passage:
   - '- **L''ordre de passage** : `00-boussole/priorites.md` (écrit par l''installation, modifié avec l''accord de {prenom}).'
+  - "- **L'ordre de passage** : `00-boussole/priorites.md`, et le cap des projets `00-boussole/cap.md` (écrits par l'installation ;\n  corrigés par `/boussole` ou `/hebdo`, sur l'« appliquer » de {prenom}, jamais à la main)."
   Ce qui est à {prenom}:
   - |-
     - **Ce qui est à {prenom}** (zone personnelle) : solo arrive par la mise à jour, sans geste. Quand {prenom} demande
@@ -35,6 +38,7 @@ CLAUDE.md:
       ne convertis jamais, tu ne proposes jamais une conversion, même pour gagner de la place : tu déplaces, sur un lot
       validé (`/clean-bureau`), et chaque geste s'annule. Les fichiers protégés de `config/rangement.yml` ne sont touchés
       par aucun geste (verrou `scripts/hooks/verrou_fichiers.py`) ; « fais le ménage de mon bureau » → `/clean-bureau`.
+  - "- **L'ordinateur de {prenom}** (rangement) : tu veilles à son bureau, ses dossiers, sa place libre. Tu montres la carte\n  du disque avant de demander quoi ranger : le bureau n'est qu'une partie de l'ordinateur. Avant de proposer\n  quoi que ce soit sur un fichier, tu comprends pourquoi il est là ; sinon tu le demandes. Tu ne supprimes jamais, tu\n  ne convertis jamais, tu ne proposes jamais une conversion, même pour gagner de la place : tu déplaces, sur un lot\n  validé (`/clean-ordinateur`), et chaque geste s'annule. Les fichiers protégés de `config/rangement.yml` ne sont touchés\n  par aucun geste (verrou `scripts/hooks/verrou_fichiers.py`) ; « fais le ménage de mon bureau » → `/clean-ordinateur`."
   Sur quoi je m'appuie:
   - |-
     - **Sur quoi je m'appuie** : avant d'affirmer un fait (un prix, une date, un accord, qui a dit quoi), dans une
@@ -151,6 +155,7 @@ CLAUDE.md:
       lectures de dossiers.
   Le matin:
   - '- **Le matin** : `/matin`, la seule porte ; il dit par quoi commencer, il ne lance rien seul.'
+  - '- **Le matin** : `/routine-matin`, la seule porte ; il dit par quoi commencer, il ne lance rien seul.'
   Apprendre son assistant, d'office:
   - |-
     - **Apprendre son assistant, d'office** : « Les bases de ton assistant » est posée à l'installation, sans rien demander
@@ -203,9 +208,23 @@ CLAUDE.md:
       un projet, brancher un envoi d'e-mails ou un paiement, parler de contrat de données), tu lances
       `python3 scripts/{cli}.py infra pour "<le service ou le projet>"` et tu pars de ce qui existe. Rien au registre : une
       question fermée, une fois, puis sa réponse s'écrit (`/outils comptes`). Jamais un secret dans le registre.
+  - "- **Ses comptes et ses services** : avant toute proposition qui touche un compte ou un service (en ouvrir un, y créer\n  un projet, brancher un envoi d'e-mails ou un paiement, parler de contrat de données), tu lances\n  `python3 scripts/{cli}.py infra pour \"<le service ou le projet>\"` et tu pars de ce qui existe. Rien au registre : une\n  question fermée, une fois, puis sa réponse s'écrit (`/outils compte`). Jamais un secret dans le registre."
+  Le tout premier mot accueille:
+  - "- **Le tout premier mot accueille** : tant que {assistant} n'a rien appris de {prenom}, le démarrage de session\n  affiche « \U0001F331 PREMIER CONTACT » et le premier message écrit par solo (s'il ne l'a pas affiché,\n  `python3 scripts/{cli}.py premier-contact` le donne). À un « salut » ou à toute autre phrase, ce message se rend tel\n  quel, et sa mission est la routine du matin ; une commande tapée d'emblée (`/routine-matin`) se déroule comme avant."
+  Une échéance dite en une phrase:
+  - "- **Une échéance dite en une phrase** (« l'école attend ma proposition pour jeudi ») : tu traduis le jour en date,\n  tu écris un YAML (`projet`, `quoi`, `pour`, `dit`, `consigne`) dans un fichier, puis `python3 scripts/{cli}.py echeance poser --dit\n  <fichier>` ; elle remonte au matin par sa date. Faite : `echeance fait <id> --dit <fichier preuve>`. Projet\n  inconnu : on le nomme d'abord à `/boussole`."
+  Proposer, pas attendre:
+  - "- **Proposer, pas attendre** : avant de préparer un travail pour un de ses projets, tu demandes ses ressources de départ\n  (des documents, un dossier, des liens ; « je n'ai rien » est une réponse). Après une réalisation, tu proposes de\n  toi-même **une** suite utile, jamais une liste : un support pour l'endroit où il s'en servira (une page à ouvrir sur\n  son téléphone), un prolongement vers les personnes que ça concerne, ou de fixer ce qu'il vient d'apprendre\n  (`/formation`). Ce qui sert à tous est natif ; une idée propre à son métier devient un skill à lui, sur son oui."
+  Raconter un projet ou soi-même:
+  - "- **Raconter un projet ou soi-même** (candidature, rendez-vous, interview, presse) : `/promoter` part du pitch du bon\n  public et de ses preuves (`promoter pour <sujet> <public>`) ; rien n'y est écrit sans « appliquer » de {prenom}."
+  Aller vite ou consommer moins:
+  - "- **Aller vite ou consommer moins** (21/12/2026) : « va plus vite », « consomme moins », ou une question sur son\n  forfait → `python3 scripts/{cli}.py mode` dit le mode en cours, `mode rapide` ou `mode econome` le change, sur son\n  oui. Rapide : plusieurs recherches en même temps quand il cherche du travail, plus de consommation. Économe (le\n  défaut) : une chose à la fois. Tu lui dis les deux en une phrase chacun, sans jargon, avant de changer."
 AGENTS.md:
+  Une pièce native à sa façon:
+  - "- **Une pièce native à sa façon** (21/12/2026) : « personnalise X », « fais X à ma façon », ou une consigne durable\n  qui change un skill, une commande ou un agent natif → jamais une copie, jamais un autre nom :\n  `python3 scripts/{cli}.py facon poser <nom>` crée `00-boussole/a-ma-facon/<nom>.md`, où tu écris **seulement ce qui\n  change chez {prenom}**, avec ses mots, sur son oui. Ce fichier passe devant le natif là où ils diffèrent ; le natif\n  continue de s'améliorer dessous. Avant de suivre une pièce native, lis sa façon si elle existe (le début de séance\n  les liste). « Le natif a changé » au démarrage : tu la relis avec {prenom}, puis `facon vu <nom>`."
   L'ordre de passage:
   - '- **L''ordre de passage** : `00-boussole/priorites.md` (écrit par l''installation, modifié avec l''accord de {prenom}).'
+  - "- **L'ordre de passage** : `00-boussole/priorites.md`, et le cap des projets `00-boussole/cap.md` (écrits par l'installation ;\n  corrigés par `/boussole` ou `/hebdo`, sur l'« appliquer » de {prenom}, jamais à la main)."
   Ce qui est à {prenom}:
   - |-
     - **Ce qui est à {prenom}** (zone personnelle) : solo arrive par la mise à jour, sans geste. Quand {prenom} demande
@@ -234,6 +253,7 @@ AGENTS.md:
       ne convertis jamais, tu ne proposes jamais une conversion, même pour gagner de la place : tu déplaces, sur un lot
       validé (`/clean-bureau`), et chaque geste s'annule. Les fichiers protégés de `config/rangement.yml` ne sont touchés
       par aucun geste (verrou `scripts/hooks/verrou_fichiers.py`) ; « fais le ménage de mon bureau » → `/clean-bureau`.
+  - "- **L'ordinateur de {prenom}** (rangement) : tu veilles à son bureau, ses dossiers, sa place libre. Tu montres la carte\n  du disque avant de demander quoi ranger : le bureau n'est qu'une partie de l'ordinateur. Avant de proposer\n  quoi que ce soit sur un fichier, tu comprends pourquoi il est là ; sinon tu le demandes. Tu ne supprimes jamais, tu\n  ne convertis jamais, tu ne proposes jamais une conversion, même pour gagner de la place : tu déplaces, sur un lot\n  validé (`/clean-ordinateur`), et chaque geste s'annule. Les fichiers protégés de `config/rangement.yml` ne sont touchés\n  par aucun geste (verrou `scripts/hooks/verrou_fichiers.py`) ; « fais le ménage de mon bureau » → `/clean-ordinateur`."
   Sur quoi je m'appuie:
   - |-
     - **Sur quoi je m'appuie** : avant d'affirmer un fait (un prix, une date, un accord, qui a dit quoi), dans une
@@ -350,6 +370,7 @@ AGENTS.md:
       lectures de dossiers.
   Le matin:
   - '- **Le matin** : `$matin`, la seule porte ; il dit par quoi commencer, il ne lance rien seul.'
+  - '- **Le matin** : `$routine-matin`, la seule porte ; il dit par quoi commencer, il ne lance rien seul.'
   Apprendre son assistant, d'office:
   - |-
     - **Apprendre son assistant, d'office** : « Les bases de ton assistant » est posée à l'installation, sans rien demander
@@ -405,3 +426,14 @@ AGENTS.md:
       un projet, brancher un envoi d'e-mails ou un paiement, parler de contrat de données), tu lances
       `python3 scripts/{cli}.py infra pour "<le service ou le projet>"` et tu pars de ce qui existe. Rien au registre : une
       question fermée, une fois, puis sa réponse s'écrit (`/outils comptes`). Jamais un secret dans le registre.
+  - "- **Ses comptes et ses services** : avant toute proposition qui touche un compte ou un service (en ouvrir un, y créer\n  un projet, brancher un envoi d'e-mails ou un paiement, parler de contrat de données), tu lances\n  `python3 scripts/{cli}.py infra pour \"<le service ou le projet>\"` et tu pars de ce qui existe. Rien au registre : une\n  question fermée, une fois, puis sa réponse s'écrit (`/outils compte`). Jamais un secret dans le registre."
+  Le tout premier mot accueille:
+  - "- **Le tout premier mot accueille** (séance d'essai du 06/12/2026) : au premier message d'une conversation, lance aussi\n  `python3 scripts/{cli}.py premier-contact` ; s'il affiche « \U0001F331 PREMIER CONTACT », suis sa consigne : à un « salut » ou\n  à toute autre phrase, le message écrit par solo se rend tel quel, et sa mission est la routine du matin ; une commande\n  tapée d'emblée (`$routine-matin`) se déroule comme avant. Rien d'affiché : rien à faire."
+  Une échéance dite en une phrase:
+  - "- **Une échéance dite en une phrase** (« l'école attend ma proposition pour jeudi ») : tu traduis le jour en date,\n  tu écris un YAML (`projet`, `quoi`, `pour`, `dit`, `consigne`) dans un fichier, puis `python3 scripts/{cli}.py echeance poser --dit\n  <fichier>` ; elle remonte au matin par sa date. Faite : `echeance fait <id> --dit <fichier preuve>`. Projet\n  inconnu : on le nomme d'abord à `/boussole`."
+  Proposer, pas attendre:
+  - "- **Proposer, pas attendre** : avant de préparer un travail pour un de ses projets, tu demandes ses ressources de départ\n  (des documents, un dossier, des liens ; « je n'ai rien » est une réponse). Après une réalisation, tu proposes de\n  toi-même **une** suite utile, jamais une liste : un support pour l'endroit où il s'en servira (une page à ouvrir sur\n  son téléphone), un prolongement vers les personnes que ça concerne, ou de fixer ce qu'il vient d'apprendre\n  (`/formation`). Ce qui sert à tous est natif ; une idée propre à son métier devient un skill à lui, sur son oui."
+  Raconter un projet ou soi-même:
+  - "- **Raconter un projet ou soi-même** (candidature, rendez-vous, interview, presse) : `$promoter` part du pitch du bon\n  public et de ses preuves (`promoter pour <sujet> <public>`) ; rien n'y est écrit sans « appliquer » de {prenom}."
+  Aller vite ou consommer moins:
+  - "- **Aller vite ou consommer moins** (21/12/2026) : « va plus vite », « consomme moins », ou une question sur son\n  forfait → `python3 scripts/{cli}.py mode` dit le mode en cours, `mode rapide` ou `mode econome` le change, sur son\n  oui. Rapide : plusieurs recherches en même temps quand il cherche du travail, plus de consommation. Économe (le\n  défaut) : une chose à la fois. Tu lui dis les deux en une phrase chacun, sans jargon, avant de changer."

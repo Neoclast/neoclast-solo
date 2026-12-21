@@ -11,7 +11,7 @@ C-057, C-058, C-059, C-060), à côté de `canevas.py`.
   canevas : un moyen écrit une fois, relié à dix projets, s'affiche une fois, avec ses dix liens (C-059 point 2).
 - Les savoirs et les ancêtres d'un canevas viennent de la boussole (`boussole_arbre`), jamais d'une table écrite à la main.
 - Les pitchs : seulement sur un canevas de référence, pour les `publics` de son projet (ou du savoir au-dessus), lus
-  dans les pitchs validés de /promoter ; un format non validé n'est jamais montré.
+  dans les pitchs validés de /pitch ; un format non validé n'est jamais montré.
 """
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def publics_de(cap: dict, pid: str) -> list[str]:
 
 
 def pitchs(racine: Path, sujet: str, publics: list[str]) -> list[dict]:
-    """Les pitchs validés du sujet, un public à la fois ; vide si /promoter n'est pas lisible ici."""
+    """Les pitchs validés du sujet, un public à la fois ; vide si /pitch n'est pas lisible ici."""
     if not publics:
         return []
     try:

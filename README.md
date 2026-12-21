@@ -151,7 +151,7 @@ est **livrée avec le moteur** dans `socle_commun/` : un moteur cloné seul depu
   répare en mettant le moteur à jour (`git pull`).
 - **Sous Codex aussi** (18/11/2026). La question 0 de `/installer` choisit l'outil : `claude`, `codex` ou `les-deux`
   (`outil:` dans `config/instance.yml` ; absent = `claude`). Sous Codex, l'instance reçoit `AGENTS.md`, une skill par
-  commande (`.agents/skills/`, `$routine-matin` au lieu de `/routine-matin`), ses agents (`.codex/agents/`), ses gardes
+  commande (`.agents/skills/`, `$morning-routine` au lieu de `/morning-routine`), ses agents (`.codex/agents/`), ses gardes
   (`.codex/hooks.json`, déclarées par le socle) et `.codex/config.toml` (bac à sable, connecteur Gmail en brouillons
   seulement). Tout est écrit par l'adaptateur Codex commun à la méthode (`socle_commun/_METHODOLOGY/socle/codex-pointeurs.sh`).
   Deux gestes de l'utilisateur, au terminal : dire **oui** à la confiance du dossier à la première ouverture de

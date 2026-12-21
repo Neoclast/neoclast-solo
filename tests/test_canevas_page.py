@@ -122,7 +122,7 @@ class Maison(Instance):
         self.assertEqual(cap, (self.d / "00-boussole/cap.md").read_text(encoding="utf-8") if cap is not None else None)
         code, sortie = self.cli("poser", "outil-x", dit={**DIT, "projet": "mon-assistant"})       # témoin : sans le dire, refusé
         self.assertEqual(code, 2)
-        self.assertIn("A un projet de la boussole", sortie)
+        self.assertIn("A un projet du focus", sortie)
 
     def test_l_ancien_dossier_est_lu_puis_demenage_au_premier_geste(self):
         vieux = self.d / "00-boussole/canevas"
@@ -159,7 +159,7 @@ class Branches(Instance):
         self.assertEqual(vu, {"exemple": ("assistant", False), "seances-eleves": ("pro", True), "outil": ("assistant", False),
                               "metier": ("a-ranger", False), "cv": ("a-ranger", False)})
         self.assertEqual([b["id"] for b in d["branches"]], ["pro", "perso", "famille", "a-ranger"])   # lot 6 (C-069) : l'assistant
-        # n'est plus une branche ; ses canevas gardent `branche: assistant` et vont sur « Mes skills »
+        # n'est plus une branche ; ses canevas gardent `branche: assistant` et vont sur « Ma boîte à outils »
         html = canevas.page(self.d, J).read_text(encoding="utf-8")
         self.assertIn('id="rang-branches"', html)
         self.assertIn('id="seul-boussole"', html)
@@ -445,7 +445,7 @@ class QuiExecute(Instance):
 
 class QuatreEtages(Instance):
     """Lot 6 de la v0.1.7 (retour d'une instance, C-069 § 4) : branche › savoir › projet ; un canevas `skill:` n'est jamais un projet de
-    la grille, il est sur « Mes skills », branché sur les lignes qui le citent ; un moyen (`nature: moyen`) aussi ;
+    la grille, il est sur « Ma boîte à outils », branché sur les lignes qui le citent ; un moyen (`nature: moyen`) aussi ;
     l'assistant n'est plus une branche. Le fondateur : « là, c'est un gros fourre-tout »."""
 
     def poser_tout(self):
@@ -453,7 +453,7 @@ class QuatreEtages(Instance):
             {"texte": "Préparer les séances", "execute": "skill:seance"}, {"texte": "Ranger la salle"}]}})
         self.cli("poser", "atelier-seance", dit={"projet": "seances", "nom": "Le skill séance", "skill": "seance",
                                                  "cases": {"apporte": ["Des séances prêtes"]}})
-        self.cli("poser", "atelier-rdv", dit={"projet": "seances", "nom": "Le skill rdv", "skill": "rdv",
+        self.cli("poser", "atelier-rdv", dit={"projet": "seances", "nom": "Le skill rdv", "skill": "rendez-vous",
                                               "cases": {"apporte": ["Des rendez-vous tenus"]}})
         self.cli("poser", "contenus", dit={"projet": "seances", "nom": "Mes contenus", "nature": "moyen",
                                            "relie": [{"canevas": "seances", "sens": "sert", "mot": "nourrit"},
@@ -470,7 +470,7 @@ class QuatreEtages(Instance):
                          {"seances": "projet", "atelier-seance": "skill", "contenus": "moyen"})
         self.assertNotIn("assistant", [b["id"] for b in d["branches"]])
         M = d["mes_skills"]
-        self.assertEqual([f["skill"] for f in M["solo"]], ["rdv"])               # le moteur a la commande /rdv
+        self.assertEqual([f["skill"] for f in M["solo"]], ["rendez-vous"])       # le moteur a le skill rendez-vous
         moi = {f["skill"]: f for f in M["moi"]}
         self.assertEqual(moi["seance"]["origine"], "moi")
         self.assertEqual(moi["seance"]["branche_sur"],
@@ -479,7 +479,7 @@ class QuatreEtages(Instance):
         self.assertEqual(M["moyens"][0]["sert"], [{"canevas": "seances", "projet": par["seances"]["projet_nom"]}])
         perdus = {c["id"] for c in d["canevas"] if c["sorte"] == "skill"} - {f["canevas"] for f in M["solo"] + M["moi"]}
         self.assertEqual(perdus, set())                                          # aucun skill perdu
-        self.assertEqual(par["atelier-seance"]["fil"], ["Mes skills", "seance"])
+        self.assertEqual(par["atelier-seance"]["fil"], ["Ma boîte à outils", "seance"])
         self.assertEqual(par["seances"]["fil"][-1], par["seances"]["projet_nom"])
 
     def test_un_skill_introuvable_est_montre_et_nature_gardee(self):
@@ -489,7 +489,7 @@ class QuatreEtages(Instance):
         self.assertEqual([(x["skill"], x["origine"]) for x in f], [("parti", "introuvable")])
         self.assertEqual(self.cli("poser", "y", dit={"projet": "seances", "nom": "y", "nature": "projet",
                                                      "cases": {"apporte": ["x"]}})[0], 2)
-        self.assertEqual(self.cli("poser", "z", dit={"projet": "seances", "nom": "z", "nature": "moyen", "skill": "rdv",
+        self.assertEqual(self.cli("poser", "z", dit={"projet": "seances", "nom": "z", "nature": "moyen", "skill": "rendez-vous",
                                                      "cases": {"apporte": ["x"]}})[0], 2)
 
     def test_la_page_porte_la_barre_et_la_vue(self):
@@ -653,7 +653,7 @@ class Ecran(Instance):
             self.assertNotIn(absent, sans, absent)
         formation.main(["bases", "--racine", str(self.d), "--date", J.isoformat()])
         e = self.cli("montrer", "exemple")[1]
-        self.assertIn("sans mode d'emploi · 0 notions comprises sur 6 aujourd'hui", re.sub(r"\n\s+", " ", e))
+        self.assertIn("sans mode d'emploi · 0 notions comprises sur 9 aujourd'hui", re.sub(r"\n\s+", " ", e))
         self.assertNotIn("tes mots", e)                                            # l'exemple n'est pas « ses mots »
         self.assertIn("ⓟ proposition", e)
         for lignes in canevas.exemple(self.d, J)["cases"].values():
@@ -720,12 +720,18 @@ class LaFormeVoulue(Instance):
                        '"etoile"', "voir la définition en bas de la page", "* Un skill, c'est quoi ?"):
             self.assertIn(repere, html, repere)
         self.assertLess(html.index('id="def-skill"'), html.index('id="lexique"'))    # 20/12 : le lexique suit le skill
-        for mot in ("🧭 boussole", "🧩 skill", "⌨️ commande", "🎭 agent", "👥 sous-agent", "🛡️ hook", "🗂️ fiche"):
+        for mot in ("🧭 focus", "⌨️ command", "🧩 skill", "🧳 module", "🎭 agent", "👥 sub-agent", "🛡️ hook"):   # 21/12 : la liste unique
             self.assertIn(f'id="lex-{mot.split()[1]}"><dt>{mot}</dt>', html, mot)    # la cible du clic depuis la matrice
         self.assertIn('"lex-" + m.id', html)
+        ordre = [html.index(f'id="lex-{m}"') for m in ("focus", "command", "skill", "module", "agent", "sub-agent", "hook")]
+        self.assertEqual(ordre, sorted(ordre))                    # 21/12 : l'ordre de l'enchaînement, le même partout
+        self.assertIn('🧭 focus</b> → <b style="--k:var(--c2)">⌨️ command</b>', html)
+        self.assertNotIn('id="lex-fiche"', html)                  # 21/12 : « la fiche » sort de la liste de base
+        for idee in ("<b>Natif ou à toi.</b>", "<b>Le fichier .md.</b>", 'LEX[bout.toLowerCase()] ||'):   # « focus » finit par un s
+            self.assertIn(idee, html, idee)
         self.assertIn("c.exemple ? MOTS_LEX", html)                # témoin : hors de l'exemple, « commande » reste un mot courant
-        for lien in ("Comment elles s'enchaînent", "La commande dit « vas-y », le skill dit « comment »", "c'est « qui » le fait",
-                     "confie des morceaux à des <b>sous-agents</b>"):                # 20/12 : les liens entre les pièces
+        for lien in ("Comment elles s'enchaînent", "La command dit « vas-y », le skill dit « comment »", "c'est « qui » le fait",
+                     "confie des morceaux à des <b>sub-agents</b>"):                # 20/12 : les liens entre les pièces
             self.assertIn(lien, html, lien)
         self.assertEqual(len(set(re.findall(r'style="--k:var\((--[a-z0-9]+)\)"', html))), 7)   # une couleur par mot
         self.assertEqual(canevas.donnees(self.d, J)["priorite"], "Mes séances")   # la définition parle de sa priorité n° 1
@@ -1000,3 +1006,123 @@ class LiensSortisDeLaRecette(Instance):
         self.assertEqual(b[canevas.A_RANGER], 2)                               # témoin : les deux projets sans branche
         page = (ROOT / "templates/canevas/page.html").read_text(encoding="utf-8")
         self.assertIn('if (!n && (b.id === "a-ranger" || !b.projets)) continue;', page)
+
+
+class BoiteAOutils(Instance):
+    """Lot 4 du tri de la coquille (21/12/2026) : « 🧰 Ma boîte à outils » montre la rangée entière des pièces, lue dans
+    l'instance — focus → commands → skills → agents → sub-agents, les hooks en garde, et les modules où le natif est rangé."""
+
+    def boite(self):
+        import canevas_boite
+        b = canevas_boite.boite(self.d, ROOT)
+        return b, {p["id"]: p for p in b["pieces"]}
+
+    def test_la_rangee_dit_ce_que_l_instance_porte(self):
+        b, p = self.boite()
+        self.assertEqual([x["id"] for x in b["pieces"]], ["focus", "command", "skill", "agent", "sub-agent", "hook", "module"])
+        self.assertEqual([x["nom"] for x in p["focus"]["items"]], ["Mes séances", "Trouver un emploi"])      # son ordre
+        noms = {x["nom"] for x in p["command"]["items"]}
+        self.assertTrue({"morning-routine", "focus-board", "okr"} <= noms, noms)
+        self.assertEqual({x["nom"] for x in p["command"]["items"] if x["entretien"]}, {"problem", "contribute", "update-assistant"} & noms)
+        self.assertTrue({"canevas", "follow-up", "inbox"} <= {x["nom"] for x in p["skill"]["items"]})
+        self.assertNotIn("cdc-requirements", {x["nom"] for x in p["skill"]["items"]})    # à activer : le module product
+        self.assertEqual(p["sub-agent"]["items"], [])
+        self.assertTrue(all(x["origine"] == "solo" for x in p["skill"]["items"]))         # témoin : rien à lui encore
+        # 21/12 : le module est le rangement du natif — chaque pièce native dit le sien, ceux de l'arrivée sont montrés
+        self.assertEqual({x["nom"]: x.get("module") for x in p["command"]["items"]}["morning-routine"], "le cœur")
+        self.assertEqual({x["nom"]: x.get("module") for x in p["skill"]["items"]}["canevas"], "le cœur")
+        mods = {x["nom"]: x for x in p["module"]["items"]}
+        self.assertTrue(mods["core"]["toujours"] and mods["core"]["actif"] and mods["core"]["phrase"])
+        self.assertFalse(mods["product"]["toujours"] or mods["product"]["actif"])       # témoin : à activer
+        self.assertTrue(all(m["phrase"] for m in mods.values()), [n for n, m in mods.items() if not m["phrase"]])
+        self.assertEqual((mods["core"]["titre"], mods["pipeline"]["titre"]), ("le cœur", "la prospection"))
+        self.assertEqual([n for n, m in mods.items() if m["titre"] == n], [])           # aucun nom du code montré tel quel
+
+    def test_un_skill_a_lui_est_dit_a_moi_et_sa_phrase_se_lit_meme_avec_un_en_tete_que_yaml_refuse(self):
+        f = self.d / ".claude/skills/mes-devis/SKILL.md"
+        f.parent.mkdir(parents=True)
+        f.write_text("---\nname: mes-devis\ndescription: Préparer un devis : à ma façon. Avec mes tarifs.\n---\nx\n", encoding="utf-8")
+        _, p = self.boite()
+        moi = [x for x in p["skill"]["items"] if x["origine"] == "moi"]
+        self.assertEqual([(x["nom"], x["phrase"]) for x in moi], [("mes-devis", "Préparer un devis : à ma façon.")])
+
+    def test_chaque_piece_native_a_sa_phrase_simple(self):
+        """La description est écrite pour l'assistant ; la page dit une phrase à l'utilisateur. Aucune pièce native sans phrase."""
+        import canevas_boite
+        dit = canevas_boite.phrases(ROOT)
+        natifs = {"commands": {f.stem for f in (ROOT / ".claude/commands").glob("*.md")} - {"installer"},
+                  "skills": {d.name for d in (ROOT / ".claude/skills").iterdir() if (d / "SKILL.md").is_file()},
+                  "agents": {f.stem for f in (ROOT / ".claude/agents").glob("*.md")}}
+        for genre, noms in natifs.items():
+            self.assertEqual(sorted(noms - set(dit[genre])), [], f"{genre} sans phrase simple")
+            self.assertEqual(sorted(set(dit[genre]) - noms - {"problem", "contribute"}), [], f"{genre} : phrase d'une pièce disparue")
+        for p in (x for v in dit.values() for x in v.values()):
+            self.assertLessEqual(len(p), 110, p)
+            self.assertFalse(re.search(r"l'utilisateur|`|\bscript|\bCLI\b|LLM", p), p)           # jamais la langue de l'atelier
+        _, p = self.boite()
+        m = {x["nom"]: x["phrase"] for x in p["command"]["items"]}
+        self.assertEqual(m["morning-routine"], dit["commands"]["morning-routine"])
+        self.assertNotEqual(canevas_boite._phrase(ROOT / ".claude/commands/morning-routine.md"), m["morning-routine"])   # témoin
+
+    def test_la_prospection_a_une_seule_porte(self):
+        """21/12 : /jobs est rentrée dans /opportunity ; sa passe est une page du skill, que la porte fait suivre."""
+        self.assertFalse((ROOT / ".claude/commands/jobs.md").exists())
+        for ancienne in ("create-opportunities", "rdv", "entretien"):       # 21/12 : le menu plié (tri § 36)
+            self.assertFalse((ROOT / f".claude/commands/{ancienne}.md").exists(), ancienne)
+        for page in ("prospecting/organismes.md", "rendez-vous/SKILL.md", "rendez-vous/entretien.md"):
+            self.assertTrue((ROOT / ".claude/skills" / page).is_file(), page)
+        self.assertIn(".claude/skills/prospecting/organismes.md", (ROOT / ".claude/commands/opportunity.md").read_text(encoding="utf-8"))
+        self.assertIn("entretien.md", (ROOT / ".claude/skills/rendez-vous/SKILL.md").read_text(encoding="utf-8"))
+        porte = (ROOT / ".claude/commands/opportunity.md").read_text(encoding="utf-8")
+        page = ROOT / ".claude/skills/prospecting/recherche-offres.md"
+        self.assertIn("python3 scripts/solo.py done jobs", page.read_text(encoding="utf-8"))     # la passe entière a suivi
+        for repere in ("[vide = la recherche du jour]", str(page.relative_to(ROOT)), "jamais deux en parallèle",
+                       "un côté sans cible ne part pas", "avant son « j'y vais »", "Aucune recherche nouvelle ici", "deux blocs",
+                       "python3 scripts/solo.py pistes", "attend son oui", "Une **lettre** = un organisme",
+                       "jamais une offre que `radar` déconseille", "N° · Offre · Publiée · Note · Ce qui coince"):
+            self.assertIn(repere, porte, repere)
+        cites = [f.relative_to(ROOT) for f in sorted((ROOT / ".claude").rglob("*.md")) if f.is_file() and f != page
+                 and re.search(r"`/jobs`|\(/jobs\)|mode /jobs\b", f.read_text(encoding="utf-8").replace("sans `/jobs`", ""))]
+        self.assertEqual([str(c) for c in cites if c.name != "radar.md"], [])                    # radar dit « ex-mode /jobs »
+
+    def test_les_modules_a_choisir_disent_ce_qu_ils_posent(self):
+        _, p = self.boite()
+        m = {x["nom"]: x for x in p["module"]["items"]}
+        self.assertTrue(m["core"]["toujours"])                        # 21/12 : ce que tout le monde a se montre, à part
+        self.assertFalse(m["digest"]["toujours"])                     # témoin : un module à choisir n'est pas « là dès l'arrivée »
+        self.assertFalse(m["digest"]["actif"])
+        self.assertEqual(m["digest"]["pose"], {"commands": ["digest"], "skills": [], "agents": ["kiosque"]})
+        self.assertEqual(m["product"]["pose"]["skills"], ["cdc-requirements"])
+        conf = self.d / "config/instance.yml"
+        conf.write_text(re.sub(r"(?m)^modules: (.*)$", r"modules: \1, veille", conf.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertTrue({x["nom"]: x for x in self.boite()[1]["module"]["items"]}["digest"]["actif"])    # l'ancien nom se lit
+
+    def test_les_gardes_sont_celles_qui_sont_branchees(self):
+        import json
+        _, p = self.boite()
+        s = self.d / ".claude/settings.json"
+        branchees = json.loads(s.read_text(encoding="utf-8")).get("hooks") or {}
+        self.assertEqual(bool(p["hook"]["items"]), bool(branchees.get("PreToolUse") or branchees.get("Stop")))
+        s.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+            {"command": 'python3 "$CLAUDE_PROJECT_DIR/scripts/hooks/verrou_fichiers.py"'},
+            {"command": "bash ma_garde.sh"}]}]}}), encoding="utf-8")
+        g = self.boite()[1]["hook"]["items"]
+        self.assertEqual([x["nom"] for x in g], ["verrou fichiers", "ma garde"])
+        self.assertIn("ne supprime ni n'écrase", g[0]["phrase"])
+        self.assertEqual(g[1]["phrase"], "Une garde ajoutée à ton assistant.")           # inconnue : montrée, jamais cachée
+        s.unlink()
+        self.assertEqual(self.boite()[1]["hook"]["items"], [])                            # témoin
+
+    def test_la_page_porte_la_rangee_et_s_adapte_a_l_outil(self):
+        self.assertEqual(self.cli("page")[0], 0)
+        html = (self.d / "_vues/canevas.html").read_text(encoding="utf-8")
+        for repere in ('id="boite-chaine"', "🧰 Ma boîte à outils — ce que ton assistant a en main", 'harnais === "codex" ? "$" : "/"',
+                       '"boite": {"outil": "claude"', "Leurs canevas, et où ils sont branchés", "· rangés dans :", "Là dès l'arrivée",
+                       'B.outil !== "les-deux"', "#mes-skills [hidden] { display:none !important; }", 'lis.length > 5 && !focusEntier'):
+            self.assertIn(repere, html, repere)
+        self.assertNotIn("Mes skills", html)
+        conf = self.d / "config/instance.yml"
+        conf.write_text(conf.read_text(encoding="utf-8") + "outil: codex\n", encoding="utf-8")
+        import canevas_boite
+        self.assertEqual(canevas_boite.boite(self.d, ROOT)["outil"], "codex")
+        self.assertIn("« $ » au lieu de « / »", canevas_boite.CODEX["command"])

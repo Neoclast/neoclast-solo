@@ -1,4 +1,4 @@
-# Pitch : ce qu'on dit d'un sujet (une venture, ou « moi ») à un public, en trois formats (21/11/2026, /promoter).
+# Pitch : ce qu'on dit d'un sujet (une venture, ou « moi ») à un public, en trois formats (21/11/2026, /pitch).
 type: pitch
 chemin: "60-strategie/discours/pitchs/<sujet>--<public>.md"   # écrit par `solo promoter --issues`, jamais à la main
 statut: { valeurs: [actif, archive], ouvert: [] }              # aucune action exigée : un pitch se relit, il ne se « traite » pas

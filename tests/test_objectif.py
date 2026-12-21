@@ -1,4 +1,4 @@
-"""/objectif (21/11/2026) : un objectif vérifiable, des jalons à id stable, une validation reprenable, des preuves
+"""/okr (21/11/2026) : un objectif vérifiable, des jalons à id stable, une validation reprenable, des preuves
 contrôlées contre le critère, des détours et des trajectoires qui ne suspendent que ce qui en dépend, des notes
 réutilisées, des prolongements proposés un à un. Fixtures fictives."""
 import contextlib
@@ -80,7 +80,7 @@ class Objectif(unittest.TestCase):
 
     # ── forme du plan
     def test_module_pour_tous(self):
-        self.assertTrue((self.d / ".claude/commands/objectif.md").exists())
+        self.assertTrue((self.d / ".claude/commands/okr.md").exists())
         self.assertTrue((self.d / "objectifs").is_dir())
 
     def test_nouveau_depuis_le_gabarit_puis_controle(self):

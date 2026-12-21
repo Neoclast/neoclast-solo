@@ -48,13 +48,13 @@ protagoniste: {prenom: Lou, nom: Martin}  # Q2 (dossier facultatif : 10-<prénom
 cli: ada                                # nom de la commande (minuscules) ; « solo » reste le moteur
 outil: claude                           # Q0 : claude · codex · les-deux (absent = claude)
 raison: "…"                             # Q3, mot pour mot
-modules: [pipeline, catalogue, marketing, media, veille, admin, ventures, video]   # 19/12 : jobs → pipeline
+modules: [pipeline, portfolio, marketing, media, digest, admin, ventures, video]   # 19/12 : jobs → pipeline
 travail: plusieurs                      # Q4
 recherche: "…"                          # Q5 (module jobs)
 jobs:                                   # Q5 bis (module jobs) : fraîcheur et canaux ; absent = 3 j / 7 j, aucun canal
   fraicheur: {a_saisir: 3, max: 7}      # ⚡ « à saisir » jusqu'à 3 j ; au-delà de 7 j, jamais montrée (conseil)
   canaux: [linkedin-alertes, indeed-alertes, {cle: wttj-site, quand: jour}]   # pris dans CATALOGUE_CANAUX
-offre: "…"                              # Q6 (module catalogue)
+offre: "…"                              # Q6 (module portfolio)
 comptes: {pro: lou@exemple.fr, perso: lou.m@exemple.fr}   # Q8 (modules email et pipeline : d'où partent les brouillons)
 signature: "Conseil en organisation · ada-conseil.fr"   # facultatif : ajouté après « Prénom Nom »
 veille: "…"                             # Q9
@@ -62,7 +62,7 @@ ventures: "…"                           # Q10
 amorce: {reponse: "…", public: recruteur-rh}   # Q3 bis (module discours, pour tous) : ses mots, et le persona choisi
 famille: "…"                            # Q11, retirée le 19/12 : ignorée
 admin: "…"                              # Q12
-cap:                                    # Q13 : ce qui compte pour lui en ce moment (00-boussole/cap.md, /boussole ensuite)
+cap:                                    # Q13 : ce qui compte pour lui en ce moment (00-boussole/cap.md, /focus-board ensuite)
   projets:                              # ses projets, dans son ordre ; ses mots dans `description` ; `rythme: "…"` = quand et combien de temps, ses mots
     - {id: atelier, nom: "Mon atelier", contexte: professionnel, description: "…"}   # contexte : personnel · professionnel · artistique
   passages:                             # facultatif : ce qui passe devant (un jour, jusqu'à une date)
@@ -114,12 +114,13 @@ def charger_modules() -> dict:
     return yaml.safe_load((MOTEUR / "modules.yml").read_text(encoding="utf-8"))
 
 
-def modules_actifs(choisis: list[str], table: dict, prerequis: bool = True) -> list[str]:
+def modules_actifs(choisis: list[str], table: dict, prerequis: bool = True, dits: set | None = None) -> list[str]:
     choisis = modules.normaliser(choisis, table)              # 19/12 : un ancien nom (jobs, famille) se lit au nouveau
     inconnus = [m for m in choisis if m not in table["modules"]]
     if inconnus:
         raise Refus(f"module(s) inconnu(s) : {', '.join(inconnus)} (connus : {', '.join(table['modules'])})")
-    actifs = [m for m, d in table["modules"].items() if d.get("toujours") or m in choisis or set(d.get("vient_avec") or ()) & set(choisis)]
+    amene = [c for c in choisis if dits is None or c in dits or not table["modules"][c].get("toujours")]   # 21/12
+    actifs = [m for m, d in table["modules"].items() if d.get("toujours") or m in choisis or set(d.get("vient_avec") or ()) & set(amene)]
     for m in actifs if prerequis else []:
         manque = [r for r in table["modules"][m].get("requiert") or [] if r not in actifs]
         if manque:
@@ -192,10 +193,8 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
         outil = codex.outil_de(rep)
     except ValueError as e:
         raise Refus(str(e))
-    actifs = [m for m in modules_actifs(list(rep.get("modules") or []), table) if m != "veille" or {"pro", "perso"} <= set(rep.get("comptes") or {})]
+    actifs = [m for m in modules_actifs(list(rep.get("modules") or []), table) if m != "digest" or {"pro", "perso"} <= set(rep.get("comptes") or {})]
     comptes = rep.get("comptes") or {}
-    if "pipeline" in actifs and not comptes:          # le courrier, natif (19/12), demande ses comptes au branchement
-        raise Refus("module pipeline : `comptes` attendus (question 8 : au moins l'adresse d'où partent les brouillons)")
     ops: list[tuple] = []
     fichier = lambda rel, t: ops.append(("fichier", rel, t))  # noqa: E731
 
@@ -250,7 +249,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
                     .replace("<adresses>", a_moi))
         fichier("config/expediteurs.yml", (MOTEUR / "templates/config/expediteurs.yml").read_text(encoding="utf-8")
                 .replace("<compte>", principale).replace("<mes_domaines>", mes_domaines))
-    if "veille" in actifs:
+    if "digest" in actifs:
         fichier("config/veille.yml", (MOTEUR / "templates/config/veille.yml").read_text(encoding="utf-8")
                 .replace("<adresse:pro>", str(comptes["pro"]).lower()).replace("<adresse:perso>", str(comptes["perso"]).lower()))
 
@@ -303,7 +302,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
             raise Refus(f"priorité {cle} : module {cat['module']} inactif")
         titre = (x.get("titre") if isinstance(x, dict) else None) or cat["titre"]
         ordre.append({"rang": rang, "cle": cle, "titre": titre, "sources": list(cat["sources"])})
-    fm = {"type": "boussole", "resume": "L'ordre de passage du matin, lu par /routine-matin pour ranger les candidates",
+    fm = {"type": "boussole", "resume": "L'ordre de passage du matin, lu par /morning-routine pour ranger les candidates",
           "cree": jour.isoformat(), "maj": jour.isoformat(), "source": "réponse à la question 13 de /installer"}
     corps = "\n".join(f"{o['rang']}. **{o['titre']}**" for o in ordre)
     fichier("00-boussole/priorites.md", "---\n" + yaml.safe_dump(fm, allow_unicode=True, sort_keys=False)
@@ -314,7 +313,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
             f"# Les réponses de {prenom} au questionnaire de /installer ({jour}), mot pour mot.\n"
             + yaml.safe_dump(rep, allow_unicode=True, sort_keys=False))
 
-    # le cap (28/11/2026) : ce qu'il a dit compter, tel qu'il l'a dit — la même forme que l'écriture de /boussole
+    # le cap (28/11/2026) : ce qu'il a dit compter, tel qu'il l'a dit — la même forme que l'écriture de /focus-board
     projets_suivi = []
     brut = rep.get("cap") or {}
     if brut.get("projets"):
@@ -328,7 +327,7 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
             projets_suivi.append({"id": str(p.get("id")), "name": str(p.get("nom") or p.get("id")), "context": p["contexte"]})
             cap["historique"].append({"date": jour.isoformat(), "par": "installer", "quoi": f"nouveau projet : {p.get('nom') or p.get('id')}"})
         try:
-            for e in brut.get("passages") or []:          # la même traduction que /boussole (28/11, S7)
+            for e in brut.get("passages") or []:          # la même traduction que /focus-board (28/11, S7)
                 quoi = boussole.poser_passage(cap, e, datetime.combine(jour, datetime.min.time()), table)
                 cap["historique"].append({"date": jour.isoformat(), "par": "installer", "quoi": quoi})
             boussole.valider(cap, table)
@@ -341,10 +340,10 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
     fichier(f"{dossier}/manifeste/snippets.md", "# Snippets\n\n> Versions longue et courte, nées du manifeste.\n")
     fichier(f"{dossier}/plume/ton-de-voix.md", f"# Le ton de voix de {prenom}\n\n> Comment {prenom} parle ; test de cohérence.\n")
     fichier(f"{dossier}/plume/regles-propres.md", f"# Les règles propres de {prenom} pour écrire\n\n> Lues par Plume avant chaque message (et par Greffier avant de nommer une règle) ; elles priment sur ses règles générales, jamais sur ses interdits durs (aucun envoi,\n> aucun IBAN ni lien de paiement). Ce qui n'appartient qu'à {prenom} : son métier et les mots pour le dire, son récit,\n> ses prix, ses plateformes, ce que {prenom} met toujours dans une proposition.\n> Une règle ne s'écrit ici qu'avec son accord.\n")
-    fichier(f"{dossier}/plume/expression-orale.md", f"# L'expression orale de {prenom}\n\n> Comment {prenom} parle à voix haute (entretien, vidéo, réunion) : ses tournures, son rythme, ce qu'il ne dit jamais.\n> Nourrie par ses réponses dictées qu'il a gardées (`/formation`) ; une règle ne s'y écrit qu'avec son accord.\n")
+    fichier(f"{dossier}/plume/expression-orale.md", f"# L'expression orale de {prenom}\n\n> Comment {prenom} parle à voix haute (entretien, vidéo, réunion) : ses tournures, son rythme, ce qu'il ne dit jamais.\n> Nourrie par ses réponses dictées qu'il a gardées (`/training`) ; une règle ne s'y écrit qu'avec son accord.\n")
     fichier(f"{dossier}/faits.md", f"# Les faits validés de {prenom}\n\n| Chiffre | Source | Validé le |\n|---|---|---|\n\n## À confirmer\n")
     fichier(f"{dossier}/matiere/inbox.md", f"# Matière déposée par {prenom}\n")
-    if str((am := rep.get("amorce") or {}).get("reponse") or "").strip():   # /promoter (21/11) : l'amorce, mot pour mot, citable
+    if str((am := rep.get("amorce") or {}).get("reponse") or "").strip():   # /pitch (21/11) : l'amorce, mot pour mot, citable
         brut = am["public"] if isinstance(am.get("public"), list) else str(am.get("public") or "ami").split(",")
         pubs = [str(x).strip() for x in brut if str(x).strip()] or ["ami"]
         if (pub := next((x for x in pubs if not (MOTEUR / "templates/discours/publics" / f"{x}.md").is_file()), None)):   # F7 : plusieurs publics
@@ -431,14 +430,14 @@ def plan_ajout(cible: Path, ajouts: list[str], prerequis: bool = True) -> tuple[
     brut = [m.strip() for m in str(inst.get("modules") or "").split(",") if m.strip()]
     deja = [m for m in modules.normaliser(brut, table) if m in table["modules"]]   # jobs → pipeline (19/12)
     nouveaux = [m for m in dict.fromkeys(ajouts) if m not in deja]
-    actifs = modules_actifs(deja + nouveaux, table, prerequis)
+    actifs = modules_actifs(deja + nouveaux, table, prerequis, modules.choisis(cible, table))
     ajoutes = [m for m in actifs if m not in deja or m == "pipeline" and "jobs" in ajouts and not (cible / "config/jobs.yml").exists()]
     comptes = {}
     cpt = cible / "config/comptes.yml"
     if cpt.is_file():
         comptes = {k: v.get("adresse") for k, v in ((yaml.safe_load(cpt.read_text(encoding="utf-8")) or {})
                                                      .get("comptes") or {}).items()}
-    for m in ("pipeline", "veille"):                 # email : natif (19/12), ses comptes viennent au branchement
+    for m in ("digest",):                            # email, pipeline : natifs (19/12, 21/12), leurs comptes viennent au branchement
         if m in ajoutes and not comptes:
             raise Refus(f"module {m} : l'instance n'a pas de config/comptes.yml (question 8 de /installer)")
     if not ajoutes and deja == brut:
@@ -589,7 +588,7 @@ def plan_maj_reglages(cible: Path) -> tuple[list[tuple], list[str]]:
         del s["hooks"]["PreToolUse"]
     # Le bac à sable écrit là où le rangement déplace, et le dossier des projets (B, 06/12) : ce qui manque s'ajoute, rien n'est ôté.
     ecrit = s.setdefault("sandbox", {}).setdefault("filesystem", {}).setdefault("allowWrite", [])
-    neufs_ecrit = [z for z in (zones_ecriture(cible) if "rangement" in table["modules"] else [instance.DOSSIER_PROJETS]) if z not in ecrit]
+    neufs_ecrit = [z for z in (zones_ecriture(cible) if "cleanup" in table["modules"] else [instance.DOSSIER_PROJETS]) if z not in ecrit]
     inst = yaml.safe_load((cible / "config/instance.yml").read_text(encoding="utf-8")) or {}
     outil = codex.outil_de(inst)
     if codex.avec_claude(outil) and (neufs or neufs_debut or neufs_avant or neufs_ecrit or not reglages.is_file()):
@@ -794,8 +793,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"⛔ {e}", file=sys.stderr)
         return 1
     outil = codex.outil_de(rep)
-    if "veille" in (rep.get("modules") or []) and not (x.cible / "config/veille.yml").is_file():   # F1 (02/12) : jamais un refus
-        print("📰 veille mise de côté : elle lit pour l'instant deux boîtes (pro et perso) ; avec une seconde, `--ajouter veille`")
+    if {"veille", "digest"} & set(rep.get("modules") or []) and not (x.cible / "config/veille.yml").is_file():   # F1 (02/12) : jamais un refus
+        print("📰 veille mise de côté : elle lit pour l'instant deux boîtes (pro et perso) ; avec une seconde, `--ajouter digest`")
     if (x.cible / "config/libelles.yml").is_file():
         print(f"📮 courrier : rien à brancher aujourd'hui. Quand tu voudras que ton assistant lise ta boîte, dis-lui "   # F3
               f"« {connecteur_google.PHRASE} » : il te guide pas à pas (détail : {'AGENTS.md' if outil == 'codex' else 'CLAUDE.md'} § Courrier)")
@@ -805,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
               f"⚡ sous Codex, une fois dans le dossier, HORS de Codex : python3 scripts/{rep['cli']}.py prechauffer "
               "(remplit le cache de uv de l'instance : sans lui, chaque commande demande une validation)")
     print(f"{enregistrer.premiere_sauvegarde(x.cible)}✅ instance créée : {x.cible} ({len(ops)} opération(s)) ; ensuite : cd {x.cible} && "
-          f"python3 scripts/{rep['cli']}.py check, puis {'$routine-matin' if outil == 'codex' else '/routine-matin'}")
+          f"python3 scripts/{rep['cli']}.py check, puis {'$morning-routine' if outil == 'codex' else '/morning-routine'}")
     return 0
 
 

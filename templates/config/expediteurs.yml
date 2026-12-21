@@ -1,4 +1,4 @@
-# Ménage de la boîte par expéditeur (`/menage`, dans /hebdo). Écrit par `solo init` ; la section `decisions` se remplit
+# Ménage de la boîte par expéditeur (`/menage`, dans /weekly-routine). Écrit par `solo init` ; la section `decisions` se remplit
 # quand l'utilisateur valide un lot, jamais avant. Exclus d'office, jamais présentés dans un lot : les relations connues,
 # les banques, les administrations, les plateformes d'emploi, ce que le tri range en candidature, argent, admin,
 # sécurité ou réseau, et toute adresse à qui l'utilisateur a déjà écrit.

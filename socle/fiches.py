@@ -190,7 +190,7 @@ def ecrire(chemin: Path, fm: dict, corps: str) -> None:
             os.unlink(tmp)
 
 
-# Un texte comparé à une règle (garde de /promoter, sécurisation du lot 2, 29/11/2026) : accents composés (NFC, le
+# Un texte comparé à une règle (garde de /pitch, sécurisation du lot 2, 29/11/2026) : accents composés (NFC, le
 # macOS copie souvent en NFD), apostrophes rares ramenées à « ' », caractères invisibles retirés.
 _NORME = {0x2BC: "'", 0x2032: "'", 0x60: "'", 0xFF07: "'", 0x200B: None, 0x200C: None, 0x200D: None, 0x2060: None, 0xFEFF: None}
 
@@ -516,7 +516,7 @@ def actions_vivantes(root: Path) -> set[str]:
 
 def relances(par: dict, vivantes: set[str], jusqu_au: str) -> list[tuple[str, str, str, str]]:
     """(dû le, quoi, fiche, texte) : échéances d'opportunités ouvertes et relances d'échanges envoyés ≤ `jusqu_au`.
-    Lu par la vue `relances-du-jour` et par `/routine-matin` (socle/brief.py)."""
+    Lu par la vue `relances-du-jour` et par `/morning-routine` (socle/brief.py)."""
     opp = par.get("opportunite", [])
     dues = [(str(fm["echeance"]), f"{_org(fm)} · {fm.get('prochaine_action') or 'échéance'}", rel, fm.get("resume"))
             for rel, fm in opp if fm.get("statut") == "ouverte" and fm.get("echeance") and str(fm["echeance"]) <= jusqu_au]
@@ -603,7 +603,7 @@ def controler(root: Path) -> dict[str, list[str]]:
         if a.get("fiche") and a.get("status") not in TERMINAL:
             dossiers.setdefault(dossier_de(a["fiche"], par_rel.get(a["fiche"]) or {}), []).append(a.get("id", "?"))
     for cle, ids in sorted(dossiers.items()):
-        if len(ids) > 1:                                   # une seule action ouverte par dossier (/envoye, /rdv next)
+        if len(ids) > 1:                                   # une seule action ouverte par dossier (/sent, /rendez-vous next)
             constats.setdefault("plusieurs actions ouvertes pour un même dossier", []).append(f"{cle} : {', '.join(ids)}")
     remerciements = {(str(Path(r).parent.parent), str(f.get("cree") or "")) for r, f in tout
                      if f.get("type") == "echange" and f.get("type_echange") == "remerciement"}
@@ -616,7 +616,7 @@ def controler(root: Path) -> dict[str, list[str]]:
         if fm.get("type") == "reunion" and fm.get("statut") == "tenue":
             jour, org = str(fm.get("date") or "")[:10], str(Path(rel).parent.parent)
             if not any(o == org and c >= jour for o, c in remerciements):
-                constats.setdefault("réunion tenue sans remerciement", []).append(rel)   # /rdv liste
+                constats.setdefault("réunion tenue sans remerciement", []).append(rel)   # /rendez-vous liste
         for e in erreurs(fm, socle, types, lire(root / rel)[1]):
             constats.setdefault(e.split(" ")[0] + " " + ("requis" if "requis" in e else "invalide"), []).append(f"{rel} : {e}")
         for c in LIEN.findall((root / rel).read_text(encoding="utf-8")):
@@ -629,9 +629,9 @@ def controler(root: Path) -> dict[str, list[str]]:
                 constats.setdefault("fiche ouverte sans action", []).append(rel)
         if (fm.get("type") == "organisation" and fm.get("etape_prospection") == "contacte"
                 and not any(f.startswith(str(Path(rel).parent) + "/") for f in pointees)):
-            constats.setdefault("organisme contacté sans action", []).append(rel)   # règle J+7 / J+14 de /envoye
+            constats.setdefault("organisme contacté sans action", []).append(rel)   # règle J+7 / J+14 de /sent
         if fm.get("type") == "echange" and fm.get("statut") == "envoye" and not fm.get("capitalise"):
-            constats.setdefault("échange envoyé sans capitalisation", []).append(rel)   # filet de greffier (/routine-matin)
+            constats.setdefault("échange envoyé sans capitalisation", []).append(rel)   # filet de greffier (/morning-routine)
     annexes(root, tout, constats)
     return constats
 

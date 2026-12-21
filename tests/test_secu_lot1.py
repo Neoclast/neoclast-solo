@@ -185,7 +185,7 @@ class Lot3(Base):
         self.atelier()
         for ref in ("00-boussole/cap.md#le-cap", "./00-boussole/cap.md#le-cap", "00-boussole//cap.md#le-cap"):
             with self.subTest(ref=ref):
-                with self.assertRaisesRegex(promoter.Refus, "la boussole garde des intentions"):
+                with self.assertRaisesRegex(promoter.Refus, "le focus garde des intentions"):
                     promoter.verifier_texte(self.d, "atelier", f"J'ai formé des équipes [p:{ref}].")
 
     def test_une_reponse_qui_redit_l_intention_ne_prouve_rien(self):
@@ -236,9 +236,9 @@ class Lot3(Base):
         p.write_text(json.dumps(e, ensure_ascii=False), encoding="utf-8")
         ecran = self.ok("socle/brief.py", "--date", "2026-12-03", "--fixtures", "vide.json")
         self.assertIn("🎤 À PRÉPARER", ecran)
-        self.assertNotIn("/promoter atelier", ecran)
+        self.assertNotIn("/pitch atelier", ecran)
         self.atelier()                                                      # témoin : nommé à la boussole, il est proposé
-        self.assertIn("/promoter atelier", self.ok("socle/brief.py", "--date", "2026-12-03", "--fixtures", "vide.json"))
+        self.assertIn("/pitch atelier", self.ok("socle/brief.py", "--date", "2026-12-03", "--fixtures", "vide.json"))
 
 
 class Lot4(Base):

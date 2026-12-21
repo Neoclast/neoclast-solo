@@ -254,7 +254,7 @@ def noter(chemins, racine):
 
 def porte(nom):
     """Où passer pour un dossier privé : la même phrase dans le verrou et dans la CLI du fonds (S54)."""
-    portes = {"famille": "Ses modules passent par leur commande (/hebdo ; une note du jour, par l'outil d'écriture)",
+    portes = {"famille": "Ses modules passent par leur commande (/weekly-routine ; une note du jour, par l'outil d'écriture)",
               "experts": "Ses modules passent par leur commande (`experts retour`)",
               "compta": "Le skill de comptabilité l'ouvre lui-même (`fonds ouvrir compta/<entité> --pour compta`)"}
     return (portes.get(nom, "") + " ; un skill personnel l'ouvre pour lui seul (`fonds ouvrir <sous-dossier> --pour "

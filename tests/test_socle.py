@@ -88,8 +88,11 @@ class Commandes(unittest.TestCase):
 
     @requis
     def test_toutes_au_contrat(self):
-        self.assertEqual(fins_hors_contrat(COMMANDES), [])
-        self.assertGreaterEqual(sum(CONTRAT in f.read_text(encoding="utf-8") for f in COMMANDES.glob("*.md")), 17)
+        # 21/12 : six commandes sont devenues des skills natifs ; elles ferment toujours au même contrat
+        devenues = [ROOT / ".claude/skills" / k for k in ("inbox", "follow-up", "sent", "pitch", "interview", "handoff")]
+        self.assertEqual([x for d in (COMMANDES, *devenues) for x in fins_hors_contrat(d)], [])
+        self.assertGreaterEqual(sum(CONTRAT in f.read_text(encoding="utf-8")
+                                    for d in (COMMANDES, *devenues) for f in d.glob("*.md")), 17)
         self.assertTrue((ROOT / CONTRAT).is_file())
 
     def test_temoin_ligne_de_demo_et_sherpa_nu(self):
@@ -148,7 +151,7 @@ class EchelleEtat(unittest.TestCase):
         vus = {self.proprete(a, b, c) for a in (True, False) for b in (True, False) for c in (0, 1)}
         self.assertEqual(vus, {"✅", "⚠️", "❌"})
         self.assertFalse(vus & {"🟢", "🟡", "🔴", "🚨"})
-        courrier = (ROOT / ".claude/commands/inbox.md").read_text(encoding="utf-8")       # 10/12 : le courrier vit dans /inbox
+        courrier = (ROOT / ".claude/skills/inbox/SKILL.md").read_text(encoding="utf-8")       # 10/12 : le courrier vit dans /inbox
         self.assertNotRegex(courrier, r"[🟢🟡🔴] \*\*rangée|Tant que ce n'est pas 🟢")
 
 
@@ -345,19 +348,19 @@ class MajReglages(unittest.TestCase):
         conf = self.d / "config/instance.yml"
         conf.write_text(re.sub(r"(?m)^(modules:.*), alignement", r"\1", conf.read_text(encoding="utf-8")), encoding="utf-8")
         self.assertNotIn("alignement", conf.read_text(encoding="utf-8"))               # témoin : retiré
-        for f in (".claude/commands/aligner.md", "config/objectifs.yml"):            # 19/12 : l'alignement, natif
+        for f in (".claude/commands/align.md", "config/objectifs.yml"):            # 19/12 : l'alignement, natif
             (self.d / f).unlink()
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
         self.assertIn("alignement", conf.read_text(encoding="utf-8"))
-        self.assertTrue((self.d / ".claude/commands/aligner.md").is_symlink())
+        self.assertTrue((self.d / ".claude/commands/align.md").is_symlink())
         self.assertIn("objectifs:", (self.d / "config/objectifs.yml").read_text(encoding="utf-8"))
         self.assertEqual(self.init.plan_maj_reglages(self.d), ([], []))               # idempotent
 
     @requis
     def test_une_commande_nee_dans_un_module_deja_actif_arrive_par_la_mise_a_jour(self):
-        """26/11/2026 : /clean-ordinateur naît dans le module rangement, que l'instance a déjà."""
+        """26/11/2026 : /clean-computer naît dans le module rangement, que l'instance a déjà."""
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
-        lien = self.d / ".claude/commands/clean-ordinateur.md"
+        lien = self.d / ".claude/commands/clean-computer.md"
         lien.unlink()
         self.assertEqual(self.init.main([str(self.d), "--maj-reglages"]), 0)
         self.assertTrue(lien.is_symlink())

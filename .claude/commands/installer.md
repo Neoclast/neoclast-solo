@@ -1,5 +1,5 @@
 ---
-description: "Créer un assistant neuf : le questionnaire (une question à la fois, « je passe » toujours possible), les réponses relues par l'utilisateur, puis `solo init` qui installe seulement les modules choisis, verrous compris, et un premier /routine-matin. N'envoie rien, ne crée aucun compte."
+description: "Créer un assistant neuf : le questionnaire (une question à la fois, « je passe » toujours possible), les réponses relues par l'utilisateur, puis `solo init` qui installe seulement les modules choisis, verrous compris, et un premier /morning-routine. N'envoie rien, ne crée aucun compte."
 argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
 ---
 
@@ -118,7 +118,7 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
       dit que c'était pour mes élèves de 2e année et […] pour publier sur mon blog ») : s'il les a nommés plus haut, aucune
       liste ; la session les reprend dans ses mots, dans son ordre, dit le profil qui leur correspond, et il corrige. La
       réponse est rangée, citable, dans
-      `60-strategie/discours/reponses.md`, et le premier `/routine-matin` propose le pitch COURT (`/promoter`, pour tous).
+      `60-strategie/discours/reponses.md`, et le premier `/morning-routine` propose le pitch COURT (`/pitch`, pour tous).
    4. **Posée dans le cadre de sa priorité n° 1, sa réponse gardée sans la discuter** (séance d'essai du 06/12/2026 :
       priorité = une formation, la question reçue comme hors sujet : « c'est pas intéressant par rapport à la
       formation […] ça va te servir à rien dans l'immédiat »). La question reste posée (04/12 : « c'est aussi une étape
@@ -128,10 +128,12 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
       « Tu travailles comment aujourd'hui ? » salarié · freelance · entrepreneur · plusieurs · sans emploi, en
       recherche · autre, avec ses mots → `travail` (`salarie` · `freelance` · `entrepreneur` · `plusieurs`, sinon sa phrase telle quelle) ; active
       `pipeline` dès qu'il cherche des clients, des missions ou un emploi (19/12 : la prospection, un seul parcours
-      pour les trois, servi par deux agents ; le catalogue vient avec)
+      pour les trois, servi par deux agents ; le catalogue vient avec). **Depuis le 21/12 la prospection est posée
+      chez tous** (`/opportunity`) : noter `pipeline` dans les réponses dit qu'il a une cible — le catalogue vient
+      avec, et son matin peut proposer le sortant du jour. Sans cible, elle ne lance rien et le dit.
    5. « Cherches-tu un emploi ou des missions ? » (contrat, plancher, lieu, télétravail) → `recherche` ; oui =
       `pipeline` et la veille des offres (`config/jobs.yml`, écrite pour qui cherche seulement) ; l'alignement est là
-      pour tous (`/aligner job` : CV et plateformes tenus alignés sur l'ADN). Puis, si oui, deux questions
+      pour tous (`/align job` : CV et plateformes tenus alignés sur l'ADN). Puis, si oui, deux questions
       courtes → `jobs:` (`solo init --aide-reponses`) :
       - **la fraîcheur** : « Jusqu'à combien de jours après sa publication veux-tu encore répondre à une offre ? » —
         conseil à dire : être réactif, car les premières candidatures sont celles qu'on lit ; **3 jours** marqués
@@ -141,8 +143,8 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
         Free-Work, France Travail, Google for Jobs en site) ; chaque canal choisi sera sondé à chaque veille due (alertes chaque jour,
         sites le vendredi sauf « chaque jour » demandé), ou nommé avec sa raison.
    6. « Vends-tu une offre (atelier, mission, produit) ? » (formats et prix) → `offre` ; oui = `pipeline`
-      (le catalogue vient avec) et `marketing` ; le discours et l'alignement sont là pour tous (`/aligner clients`,
-      `/aligner offre`)
+      (le catalogue vient avec) et `marketing` ; le discours et l'alignement sont là pour tous (`/align clients`,
+      `/align offre`)
    7. « Parles-tu déjà de ton travail sur les réseaux pros (LinkedIn, Instagram, X), ou veux-tu t'y mettre ? » → oui =
       `marketing` (`/editorial`, sans offre à vendre). La presse (`media`) ne se propose que s'il a déjà son activité à
       lui et le demande (F8, 02/12 : les réseaux pros d'abord, l'attaché de presse plus tard).
@@ -155,17 +157,18 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
       attend son branchement. Une seule boîte suffit, et une adresse ne sert qu'une
       boîte (G1, refusé par `init`). Chaque adresse se relit avec lui, lettre à lettre, avant le récapitulatif (G3 :
       une faute de frappe enverrait tout ailleurs).
-   9. « Quelles newsletters ou sources veux-tu suivre, et pour quelle cible ? » → `veille` ; oui = module `veille`
+   9. « Quelles newsletters ou sources veux-tu suivre, et pour quelle cible ? » → `veille` ; oui = module `digest`
    10. « As-tu des projets à toi (ventures, dépôts de code) ? » → `ventures` ; oui = `ventures` et `admin`
        (le relais d'expert : ce que tes projets ne peuvent pas trancher sans avocat, DPO ou expert-comptable, `/experts`)
    11. (retirée le 19/12 : famille n'est plus un module ; le dossier `famille/` existe pour tous, privé, et une
        ancienne réponse `famille` est ignorée sans refus)
    12. « Veux-tu que ton assistant tienne tes papiers, pro et perso ? Où les ranges-tu ? » → `admin` ; oui = module `admin`
    13. « Qu'est-ce qui compte pour toi en ce moment ? » — ses projets, dans son ordre, **avec ses mots** → `cap.projets`
-       (`id`, `nom`, `contexte` : personnel · professionnel · artistique, demandé et jamais deviné, `description` mot pour
+       (`id`, `nom`, `contexte` : personnel · professionnel · artistique, demandé, jamais deviné et **obligatoire** : sans
+       lui `solo init` refuse, on repose donc la question plutôt que d'accepter « je passe », `description` mot pour
        mot, `rythme` s'il y revient à jours fixes). S'il dit qu'une
-       chose passe devant un jour ou jusqu'à une date → `cap.passages`. C'est la boussole de son assistant : il la
-       reverra et la changera par `/boussole`. Il peut passer : « je passe » = aucun projet, il le dira plus tard.
+       chose passe devant un jour ou jusqu'à une date → `cap.passages`. C'est le focus de son assistant : il le
+       reverra et le changera par `/focus-board`. Il peut passer : « je passe » = aucun projet, il le dira plus tard.
        **On ne lui demande pas de classer ses outils ni ses skills.**
    13 bis. Seulement s'il a une recherche d'emploi, une prospection ou du courrier : « Le matin, par quoi veux-tu
        commencer ? » — **une seule chose d'abord** (séance d'essai du 05/12/2026 : « pourquoi tu me proposes 3 actions
@@ -201,9 +204,9 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
 5. **La fin vérifiée** : `python3 scripts/<cli>.py formation bases` (l'auto-formation, d'office : rien à demander),
    (la première sauvegarde est faite par `solo init` lui-même : rien à taper, aucun nombre de fichiers à dire),
    `python3 scripts/<cli>.py prechauffer` (le cache de `uv` dans
-   l'instance : sans lui, le premier `/routine-matin` bute sur le bac à sable, G5 du 02/12), `python3 scripts/<cli>.py check`
+   l'instance : sans lui, le premier `/morning-routine` bute sur le bac à sable, G5 du 02/12), `python3 scripts/<cli>.py check`
    (code 0), puis l'utilisateur
-   ouvre une session dans le dossier et lance `/routine-matin` (sous Codex : `$routine-matin`).
+   ouvre une session dans le dossier et lance `/morning-routine` (sous Codex : `$morning-routine`).
    **Sous Codex** (`outil: codex` ou `les-deux`), deux gestes de l'utilisateur, dits avant qu'il ouvre la session, sans
    les faire à sa place : ① lancer `codex` **dans un terminal**, dans le dossier, et répondre **oui** quand Codex
    demande si le dossier est de confiance (sans elle, `.codex/` est ignoré : ni agents, ni gardes, ni Gmail) ;
@@ -217,7 +220,9 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    la demande de l'utilisateur.
 5 bis. **Le périmètre du fonds** (« sur quoi je m'appuie ») : l'assistant naît **sans aucune source autorisée**. La
    session propose, un par un, les dossiers de travail des modules choisis qui existent (`60-strategie/discours`,
-   `60-strategie/contenus`, `40-catalogue`…) ; pour chacun, un fichier `--issues` (geste `autoriser`, usage `pro`) joué
+   `60-strategie/contenus`, `40-catalogue`…) ; pour chacun, un fichier `--issues` (geste `autoriser`, usage `pro` ; son
+   format : `python3 scripts/<cli>.py fonds --aide-issues` ; il s'écrit dans l'instance, sous `journal/`, et se joue par
+   `python3 scripts/<cli>.py fonds --issues <fichier>`) joué
    d'abord en `issue: refuser` pour montrer AVANT → APRÈS, puis en `issue: appliquer` **sur le oui** de l'utilisateur.
    **Avant le oui**, la session dit en une phrase que ce dossier pourra être lu et envoyé au fournisseur du modèle
    (Anthropic sous Claude, OpenAI sous Codex) pendant les sessions. Un dossier de personnes tierces (`80-personnes`,
@@ -241,14 +246,14 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    lesquels […] notre assistant issu de Solo doit être au courant ») — une seule question fermée, après la fin
    vérifiée : « As-tu déjà des projets en cours (un site, une application) dont je dois connaître les comptes et les
    services ? » **Non** ou « je passe » : rien, et rien n'est redemandé. **Oui** : il désigne leurs dossiers, puis
-   `/outils compte` § 2 à 4 (le scan en lecture seule, un seul écran « voilà ce que j'ai vu », les trous en questions fermées
+   `/outillage compte` § 2 à 4 (le scan en lecture seule, un seul écran « voilà ce que j'ai vu », les trous en questions fermées
    groupées, rien d'écrit avant son oui) : son registre naît complet dès le premier jour.
 6. **Le courrier** (module email), seulement si l'utilisateur a demandé le branchement et que ses boîtes sont connectées : `python3 scripts/<cli>.py libelles` relève les
    libellés de chaque boîte (lecture seule) et liste ceux qui manquent (classification standard, `config/libelles.yml`).
    La session montre cette liste exacte, boîte par boîte ; **sur le « oui » de l'utilisateur**, elle crée ces libellés
    par le connecteur Gmail (création seulement, jamais de suppression ni de renommage), puis
    `python3 scripts/<cli>.py libelles --ecrire` écrit les identifiants partout d'un coup (rien si un seul manque).
-   Avant cela, le tri, `/jobs` et `/veille` refusent de tourner, et le disent.
+   Avant cela, le tri, la recherche des offres (`/opportunity`) et `/digest` refusent de tourner, et le disent.
    **Puis le tri à blanc**, jamais `/inbox` d'abord : `python3 scripts/solo.py tri` (rien n'est déplacé),
    que l'utilisateur lit fil par fil. Les scripts qui joignent Gmail (`libelles`, `tri.py`, `done.py`) ne passent pas
    le relais réseau du bac à sable : la session tente une fois, puis donne la commande exacte que l'utilisateur lance

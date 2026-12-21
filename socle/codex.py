@@ -250,7 +250,7 @@ def ops_instance(moteur: Path, commandes: list[str], agents: list[str], skills: 
         ops.append(skill(moteur, c))
     for k in skills:                                # déjà au format SKILL.md : liées telles quelles
         if k in commandes:                          # `presse` est aussi une commande : la commande garde le nom, la
-            continue                                # skill reste lue par son chemin (.claude/skills/presse/), cité par vibe et plume
+            continue                                # skill reste lue par son chemin (.claude/skills/press/), cité par vibe et plume
         ops.append(("lien", f".agents/skills/{k}", moteur / ".claude/skills" / k))
     for a in agents:
         op = agent(moteur, a)

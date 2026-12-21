@@ -150,8 +150,8 @@ class Registre(unittest.TestCase):
     def test_temoin_nom_pris_par_le_moteur_refuse(self):
         self.refuse(self.skill("modules"), "déjà pris par le moteur")          # un skill du moteur
         (self.d / ".claude/commands").mkdir(parents=True)
-        (self.d / ".claude/commands/routine-matin.md").write_text("x", encoding="utf-8")
-        self.refuse(".claude/commands/routine-matin.md", "déjà pris par le moteur")     # une commande du moteur
+        (self.d / ".claude/commands/morning-routine.md").write_text("x", encoding="utf-8")
+        self.refuse(".claude/commands/morning-routine.md", "déjà pris par le moteur")     # une commande du moteur
         self.refuse(self.skill("problem"), "déjà pris par le moteur")           # la commande du socle, nom d'un skill
 
     def test_temoin_lien_vers_le_moteur_refuse(self):
@@ -209,7 +209,7 @@ class SurvitALaMiseAJour(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         r = subprocess.run([sys.executable, "scripts/ada.py", "perso"], cwd=self.d, capture_output=True, text=True, env=e)
         self.assertIn("✅ .claude/commands/ma-routine.md (commande", r.stdout)
-        r = subprocess.run([sys.executable, "scripts/ada.py", "perso", "inscrire", ".claude/commands/routine-matin.md",
+        r = subprocess.run([sys.executable, "scripts/ada.py", "perso", "inscrire", ".claude/commands/morning-routine.md",
                             "--quoi", "q", "--pourquoi", "p"], cwd=self.d, capture_output=True, text=True, env=e)
         self.assertEqual(r.returncode, 1)                                    # TÉMOIN : un nom du moteur, refusé
 
@@ -242,8 +242,8 @@ class ScanALaMiseAJour(unittest.TestCase):
         f = self.skill("relances-clients", "relancer mes clients qui n'ont pas répondu")
         avant = f.read_bytes()
         r = init.rapport_perso(self.d)
-        self.assertIn(".claude/skills/relances-clients ressemble à /relance (module messages", r)
-        self.assertIn("python3 scripts/ada.py perso garder .claude/skills/relances-clients commande:relance", r)
+        self.assertIn(".claude/skills/relances-clients ressemble à /follow-up (module messages", r)
+        self.assertIn("python3 scripts/ada.py perso garder .claude/skills/relances-clients skill:follow-up", r)
         self.assertIn("proposer le tien : /contribute", r)
         self.assertEqual(f.read_bytes(), avant)                              # rien n'est remplacé
         self.assertEqual(perso.chemins(self.d), {".claude/skills/relances-clients"})
@@ -272,22 +272,22 @@ class ScanALaMiseAJour(unittest.TestCase):
         self.skill("tri-gmail", "trier ma boîte de réception chaque matin")                # une expression
         self.skill("posts-atelier", "mes posts linkedin de l'atelier")                       # deux mots appuyés
         r = init.rapport_perso(self.d)
-        self.assertIn(".claude/skills/relances-clients ressemble à /relance", r)
+        self.assertIn(".claude/skills/relances-clients ressemble à /follow-up", r)
         self.assertIn(".claude/skills/tri-gmail ressemble à /inbox", r)
         self.assertIn(".claude/skills/posts-atelier ressemble à /editorial", r)
 
     def test_temoin_negatif_un_mot_du_nom_ne_suffit_plus(self):
         """« même nom » veut tout le nom du moteur dans celui de l'entrée : un mot partagé au hasard ne rapproche plus."""
         noms = {x["nom"] for x in perso.catalogue()}
-        self.assertIn("clean-ordinateur", noms)
-        self.skill("ordinateur-atelier", "la liste des machines de mon atelier de couture")
-        self.assertNotIn("clean-ordinateur", init.rapport_perso(self.d))
+        self.assertIn("clean-computer", noms)
+        self.skill("computer-atelier", "la liste des machines de mon atelier de couture")
+        self.assertNotIn("clean-computer", init.rapport_perso(self.d))
 
     def test_un_declencheur_qui_est_le_nom_de_la_commande_suffit_seul(self):
         """V1 (10/12/2026, mesuré sur une instance réelle) : le filtre « deux preuves » avait fait perdre un vrai
         rapprochement — un déclencheur d'un seul mot qui est le nom même de la commande. Entrée fictive."""
         self.skill("cap-trimestre", "mon objectif du trimestre")
-        self.assertIn(".claude/skills/cap-trimestre ressemble à /objectif", init.rapport_perso(self.d))
+        self.assertIn(".claude/skills/cap-trimestre ressemble à /okr", init.rapport_perso(self.d))   # 21/12 : par son ancien nom
 
     def test_temoin_negatif_des_mots_courants_ne_rapprochent_pas(self):
         """V1 (10/12/2026) : quatre mots courants du moteur (« abord », « fais », « manque », « passe ») suffisaient à
@@ -303,7 +303,7 @@ class ScanALaMiseAJour(unittest.TestCase):
         self.assertTrue(perso.garder(self.d, ".claude/skills/relances-clients", "commande:relance"))
         self.assertTrue(perso.garder(self.d, ".claude/skills/relances-clients", "commande:relance"))   # idempotent
         self.assertEqual(perso.lire(self.d)[0]["garde"], ["commande:relance"])
-        self.assertNotIn("/relance", init.rapport_perso(self.d))
+        self.assertNotIn("/follow-up", init.rapport_perso(self.d))
         perso.inscrire(self.d, ".claude/skills/relances-clients", "relancer mes clients", "p", JOUR)
         self.assertEqual(perso.lire(self.d)[0]["garde"], ["commande:relance"])   # réinscrire garde le tranché
 
@@ -321,12 +321,12 @@ class ScanALaMiseAJour(unittest.TestCase):
         self.assertFalse(perso.source(self.d, ".claude/skills/absent", "prospection"))
 
     def test_garder_par_fichier_tait_toutes_ses_ressemblances(self):
-        """Friction de la V1 (10/12/2026) : gardé face à /relance, le même fichier était redit face à /inbox. Sans clé,
+        """Friction de la V1 (10/12/2026) : gardé face à /follow-up, le même fichier était redit face à /inbox. Sans clé,
         le « garder » vaut pour tout le fichier ; un autre fichier n'est pas couvert. Entrées fictives."""
         self.skill("suivi-relances", "relancer les devis et répondre aux mails de la boîte de réception")
         self.skill("relances-clients", "relancer mes clients qui n'ont pas répondu")
         r = init.rapport_perso(self.d)
-        self.assertIn(".claude/skills/suivi-relances ressemble à /relance", r)
+        self.assertIn(".claude/skills/suivi-relances ressemble à /follow-up", r)
         self.assertIn("et à /inbox", r)                                      # deux ressemblances pour ce fichier
         self.assertIn("python3 scripts/ada.py perso garder .claude/skills/suivi-relances` (face à tout le moteur", r)
         # la forme ciblée, seule : l'autre ressemblance revient (le cas vu sur l'instance)
@@ -339,7 +339,7 @@ class ScanALaMiseAJour(unittest.TestCase):
         r = init.rapport_perso(self.d)
         self.assertNotIn("suivi-relances", r)
         # TÉMOIN NÉGATIF : un autre fichier n'est pas couvert
-        self.assertIn(".claude/skills/relances-clients ressemble à /relance", r)
+        self.assertIn(".claude/skills/relances-clients ressemble à /follow-up", r)
         perso.inscrire(self.d, ".claude/skills/suivi-relances", "relancer les devis", "p", JOUR)
         self.assertNotIn("suivi-relances", init.rapport_perso(self.d))      # réinscrire garde le « tout »
 
@@ -384,7 +384,7 @@ class ScanALaMiseAJour(unittest.TestCase):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 self.assertEqual(init.main([str(self.d), "--maj-reglages", *extra]), 0)
-            self.assertIn("ressemble à /relance", out.getvalue())
+            self.assertIn("ressemble à /follow-up", out.getvalue())
 
 
 class GrandirLePerso(unittest.TestCase):
@@ -486,8 +486,8 @@ class Detacher(unittest.TestCase):
         self.d = Path(self._t.name).resolve() / "ada"
         rep = {**test_init.REP, "modules": ["pipeline"], "comptes": {"pro": "lou@exemple.fr"}, "priorites": ["projets"]}
         init.appliquer(init.plan(rep, self.d, date(2026, 11, 8)), self.d)
-        self.lien = self.d / ".claude/commands/relance.md"
-        self.du_moteur = ROOT / ".claude/commands/relance.md"
+        self.lien = self.d / ".claude/commands/okr.md"
+        self.du_moteur = ROOT / ".claude/commands/okr.md"
         self.assertTrue(self.lien.is_symlink())
 
     def tearDown(self):
@@ -508,22 +508,22 @@ class Detacher(unittest.TestCase):
 
     def test_le_lien_devient_un_vrai_fichier_inscrit_et_le_moteur_reste_intact(self):
         avant = self.du_moteur.read_bytes()
-        e = perso.detacher(self.d, "relance", "mes relances du jeudi", "je la garde telle quelle", JOUR)
-        self.assertEqual(e, {"chemin": ".claude/commands/relance.md", "type": "commande", "quoi": "mes relances du jeudi",
+        e = perso.detacher(self.d, "okr", "mes relances du jeudi", "je la garde telle quelle", JOUR)
+        self.assertEqual(e, {"chemin": ".claude/commands/okr.md", "type": "commande", "quoi": "mes relances du jeudi",
                              "pourquoi": "je la garde telle quelle", "depuis": "2026-11-25"})
         self.assertFalse(self.lien.is_symlink())
         self.assertTrue(self.lien.is_file())
         self.assertEqual(self.lien.read_bytes(), avant)                       # le même texte, devenu le sien
         self.assertEqual(self.du_moteur.read_bytes(), avant)                  # rien n'est passé par le lien
         self.assertFalse(self.du_moteur.is_symlink())
-        self.assertEqual(perso.chemins(self.d), {".claude/commands/relance.md"})
-        self.assertFalse([p for p in self.lien.parent.iterdir() if p.name.startswith(".relance")])   # pas de reste
+        self.assertEqual(perso.chemins(self.d), {".claude/commands/okr.md"})
+        self.assertFalse([p for p in self.lien.parent.iterdir() if p.name.startswith(".okr")])   # pas de reste
         # personne ne le reprend : ni doctor (pas une dérive), ni la mise à jour (aucun geste sur ce chemin)
         import importlib.util
         spec = importlib.util.spec_from_file_location("doctor_detacher", ROOT / "scripts/doctor.py")
         doctor = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(doctor)
-        self.assertFalse([l for _, l in doctor.diagnostic_alignement(self.d) if "relance" in l])
+        self.assertFalse([l for _, l in doctor.diagnostic_alignement(self.d) if "okr" in l])
         # le moteur retire ensuite la commande : rien ne pend, le fichier reste à lui
         import liens
         vide = Path(self._t.name) / "moteur-sans-relance"
@@ -534,13 +534,13 @@ class Detacher(unittest.TestCase):
     @unittest.skipUnless((ROOT / "socle_commun/_METHODOLOGY/socle/hooks-socle.settings.json").is_file(),
                          "moteur assemblé avec le socle commun requis (--maj-reglages)")
     def test_la_mise_a_jour_ne_le_relie_pas(self):
-        perso.detacher(self.d, "relance", "q", "p", JOUR)
+        perso.detacher(self.d, "okr", "q", "p", JOUR)
         ops, _ = init.plan_maj_reglages(self.d)
-        self.assertFalse([o for o in ops if o[1] == ".claude/commands/relance.md"])
+        self.assertFalse([o for o in ops if o[1] == ".claude/commands/okr.md"])
 
     def test_un_nom_ou_un_chemin(self):
-        perso.detacher(self.d, ".claude/commands/relance.md", "q", "p", JOUR)
-        self.assertEqual(perso.chemins(self.d), {".claude/commands/relance.md"})
+        perso.detacher(self.d, ".claude/commands/okr.md", "q", "p", JOUR)
+        self.assertEqual(perso.chemins(self.d), {".claude/commands/okr.md"})
 
     def refuse(self, commande, motif, quoi="q", pourquoi="p"):
         with self.assertRaisesRegex(perso.Refus, motif):
@@ -558,21 +558,21 @@ class Detacher(unittest.TestCase):
         self.refuse("autre", "pas vers le moteur")                           # un lien, mais hors du moteur
         os.symlink(ROOT / ".claude/commands/disparue.md", self.d / ".claude/commands/disparue.md")
         self.refuse("disparue", "pointe dans le vide")                       # le moteur ne porte plus ce texte
-        self.refuse(".claude/skills/relance", "seule une commande")
-        self.refuse("relance", "--quoi", quoi=" ")
-        self.refuse("../relance", "zone personnelle")
+        self.refuse(".claude/skills/follow-up", "seule une commande")   # 21/12 : un skill natif ne se détache pas
+        self.refuse("okr", "--quoi", quoi=" ")
+        self.refuse("../okr", "zone personnelle")
 
     def test_cli_puis_verrou_temoin_negatif(self):
         # TÉMOIN NÉGATIF : le geste de la recette, joué par la session, reste refusé — et le refus dit la voie
-        recette = ("cp -L .claude/commands/relance.md .claude/commands/relance.md.nouveau && "
-                   "mv -f .claude/commands/relance.md.nouveau .claude/commands/relance.md")
+        recette = ("cp -L .claude/commands/okr.md .claude/commands/okr.md.nouveau && "
+                   "mv -f .claude/commands/okr.md.nouveau .claude/commands/okr.md")
         r = self.hook(recette)
         self.assertEqual(r.returncode, 2, r.stderr)
         self.assertIn("est dans le moteur", r.stderr)
-        self.assertIn("python3 scripts/ada.py perso detacher relance", r.stderr)
+        self.assertIn("python3 scripts/ada.py perso detacher okr", r.stderr)
         self.assertEqual(self.hook(ecrire=str(self.lien)).returncode, 2)     # l'outil d'écriture aussi
         # le geste du moteur passe le verrou, et la session le joue elle-même
-        cmd = ["python3", "scripts/ada.py", "perso", "detacher", "relance", *self.QP]
+        cmd = ["python3", "scripts/ada.py", "perso", "detacher", "okr", *self.QP]
         self.assertEqual(self.hook(" ".join(f'"{m}"' if " " in m else m for m in cmd)).returncode, 0)
         r = subprocess.run([sys.executable, *cmd[1:]], cwd=self.d, capture_output=True, text=True, env=self.env())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -582,15 +582,17 @@ class Detacher(unittest.TestCase):
         # sa copie s'écrit désormais comme tout fichier à lui…
         self.assertEqual(self.hook(ecrire=str(self.lien)).returncode, 0)
         # … TÉMOIN NÉGATIF : une autre commande du moteur, hors de ce geste, reste refusée
-        autre = self.d / ".claude/commands/envoye.md"
+        autre = self.d / ".claude/commands/opportunity.md"
         self.assertTrue(autre.is_symlink())
         self.assertEqual(self.hook(ecrire=str(autre)).returncode, 2)
-        r = self.hook("cp -L .claude/commands/envoye.md .claude/commands/envoye.md.nouveau && "
-                      "mv -f .claude/commands/envoye.md.nouveau .claude/commands/envoye.md")
+        # 21/12 : un skill natif (dossier lié au moteur) reste gardé de la même façon
+        self.assertEqual(self.hook(ecrire=str(self.d / ".claude/skills/sent/SKILL.md")).returncode, 2)
+        r = self.hook("cp -L .claude/commands/opportunity.md .claude/commands/opportunity.md.nouveau && "
+                      "mv -f .claude/commands/opportunity.md.nouveau .claude/commands/opportunity.md")
         self.assertEqual(r.returncode, 2, r.stderr)
         self.assertIn("est dans le moteur", r.stderr)
         # et le CLI refuse un nom qui n'est pas un lien vers le moteur, avec un message clair
-        r = subprocess.run([sys.executable, "scripts/ada.py", "perso", "detacher", "relance", *self.QP], cwd=self.d,
+        r = subprocess.run([sys.executable, "scripts/ada.py", "perso", "detacher", "okr", *self.QP], cwd=self.d,
                            capture_output=True, text=True, env=self.env())
         self.assertEqual(r.returncode, 1)
         self.assertIn("déjà un vrai fichier", r.stderr)
@@ -687,21 +689,21 @@ class MiroirCodex(unittest.TestCase):
         """`perso detacher` sous Codex : la skill-pointeur du moteur devient celle du perso, et la mise à jour ne la
         rebascule pas (les deux visent le même chemin) ; un moteur qui retire ensuite la commande ne l'emporte pas."""
         import codex
-        ptr = self.d / ".agents/skills/relance/SKILL.md"
+        ptr = self.d / ".agents/skills/okr/SKILL.md"
         self.assertTrue(ptr.is_file())                                       # posée par le moteur
-        e = perso.detacher(self.d, "relance", "q", "p", JOUR)
+        e = perso.detacher(self.d, "okr", "q", "p", JOUR)
         self.assertEqual(perso.miroir_poser(self.d, e), [])
         attendu = codex.ops_perso(ROOT, self.d, [e])[0]
-        self.assertEqual(attendu[1], ".agents/skills/relance/SKILL.md")
+        self.assertEqual(attendu[1], ".agents/skills/okr/SKILL.md")
         self.assertEqual(ptr.read_text(encoding="utf-8"), attendu[2])
         # sa copie s'écarte du moteur (il en réécrit la description) : la mise à jour suit SA copie, sans va-et-vient
-        f = self.d / ".claude/commands/relance.md"
+        f = self.d / ".claude/commands/okr.md"
         f.write_text(f.read_text(encoding="utf-8").replace("description: \"", "description: \"À MOI — ", 1), encoding="utf-8")
         inst = {"outil": "codex", "modules": "pipeline"}
         for _ in range(3):
             init.appliquer_ajout(init._maj_codex(self.d, inst, []), self.d)
             self.assertIn("À MOI — ", ptr.read_text(encoding="utf-8"))
-        self.assertFalse([o for o in init._maj_codex(self.d, inst, []) if o[1] == ".agents/skills/relance/SKILL.md"])
+        self.assertFalse([o for o in init._maj_codex(self.d, inst, []) if o[1] == ".agents/skills/okr/SKILL.md"])
         vide = Path(self._t.name) / "moteur-sans-relance"
         (vide / ".claude/commands").mkdir(parents=True)
-        self.assertNotIn(".agents/skills/relance/SKILL.md", codex.orphelins(vide, self.d, (), perso.lire(self.d)))
+        self.assertNotIn(".agents/skills/okr/SKILL.md", codex.orphelins(vide, self.d, (), perso.lire(self.d)))

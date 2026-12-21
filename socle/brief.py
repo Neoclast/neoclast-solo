@@ -10,7 +10,7 @@
 # ///
 """Le brief du matin : `solo brief` (migration Phase 5, spec `migration/05-matin.md`, GO du 28/10).
 
-Calcule sans LLM les quatre blocs de `/routine-matin` et écrit `_vues/brief-du-jour.md` (vue générée : données en
+Calcule sans LLM les quatre blocs de `/morning-routine` et écrit `_vues/brief-du-jour.md` (vue générée : données en
 frontmatter, écran et détail dans le corps). La session ne fait qu'un passage de jugement : elle choisit les
 3 priorités parmi les candidates (`--priorites`), jamais en dehors, et peut réécrire la reco (`--reco`).
 
@@ -234,7 +234,7 @@ def routines_dues(root: Path, aujourd: date, sortant: str | None) -> list[dict]:
     de prospection seulement : 28/11, un auteur sans prospection se voyait recommander le sortant chaque matin)."""
     out = []
     if (root / "config/jobs.yml").is_file() and not veille_du_jour(root, aujourd) and connecteur_google.branchee(root):   # F12
-        out.append({"id": "VEILLE", "titre": "veille des offres du jour", "commande": "/jobs",
+        out.append({"id": "VEILLE", "titre": "veille des offres du jour", "commande": "/opportunity",
                     "source": "journal/veille-offres/selection.md"})
     for compte, c in (comptes_instance(root) if avec(root, "email") and connecteur_google.branchee(root) else {}).items():
         der = derniere_passe(root, compte)
@@ -299,7 +299,7 @@ def _bloquees(etat: dict) -> dict[str, list[str]]:
 
 
 def demain_du_soir(root: Path, aujourd: date) -> dict | None:
-    """La ligne « demain, d'abord » du dernier `/routine-soir` (jusqu'à 4 jours avant : un vendredi vaut pour le lundi)."""
+    """La ligne « demain, d'abord » du dernier `/evening-routine` (jusqu'à 4 jours avant : un vendredi vaut pour le lundi)."""
     for k in range(1, 5):
         p = root / "journal/soir" / f"{(aujourd - timedelta(days=k)).isoformat()}.md"
         if p.is_file():
@@ -310,7 +310,7 @@ def demain_du_soir(root: Path, aujourd: date) -> dict | None:
 
 def echeance(a: dict, aujourd: date) -> tuple[int, str, str] | None:
     """(jours restants, mots, date) pour une action dont l'échéance est datée : `due.date`, ou `due.text` quand c'est
-    une date (les jalons de /objectif l'écrivent ainsi) ; None pour une échéance en mots ou absente."""
+    une date (les jalons de /okr l'écrivent ainsi) ; None pour une échéance en mots ou absente."""
     due = a.get("due") or {}
     brut = str(due.get("date") or due.get("text") or "")[:10]
     if not fiches.DATE.match(brut):
@@ -340,7 +340,7 @@ def cap_du_moment(root: Path, maintenant: datetime) -> list[dict]:
 
 def _formations_dues(root: Path, aujourd: date, ajoute) -> None:
     """La séance due de chaque formation en cours devient une candidate (28/11 : elle n'était qu'une ligne sous
-    l'écran). Les jalons de /objectif, eux, sont déjà des actions du suivi : ils remontent par leur revue et, datés,
+    l'écran). Les jalons de /okr, eux, sont déjà des actions du suivi : ils remontent par leur revue et, datés,
     par leur échéance. Le matin ne tombe jamais pour une formation illisible."""
     if (root / "formations").is_dir():
         try:
@@ -399,7 +399,7 @@ def candidates(root: Path, aujourd: date, etat: dict, file_: list[dict], tout: l
     for c in preparations_manquantes(root, tout):
         ajoute("entretien_sans_preparation", {**c, "priorite": 0, "date": ""})
     if (root / "config/jobs.yml").is_file() and not veille_du_jour(root, aujourd) and connecteur_google.branchee(root):
-        ajoute("veille_pas_faite", {"id": "VEILLE", "titre": "veille des offres du jour (/jobs)", "priorite": 50, "date": "",
+        ajoute("veille_pas_faite", {"id": "VEILLE", "titre": "veille des offres du jour (/opportunity)", "priorite": 50, "date": "",
                                     "source": "journal/veille-offres/selection.md"})
     if avec(root, "pipeline") and brief_accueil.sortant_voulu(root) and (sortant is None or (aujourd - date.fromisoformat(sortant)).days >= 2):
         ajoute("sortant_2j", {"id": "SORTANT", "titre": f"le sortant du jour (dernier : {sortant or 'jamais'})", "priorite": 50,
@@ -588,7 +588,7 @@ def reco_par_defaut(data: dict) -> str:
     """La reco ne nomme une boîte que si l'utilisateur en a une ; sans rien de planifié, elle le dit et demande ce
     qui compte (28/11 : « /inbox d'abord » s'affichait à une personne sans boîte)."""
     if not data["candidates"]:
-        return "dis-moi ce qui compte pour toi (/boussole) : une phrase suffit, je range le reste"
+        return "dis-moi ce qui compte pour toi (/focus-board) : une phrase suffit, je range le reste"
     devant = next((c for c in data["candidates"] if c["rang"] == "cap"), None)
     if devant:                                            # ce qu'il a fait passer devant passe aussi devant la boîte
         return f"{devant['projet']} d'abord — {devant['pourquoi']}"
@@ -669,7 +669,7 @@ def _sujets_promoter(root: Path) -> set[str] | None:
 
 def a_preparer(etat: dict, aujourd: date, sujets: set[str] | None = None) -> list[dict]:
     """Ce qui arrive aujourd'hui ou demain et porte sa propre consigne (un oral, un rendez-vous, une remise) : le matin
-    la redonne mot pour mot et propose de s'y préparer depuis ce que /promoter sait déjà (28/11/2026)."""
+    la redonne mot pour mot et propose de s'y préparer depuis ce que /pitch sait déjà (28/11/2026)."""
     out = []
     for a in etat["actions"]:
         ech = echeance(a, aujourd)
@@ -677,7 +677,7 @@ def a_preparer(etat: dict, aujourd: date, sujets: set[str] | None = None) -> lis
             continue
         out.append({"id": a["id"], "titre": a["title"], "quand": "aujourd'hui" if ech[0] == 0 else "demain",
                     "consigne": str(a["description"]).strip(),
-                    # /promoter <projet> seulement pour un sujet qu'il connaît ; sinon /promoter seul (28/11, S8)
+                    # /pitch <projet> seulement pour un sujet qu'il connaît ; sinon /pitch seul (28/11, S8)
                     "projet": a.get("project_id") if sujets is not None and a.get("project_id") in sujets else None})
     return out
 
@@ -744,7 +744,7 @@ def ecran(data: dict) -> str:
         lignes.append("🔐 ALERTES     " + alerte)
     if prospection or rl["dues"] or rl["a_venir"] or rl["bloquees"]:      # sans prospection ni relance : pas de ligne
         lignes.append(
-              f"🔁 RELANCES    {len(rl['dues'])} dues" + (" → /relance" if rl["dues"] else "") + f" · {len(rl['a_venir'])} à J+3"
+              f"🔁 RELANCES    {len(rl['dues'])} dues" + (" → /follow-up" if rl["dues"] else "") + f" · {len(rl['a_venir'])} à J+3"
               + (f" · 🔒 {len(rl['bloquees'])} bloquées ({', '.join(b['id'] + ' ← ' + '/'.join(b['attend']) for b in rl['bloquees'][:2])}…)" if rl["bloquees"] else ""))
     lignes.append(
               f"⏳ EN ATTENTE  {len(data['attente']['revues_dues'])} revues dues · {data['attente']['liaisons_ouvertes']} liaisons ouvertes"
@@ -754,12 +754,12 @@ def ecran(data: dict) -> str:
         lignes.append(
               f"📬 BOÎTES      ⭐ {bl['etoiles']} · brouillons prêts {bl['brouillons_prets']} · {' · '.join(f"passe {c} {v or 'jamais'}" for c, v in (bl.get('passes') or {'pro': bl['passe_pro'], 'perso': bl['passe_perso']}).items())} · propreté {bl['proprete']} · 🧬 {bl['a_capitaliser']}")
     if (data.get("ordinateur") or {}).get("alertes"):         # rangement (25/11) : une ligne seulement quand ça presse
-        lignes.append("🖥️ ORDINATEUR  " + " · ".join(data["ordinateur"]["alertes"]) + " → /clean-ordinateur")
+        lignes.append("🖥️ ORDINATEUR  " + " · ".join(data["ordinateur"]["alertes"]) + " → /clean-computer")
     for c in [c for c in data["candidates"] if c["rang"] == "cap"][:1]:
         lignes.insert(2, f"🧭 CAP         {c['projet']} — {c['pourquoi']}")
     construire.en_tete(data, lignes, fils_attente.en_tete)    # C-048 (5) réponse reçue · C-047 construction à lancer
     for x in data.get("a_preparer") or []:                     # sa consigne, mot pour mot, et la préparation proposée
-        lignes.append(f"🎤 À PRÉPARER  {x['titre']} ({x['quand']}) : « {x['consigne'][:140]} » → s'y préparer avec /promoter"
+        lignes.append(f"🎤 À PRÉPARER  {x['titre']} ({x['quand']}) : « {x['consigne'][:140]} » → s'y préparer avec /pitch"
                       + (f" {x['projet']}" if x.get("projet") else "") + " (version courte, à dire à voix haute)")
     al_ = data.get("a_lui") or {}
     cand_ = {c["id"]: c for c in data["candidates"]}

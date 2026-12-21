@@ -35,8 +35,8 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
      projet ») — c'est toi qui le connais le mieux, et ce sont des questions de métier, sans aucune technique :
      1. **Le canevas** de cette proposition de valeur, par le skill `canevas`. L'idée prolonge un projet qui a déjà le
         sien → le reprendre, ses trous seulement ; jamais un second canevas en silence. Une idée neuve → d'abord un
-        projet de sa boussole (`/boussole`, sur son oui), puis son canevas.
-     2. **Le cahier des charges, par le skill `cahier-des-charges`** (07/12/2026, l'utilisateur fondateur : « il faut
+        projet de son focus (`/focus-board`, sur son oui), puis son canevas.
+     2. **Le cahier des charges, par le skill `cdc-requirements`** (07/12/2026, l'utilisateur fondateur : « il faut
         vraiment que tu sois proactif et que tu saches me solliciter […] pour finaliser un beau cahier des charges ») :
         depuis le canevas du produit, six blocs — les **parcours**, les priorités (indispensable … pas dans cette
         version ; **Must** et **Won't** dans le document, pour le Product Builder IA), les **règles du métier** et leur pourquoi,
@@ -46,7 +46,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
         l'alignement du canevas d'office.
    - **La première brique, dite** (séance d'essai du 06/12/2026, l'utilisateur fondateur : « Je crée la première brique
      de ton projet […] que tu vas développer avec Neoclast méthode […] qu'il ait l'impression qu'il ne va pas se
-     retrouver à faire du jonglage entre plusieurs dossiers ») : quand le skill `cahier-des-charges` montre ce qu'il
+     retrouver à faire du jonglage entre plusieurs dossiers ») : quand le skill `cdc-requirements` montre ce qu'il
      écrira, puis redite après l'écriture, en tes mots : « Je pose la première brique de ton projet <nom> : son
      dossier, avec ton cahier des charges dedans. C'est dans ce même dossier que NeoClast Product Builder IA construira ton
      application : tu n'auras rien à déplacer. » Puis où il est, en mots simples (« ton dossier NeoClast → <nom> »).
@@ -74,7 +74,7 @@ l'utilisateur dit « mets-toi à … », « je veux apprendre/faire … ».
      Une étape à la fois s'il le demande ; ne promets pas un délai d'accès que tu ne connais pas.
    - **Garder le lien de ton côté** : proposer d'activer le suivi de ses projets (`modules --pour "business plan"`
      nomme le module, son plan d'abord), puis sa fiche de projet avec son dossier (`depot=`), pour lui passer des
-     notes (`/transmettre`) et suivre ses questions d'expert. Sur son oui seulement.
+     notes (`/handoff`) et suivre ses questions d'expert. Sur son oui seulement.
 6. **Aucun module ni produit ne répond** → le dire simplement, et faire avec les modules actifs. Si c'est un besoin qui revient
    et qui lui est propre, proposer de lui **créer un skill personnel** (« crée-moi un skill pour X » y mène aussi) :
    - **son canevas d'abord** (07/12/2026, GO du fondateur : tout skill a le sien) : pour un skill simple, ses neuf cases

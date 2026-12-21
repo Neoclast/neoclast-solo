@@ -14,7 +14,7 @@ enrichi au fil des études et [qui] prendra aussi en compte les travaux de group
                                  les ressources, les tâches du groupe ; refuse un planning ou un groupe illisible
 
 Aucune connexion à une plateforme : l'utilisateur dépose ses documents, la session recopie le planning date par date.
-Le jour dit (pas la veille), `/routine-matin` montre la séance ou la tâche de groupe de « moi ».
+Le jour dit (pas la veille), `/morning-routine` montre la séance ou la tâche de groupe de « moi ».
 """
 from __future__ import annotations
 
