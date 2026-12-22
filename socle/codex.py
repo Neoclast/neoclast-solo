@@ -259,3 +259,17 @@ def ops_instance(moteur: Path, commandes: list[str], agents: list[str], skills: 
     ops.append(("fichier", ".codex/hooks.json", hooks(moteur, avec_courrier)))
     ops.append(("fichier", ".codex/config.toml", config(avec_courrier, cible)))
     return ops
+
+
+def fin_installation(cible, cli: str) -> str:
+    """Ce que `solo init` dit en fin d'installation sous Codex (22/12/2026, premier essai sur PC : trois gestes au
+    terminal étaient annoncés d'un bloc, l'utilisateur ne savait plus où agir). Un seul geste indispensable pour lui ;
+    ce que la session peut faire, elle le fait d'abord ; le confort attend."""
+    return (f"🔐 sous Codex, UN geste indispensable pour l'utilisateur : ouvrir le dossier EXISTANT {cible} dans Codex "
+            "(rien n'est copié : ses fichiers restent où ils sont) et répondre OUI quand Codex demande si ce dossier "
+            "est sûr — sans ce oui, ni agents ni gardes\n"
+            f"⚡ à la session, AVANT de rendre la main : lance toi-même `python3 scripts/{cli}.py prechauffer` dans "
+            f"{cible} (il télécharge les bibliothèques de l'assistant : demande l'accord réseau). Refusé par le bac à "
+            "sable ? alors seulement, donne-le comme un seul geste au terminal, hors de Codex\n"
+            "   plus tard, sans urgence : `/hooks` au terminal, une fois, approuve les gardes de fin de réponse "
+            "(les savoir-faire marchent sans)")

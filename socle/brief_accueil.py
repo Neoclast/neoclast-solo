@@ -95,8 +95,8 @@ def avant_le_matin(root: Path, rep: dict) -> str:
     except Exception:                                   # un registre illisible : l'écran habituel du premier matin
         return ""
     nom = _une_ligne(projets[0].get("nom") or projets[0].get("id"))
-    return (f"🧭 AVANT TON PREMIER MATIN (30 à 45 min) : je te montre comment je travaille, puis on construit ensemble ton "
-            f"savoir-faire pour « {nom} »")
+    return (f"🧭 AVANT TON PREMIER MATIN (30 à 45 min) : on pose d'abord ton projet « {nom} » sur une page, case par case, "
+            f"puis on construit ensemble le savoir-faire qui lui appartient")
 
 
 def prospecte(rep: dict, root: Path) -> bool:

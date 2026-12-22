@@ -16,13 +16,16 @@ maîtrisée en fait partie, si c'est ton choix.
 > le conduire progressivement vers la liberté qu'il recherche. »
 > — le fondateur
 
-> **Bêta.** Solo est fait d'abord pour **un Mac avec Claude Code**. Il marche aussi sous Codex, sans essai récent.
-> Windows n'a pas été essayé. Des choses vont casser : dis-le-nous (plus bas), c'est ce qui le fait avancer.
+> **Bêta.** Solo est fait d'abord pour **un Mac avec Claude Code**. Sur **un PC avec Ubuntu** (seul, ou dans Windows
+> par WSL) **et Codex**, un premier essai réel a abouti le 22/12/2026 : l'installation et la première routine
+> passent, le reste est peu rodé. Windows sans Ubuntu n'est pas pris en charge. Des choses vont casser : dis-le-nous
+> (plus bas), c'est ce qui le fait avancer.
 
 ## Ce qu'il te faut avant
 
-- Un Mac.
-- **Claude Code** installé, avec ton abonnement Claude (https://claude.com/claude-code).
+- Un Mac, ou un PC avec Ubuntu (seul, ou dans Windows par WSL).
+- **Claude Code** installé, avec ton abonnement Claude (https://claude.com/claude-code) — ou **Codex**, avec ton
+  abonnement ChatGPT (sur PC : voir « Installer sur un PC, avec Codex », plus bas).
 - Environ trois quarts d'heure, dont une demi-heure de questions avec ton assistant (et 10 minutes de plus si ton
   Mac doit installer les outils d'Apple). Pas besoin de compte GitHub.
 
@@ -69,6 +72,52 @@ Ce que fait ce texte :
    commande depuis la session où tu as collé le texte : elle n'existe que dans une session ouverte dans le dossier
    de solo. `/installer` te pose quelques questions, une à la fois (« je passe » est toujours possible), puis crée
    ton assistant dans son propre dossier.
+
+### Installer sur un PC, avec Codex
+
+Tu restes dans la fenêtre où tu es : ouvre Codex (l'application ou le terminal, dans n'importe quel dossier), colle
+ce texte, et réponds « oui » quand il demande une permission. C'est Codex qui cherche, vérifie et installe ; il ne te
+demande qu'une chose à la fois, en te disant où la faire.
+
+```text
+Installe NeoClast Solo sur mon ordinateur, sans rien me faire taper que tu puisses faire toi-même.
+
+1. Regarde d'abord où tu tournes et dis-le-moi en une phrase : Windows, Ubuntu dans Windows (WSL) ou Linux. Côté
+   Windows, vérifie s'il y a un Ubuntu (wsl.exe -l -q) : si oui, tout se passe DANS Ubuntu, par
+   wsl.exe -e bash -lc '…'. S'il n'y en a pas, arrête-toi et dis-le-moi : Solo ne s'installe pas sur Windows seul.
+2. Cherche si Solo est déjà là, dans Ubuntu : ls -d ~/neoclast-solo ~/*/config/instance.yml. Dis-moi lequel de ces
+   trois cas tu constates, jamais un autre : « absent » (tu as regardé, rien), « accès refusé » (demande-moi
+   l'accès, ne conclus pas « absent »), « déjà là » (propose-moi de le reprendre, ne crée rien en double).
+3. S'il est absent, lance dans Ubuntu le script ci-dessous tel quel, en une seule commande, puis lis-moi son bilan
+   en mots simples, ligne par ligne. S'il manque un outil (git, jq, fuseaux horaires), dis-moi ce que ça change et
+   demande-moi mon accord avant de l'installer.
+4. Ensuite, lis ~/neoclast-solo/.claude/commands/installer.md et déroule l'installation ici même, dans cette
+   conversation, une question à la fois. Mes documents restent dans leur dossier, sur mon ordinateur.
+
+Quand tu as besoin de moi, demande-moi une seule action, en me disant où la faire (répondre ici, cliquer dans
+l'application, ou taper dans un terminal), ce qu'elle fait et ce que je dois voir. Ne me demande jamais de capture
+d'écran : un mot que je vois à l'écran, ou oui / non, suffit.
+
+(
+D=https://github.com/Neoclast/neoclast-solo; S="$HOME/neoclast-solo"
+[ -e "$S" ] && { echo "⛔ $S existe déjà : je n'y touche pas."; exit 1; }
+T="$(mktemp -d)"
+curl -fsSL "$D/releases/latest/download/latest.json" -o "$T/latest.json" &&
+curl -fsSL "$D/releases/latest/download/neoclast-solo.tar.gz" -o "$T/solo.tar.gz" \
+  || { echo "⛔ téléchargement impossible (réseau ?) : rien n'est installé."; exit 1; }
+A="$(sed -n 's/.*"sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$T/latest.json")"
+[ -n "$A" ] && [ "$(sha256sum "$T/solo.tar.gz" | cut -d' ' -f1)" = "$A" ] \
+  || { echo "⛔ empreinte fausse : archive refusée, rien n'est installé."; exit 1; }
+tar -xzf "$T/solo.tar.gz" -C "$HOME" && rm -rf "$T" || exit 1
+bash "$S/scripts/preparer.sh"
+)
+```
+
+Ce que ce texte change par rapport au Mac : Codex **repère** d'abord où il tourne (sous Windows, ton dossier
+personnel et celui d'Ubuntu sont deux dossiers différents), il **retrouve** une installation existante avant d'en
+créer une, et il déroule l'installation **dans la même conversation**. À la fin, il te demandera un seul geste :
+ouvrir le dossier de ton assistant dans Codex et répondre « oui » à la question de confiance. Il ne faut pas de
+compte GitHub. Si Codex n'est pas encore installé sur ton PC, installe-le d'abord depuis le site d'OpenAI.
 
 ⚠️ **N'utilise pas le bouton « Code → Download ZIP » de GitHub** : un ZIP perd les liens internes de solo, qui ne
 marche plus ensuite. Le texte ci-dessus fait le bon téléchargement.

@@ -9,12 +9,50 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
 > 04/11/2026 (`modules.yml` dit ce que chaque réponse active). Rien n'est écrit avant le « c'est bon » de l'utilisateur.
 
 ## Le déroulé
-0. **La machine** (F2 du premier contact, 02/12/2026), avant toute question : `bash scripts/preparer.sh --verifier`
-   (n'écrit rien). ✅ → on continue. ❌ (un Mac neuf n'a ni `uv` ni Python 3.12 : sans eux, `solo init` ne part pas) →
-   la session dit en une phrase ce que fait le script (il télécharge `uv` depuis astral.sh, son site officiel, puis
-   Python 3.12 rangé à part : le Python du Mac n'est pas touché), puis donne la commande à lancer avec `!` :
-   `! bash scripts/preparer.sh`. Quand il dit « ✅ machine prête », l'utilisateur quitte et relance `claude` dans un
-   **nouveau** terminal, puis `/installer` à nouveau (le terminal déjà ouvert ne voit pas `uv`).
+0. **Repérer, retrouver, vérifier** — avant toute question, et sans rien lui faire taper (premier essai sur PC,
+   22/12/2026 : l'utilisateur a dû dire lui-même que son moteur était dans Ubuntu, et demander « je le tape
+   directement dans cette conversation ? »). Solo s'adapte à sa machine, jamais l'inverse.
+   - **Repérer où tu tournes**, par des commandes que tu lances toi-même : le système (`uname -s` ; sous Windows,
+     `wsl.exe -l -q` dit s'il y a un Ubuntu), l'application (Claude Code, Codex au terminal, l'application de bureau,
+     un panneau d'éditeur) et **où s'exécutent tes commandes** (Windows, Ubuntu sous WSL, macOS). Tu ne demandes que
+     ce que tu n'as pas pu lire.
+   - **Retrouver avant de créer.** Le moteur (`neoclast-solo`) et un assistant déjà installé se cherchent dans le
+     dossier personnel de **chaque** système présent : sous Windows, aussi dans Ubuntu
+     (`wsl.exe -e bash -lc 'ls -d ~/neoclast-solo ~/*/config/instance.yml 2>/dev/null'`). Un même raccourci (`~`)
+     désigne deux dossiers différents de part et d'autre. Tu dis lequel des trois cas tu constates, jamais un autre :
+     **absent** (cherché dans tous les systèmes, rien), **accès refusé** (le bac à sable t'a empêché de regarder : tu
+     demandes l'accès, tu ne conclus pas « absent »), **non vérifié** (tu n'as pas pu regarder là : tu le dis). Un
+     assistant déjà là se **reprend** (tu le proposes) avant toute création ; plusieurs trouvés → tu les montres, il
+     choisit. Jamais de doublon, jamais de réinstallation sans son oui.
+   - **Vérifier** : `bash scripts/preparer.sh --verifier` (n'écrit rien), dans le système où vit le moteur. Il rend
+     **un seul bilan, quatre lignes** : ① le moteur · ② les outils (git, jq, fuseaux horaires), chacun avec ce que
+     son absence change · ③ son application (jamais dite prête d'ici) · ④ le premier usage (pas encore joué). Tu le
+     lui redis en une phrase par ligne, sans rien enjoliver : un outil absent se dit **dès ce bilan**, avec son
+     effet, et son installation ne part qu'avec son accord (une commande système, c'est lui qui dit oui). ❌ sur ① (ni
+     `uv` ni Python 3.12 : sans eux, `solo init` ne part pas) → tu dis en une phrase ce que fait le script (il
+     télécharge `uv` depuis astral.sh, son site officiel, puis Python 3.12 rangé à part : le Python de sa machine
+     n'est pas touché) et **tu le lances toi-même** s'il est d'accord (`bash scripts/preparer.sh`) ; seulement si ton
+     application te le refuse, tu le lui donnes à lancer (sous Claude Code : `! bash scripts/preparer.sh`). Si le
+     script dit d'ouvrir un nouveau terminal, essaie d'abord de continuer ici en appelant `uv` par son chemin
+     (`~/.local/bin/uv`) ; ne le fais changer de fenêtre que si cela échoue, et dis pourquoi.
+
+   **Une intervention humaine à la fois** (règle de toute l'installation, 22/12). Ce que tu peux faire ou vérifier
+   toi-même, tu le fais avant de demander quoi que ce soit. Quand son geste est vraiment nécessaire, tu donnes **une
+   seule action**, avec quatre choses : **où** (répondre dans cette conversation · cliquer dans l'application ·
+   taper dans un terminal, et lequel), **quoi** exactement, **ce que ça fait**, **ce qu'il doit voir** ensuite. Un
+   changement de fenêtre a une raison que tu as vérifiée, et tu la dis. Les réglages de confort attendent la fin.
+   Jamais de capture d'écran demandée : un libellé qu'il voit à l'écran, ou oui / non, suffit. Après chaque geste,
+   tu vérifies toi-même le résultat avant de passer à la suite.
+
+   **Les mots, pour qu'il sache où sont ses affaires** (22/12 : « créer un projet Codex » a été compris comme un
+   transfert de ses travaux chez un fournisseur). Tu dis « **ouvrir le dossier existant** », jamais « créer un
+   projet ». Tu distingues quatre choses, chacune d'une phrase quand elle arrive : **le moteur** (`neoclast-solo`,
+   les outils, que personne ne modifie) · **son dossier** (son assistant et ses documents, sur son ordinateur, qui
+   y restent) · **l'application** (Claude Code ou Codex : la fenêtre où il parle) · **le fournisseur du modèle**
+   (Anthropic ou OpenAI : ce qu'il écrit et les fichiers que tu lis pour répondre lui sont envoyés le temps de la
+   requête ; le reste de son dossier ne part pas). Des fichiers sur son ordinateur ne veulent dire ni « hors
+   ligne » ni « le modèle apprend de moi » : tu ne promets aucun des deux. Tout dossier que l'installation va créer
+   est **annoncé avant** d'être créé, avec ce à quoi il sert.
 1. **Le dossier** : `$ARGUMENTS` (sinon le demander). Il doit être vide ou absent : `solo init` refuse sinon.
 2. **Le questionnaire**, une question à la fois ; « je passe » laisse la clé absente.
    **Le questionnaire écoute** (séance d'essai du 04/12/2026 ; l'utilisateur testeur : « je trouve ça dommage que tu
@@ -163,7 +201,8 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    11. (retirée le 19/12 : famille n'est plus un module ; le dossier `famille/` existe pour tous, privé, et une
        ancienne réponse `famille` est ignorée sans refus)
    12. « Veux-tu que ton assistant tienne tes papiers, pro et perso ? Où les ranges-tu ? » → `admin` ; oui = module `admin`
-   13. « Qu'est-ce qui compte pour toi en ce moment ? » — ses projets, dans son ordre, **avec ses mots** → `cap.projets`
+   13. **Jamais sautée** (répétition sous Codex du 22/12 : la session l'avait oubliée, ses autres projets
+       n'existaient nulle part). « Qu'est-ce qui compte pour toi en ce moment ? » — ses projets, dans son ordre, **avec ses mots** → `cap.projets`
        (`id`, `nom`, `contexte` : personnel · professionnel · artistique, demandé, jamais deviné et **obligatoire** : sans
        lui `solo init` refuse, on repose donc la question plutôt que d'accepter « je passe », `description` mot pour
        mot, `rythme` s'il y revient à jours fixes). S'il dit qu'une
@@ -188,13 +227,14 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    restait, avec une adresse). Un refus n'écrit rien, on corrige la réponse.
 4 bis. **Son premier skill à lui, en deux temps** (séance d'essai du 04/12/2026 ; lot 1 du chantier canevas). Il ne
    s'écrit plus pendant l'installation : il naît au **premier lancement** de son assistant, avant le premier matin,
-   fini à 90 %, par le skill natif `canevas` (l'exemple « Maîtriser mon assistant » expliqué, sa proposition de valeur
+   fini à 90 %, par le skill natif `canevas` (son projet posé case par case d'abord, l'exemple « Maîtriser mon assistant » à la demande, sa proposition de valeur
    en canevas, ses trous comblés par questions ou propositions, son objectif, le schéma, puis le skill, son inscription
    et les félicitations). L'accueil du premier matin l'annonce de lui-même tant que sa priorité n° 1 n'a pas son skill.
    Ici, **seulement l'esquisse**, au récapitulatif (étape 3) : deux lignes sur sa priorité n° 1, dans ses mots — ce que
    j'ai compris · ce qui manque encore (les trous que le premier lancement comblera). Rien n'est écrit hors de ses
    réponses. Puis une phrase : « Au premier lancement de <assistant>, avant ton premier matin, on construira ensemble
-   ton savoir-faire pour <sa priorité> : il te montrera d'abord comment il travaille. »
+   ton savoir-faire pour <sa priorité> : il posera d'abord ton projet sur une page, case par case, et te montrera où
+   ce savoir-faire et tes fichiers viendront se ranger. »
    Puis **trois phrases pour la suite**, sans cours : un skill est un simple fichier de texte que son assistant
    relit, comme tout ce qu'il rangera pour lui ; quand une conversation deviendra longue, l'assistant proposera un
    « point de reprise » pour repartir à neuf sans rien perdre ; il apprendra son assistant au fil de l'usage, une notion
@@ -207,11 +247,27 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    l'instance : sans lui, le premier `/morning-routine` bute sur le bac à sable, G5 du 02/12), `python3 scripts/<cli>.py check`
    (code 0), puis l'utilisateur
    ouvre une session dans le dossier et lance `/morning-routine` (sous Codex : `$morning-routine`).
-   **Sous Codex** (`outil: codex` ou `les-deux`), deux gestes de l'utilisateur, dits avant qu'il ouvre la session, sans
-   les faire à sa place : ① lancer `codex` **dans un terminal**, dans le dossier, et répondre **oui** quand Codex
-   demande si le dossier est de confiance (sans elle, `.codex/` est ignoré : ni agents, ni gardes, ni Gmail) ;
-   ② taper `/hooks` et approuver les hooks de l'assistant (le panneau VS Code et l'app n'ont pas `/hooks` : c'est
-   au terminal, une fois). Tant que ce n'est pas fait, les skills marchent mais la garde de fin de réponse ne joue pas. ③ une fois, dans un terminal ordinaire (hors de Codex) : `python3 scripts/<cli>.py prechauffer`, qui remplit le cache de `uv` de l'instance ; sans lui, chaque commande du moteur demande une validation dans le bac à sable de Codex. Les connexions (Gmail, agenda) passeront par lui, le jour où l'utilisateur demandera le branchement.
+   **Sous Codex** (`outil: codex` ou `les-deux`) — une intervention à la fois, dans cet ordre (22/12) :
+   ① **toi d'abord** : lance toi-même `python3 scripts/<cli>.py prechauffer` dans le dossier de l'assistant (il
+   télécharge ses bibliothèques : demande l'accord réseau dans la conversation), puis `check`. Seulement si le bac à
+   sable refuse, tu le donnes comme **un** geste au terminal, hors de Codex, en disant pourquoi (sans lui, chaque
+   commande du moteur demandera une validation).
+   ② **son seul geste indispensable** : ouvrir le dossier **existant** de son assistant dans Codex (rien n'est copié)
+   et répondre **oui** quand Codex demande si le dossier est sûr (sans ce oui, `.codex/` est ignoré : ni agents, ni
+   gardes). Tu lui dis où cliquer, et ce qu'il doit voir : le nom de son dossier en haut de la fenêtre.
+   ③ **plus tard, sans urgence** : `/hooks` au terminal, une fois, pour approuver les gardes de fin de réponse (le
+   panneau d'éditeur et l'application n'ont pas `/hooks`). Les savoir-faire marchent sans ; tu ne dis jamais les
+   gardes « actives » tant qu'une fin de réponse n'a pas été reprise par elles (`doctor` le dit : « non vérifiable
+   d'ici »).
+   Tu ne lui tends **jamais** un bloc à coller qui ouvre un dossier au modèle sans l'avoir demandé dans la
+   conversation, avertissement compris (« ce dossier sera lu par le fournisseur du modèle ») : pas de oui, pas de
+   bloc. Un savoir-faire écrit n'est dit « visible » qu'après l'avoir constaté (`doctor`) ; si `perso inscrire`
+   répond « PAS ENCORE VISIBLE SOUS CODEX », tu donnes le geste unique qu'il indique (`perso miroir`).
+   **Le test de reprise** (fin de l'installation, sous Claude Code comme sous Codex) : dans une conversation
+   **neuve** ouverte dans son dossier, l'assistant doit retrouver son nom, sa priorité n° 1 et la dernière décision
+   enregistrée, et dire dans quel fichier il l'a lue. Tu lui proposes de le jouer ; s'il échoue, tu donnes la
+   reprise précise (quel dossier ouvrir, quelle phrase dire), jamais « réinstalle ».
+   Les connexions (Gmail, agenda) passeront par lui, le jour où l'utilisateur demandera le branchement.
    **Le courrier ne se branche pas à l'installation** (module email ; F3 du premier contact, 02/12/2026 : clés
    Google et « utilisateurs tests » étaient trop lourds pour un premier jour). La session dit une seule phrase :
    « Ta boîte mail se branchera quand tu le voudras : dis-moi « branche ma boîte », je te guiderai pas à pas. »

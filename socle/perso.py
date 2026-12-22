@@ -580,9 +580,13 @@ def _sous_codex(racine: Path) -> bool:
         return False
 
 
-def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR, poses: list | None = None) -> list[str]:
+def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR, poses: list | None = None,
+                 refuses: list | None = None) -> list[str]:
     """Pose le miroir Codex d'une entrée (si l'instance tourne sous Codex). Un chemin déjà occupé par autre chose que
-    notre miroir (fichier sans la marque, autre lien) est gardé et rendu dans la liste ; rien n'est écrasé."""
+    notre miroir (fichier sans la marque, autre lien) est gardé et rendu dans la liste ; rien n'est écrasé.
+    22/12 (répétition sous Codex) : le bac à sable de Codex protège `.agents/` — le raccourci était refusé, et la
+    session annonçait pourtant le skill « vérifié » alors qu'une conversation neuve ne le voyait pas. Un refus du
+    système va dans `refuses` : l'appelant le dit, avec le seul geste qui reste (`perso miroir`, au terminal)."""
     if not _sous_codex(racine):
         return []
     import codex
@@ -594,17 +598,44 @@ def miroir_poser(racine: Path, entree: dict, moteur: Path = MOTEUR, poses: list 
                 if not (p.is_symlink() and p.resolve() == Path(op[2]).resolve()):
                     gardes.append(op[1])
                 continue
-            p.parent.mkdir(parents=True, exist_ok=True)
-            os.symlink(os.path.relpath(op[2], p.parent), p)
+            try:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(os.path.relpath(op[2], p.parent), p)
+            except OSError:
+                if refuses is None:
+                    raise
+                refuses.append(op[1])
+                continue
             if poses is not None:                          # C-068 B8 : le lien posé est dit, plus jamais créé en silence
                 poses.append(op[1])
         else:
             if p.exists() and codex.MARQUE not in p.read_text(encoding="utf-8"):
                 gardes.append(op[1])
                 continue
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(op[2], encoding="utf-8")
+            try:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(op[2], encoding="utf-8")
+            except OSError:
+                if refuses is None:
+                    raise
+                refuses.append(op[1])
     return gardes
+
+
+def dire_miroir(racine: Path, entree: dict) -> int:
+    """Pose le miroir Codex d'une entrée et DIT ce qui s'est passé. Rend le nombre de refus du système."""
+    import instance
+    poses: list = []
+    refuses: list = []
+    for g in miroir_poser(racine, entree, poses=poses, refuses=refuses):
+        print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
+    for p_ in poses:
+        print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")
+    for r_ in refuses:
+        print(f"⛔ PAS ENCORE VISIBLE SOUS CODEX : {r_} n'a pas pu être posé (le bac à sable de Codex protège ce "
+              f"dossier). Ne dis pas que c'est vérifié. Un seul geste pour l'utilisateur, dans un terminal, dans "
+              f"{racine} : {instance.cli()} perso miroir — puis une nouvelle conversation le verra.")
+    return len(refuses)
 
 
 def miroir_retirer(racine: Path, entree: dict) -> None:
@@ -645,6 +676,7 @@ def main(argv: list[str] | None = None) -> int:
     so = sous.add_parser("source")
     so.add_argument("chemin")
     so.add_argument("skill")
+    sous.add_parser("miroir", help="sous Codex : (re)pose les raccourcis de tout ce qui est inscrit — au terminal")
     dt = sous.add_parser("detacher")
     dt.add_argument("commande")
     dt.add_argument("--quoi", required=True)
@@ -652,6 +684,14 @@ def main(argv: list[str] | None = None) -> int:
     x = a.parse_args(argv)
     racine = instance.racine()
     try:
+        if x.action == "miroir":
+            if not _sous_codex(racine):
+                print("Rien à poser : cet assistant ne tourne pas sous Codex.")
+                return 0
+            manque = sum(dire_miroir(racine, e) for e in lire(racine))
+            print("⛔ lance cette commande dans un terminal ordinaire, hors de Codex." if manque else
+                  "✅ tout ce qui est inscrit est visible sous Codex (une nouvelle conversation le verra)")
+            return 1 if manque else 0
         if x.action == "garder":
             if garder(racine, x.chemin, x.cle):
                 face = x.cle or "tout le moteur (toutes ses ressemblances)"
@@ -670,11 +710,7 @@ def main(argv: list[str] | None = None) -> int:
             nom = Path(e["chemin"]).stem
             print(f"✅ {e['chemin']} détaché du moteur : un vrai fichier de l'instance, inscrit dans {REGISTRE}. Il prend la "
                   f"place de /{nom} du moteur : ses changements ne t'arrivent plus, et la mise à jour n'y touchera pas")
-            poses: list = []
-            for g in miroir_poser(racine, e, poses=poses):
-                print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
-            for p_ in poses:
-                print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")
+            dire_miroir(racine, e)
             import suivi
             print(suivi.ligne(racine, e, REGISTRE))
             if (info := sans_canevas(racine, e, detache=True)):
@@ -697,11 +733,7 @@ def main(argv: list[str] | None = None) -> int:
                     shutil.rmtree(pose) if pose.is_dir() else pose.unlink()
                 raise
             print(f"✅ {e['chemin']} inscrit ({e['type']}) dans {REGISTRE} : la mise à jour du moteur n'y touchera pas")
-            poses: list = []
-            for g in miroir_poser(racine, e, poses=poses):
-                print(f"⚠️ miroir Codex : {g} est déjà occupé par autre chose, gardé tel quel", file=sys.stderr)
-            for p_ in poses:
-                print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")
+            dire_miroir(racine, e)
             # 27/11 (contribution C-005) : les fichiers créés restaient hors git — l'assistant les commite lui-même, sans geste
             # de l'utilisateur ; et un skill personnel déclare sa fin comme une commande du moteur.
             import suivi

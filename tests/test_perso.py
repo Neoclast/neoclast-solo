@@ -658,6 +658,32 @@ class MiroirCodex(unittest.TestCase):
         self.assertIn('print(f"🔗 lien Codex créé : {p_} (rien à faire à la main)")',
                       (ROOT / "socle/perso.py").read_text(encoding="utf-8"))
 
+    def test_un_raccourci_refuse_par_le_bac_a_sable_se_dit_et_se_repare_en_un_geste(self):
+        # 22/12 (répétition sous Codex) : `.agents/` protégé, le lien n'était pas posé, et la session disait « vérifié ».
+        import contextlib
+        import io
+        from unittest import mock
+        self.ecrire(".claude/skills/traduire/SKILL.md", "---\nname: traduire\ndescription: d\n---\nx\n")
+        e = perso.inscrire(self.d, ".claude/skills/traduire", "q", "p", JOUR)
+        refuses: list = []
+        with mock.patch.object(perso.os, "symlink", side_effect=PermissionError("Operation not permitted")):
+            self.assertEqual(perso.miroir_poser(self.d, e, refuses=refuses), [])
+            self.assertEqual(refuses, [".agents/skills/traduire"])
+            with self.assertRaises(PermissionError):                      # témoin : sans liste, l'erreur n'est pas avalée
+                perso.miroir_poser(self.d, e)
+            sortie = io.StringIO()
+            with contextlib.redirect_stdout(sortie), mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
+                self.assertEqual(perso.dire_miroir(self.d, e), 1)
+        self.assertIn("PAS ENCORE VISIBLE SOUS CODEX", sortie.getvalue())
+        self.assertIn("perso miroir", sortie.getvalue())
+        self.assertNotIn("lien Codex créé", sortie.getvalue())
+        self.assertFalse(os.path.lexists(self.d / ".agents/skills/traduire"))
+        sortie = io.StringIO()                                            # le geste unique, hors du bac à sable
+        with contextlib.redirect_stdout(sortie), mock.patch.dict(os.environ, {"SOLO_DONNEES": str(self.d)}):
+            self.assertEqual(perso.main(["miroir"]), 0)
+        self.assertTrue((self.d / ".agents/skills/traduire").is_symlink())
+        self.assertIn("visible sous Codex", sortie.getvalue())
+
     def test_temoin_fichier_de_l_utilisateur_jamais_ecrase(self):
         self.ecrire(".claude/commands/ma-routine.md", "---\ndescription: d\n---\nx\n")
         self.ecrire(".agents/skills/ma-routine/SKILL.md", "écrit à la main\n")

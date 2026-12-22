@@ -14,7 +14,6 @@ import re
 import secrets
 import sys
 import time
-import webbrowser
 from datetime import date
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -55,11 +54,11 @@ def _html(gabarit: str, donnees: dict) -> str:
     return (MODELES / gabarit).read_text(encoding="utf-8").replace("__CSP__", csp(gabarit)).replace("__DONNEES__", _json_inerte(donnees))
 
 
-def montrer(url: str) -> None:
-    try:
-        webbrowser.open(url)
-    except Exception:  # pas de navigateur (serveur, test) : l'adresse est déjà affichée
-        pass
+def montrer(url: str) -> tuple[bool, str]:
+    """Ouvre là où il y a un écran (`formation_ouvrir.py` : macOS, Linux, ou Windows quand on tourne sous WSL) ; rend ce qui
+    s'est passé, pour que l'appelant le dise au lieu de laisser l'utilisateur deviner (essai sur PC du 22/12)."""
+    import formation_ouvrir as ouvrir
+    return ouvrir.montrer(url)
 
 
 def donnees_seance(racine: Path, nom: str, o: dict) -> dict:
@@ -281,7 +280,9 @@ def servir(racine: Path, nom: str, o: dict, aujourd: date, ouvrir: bool = True) 
     print(f"🎓 séance {o['seance']} ouverte ({len(o['questions'])} questions) : {url}\n"
           f"   Elle n'écoute que cette machine et s'arrête à la fin de la séance, ou après {delai / 60:.0f} min sans réponse.", flush=True)
     if ouvrir:
-        montrer(url)
+        ouvert, phrase = montrer(url)
+        if not ouvert:
+            print(phrase, flush=True)
     s.timeout = 0.5
     try:
         while not s.fini and time.monotonic() - s.vu < delai:

@@ -334,12 +334,89 @@ def diagnostic_regles(racine: Path, moteur: Path = MOTEUR) -> list[tuple[str, st
                    "--maj-reglages --plan` les montre, puis sans `--plan` les pose")]
 
 
+def _poser(outil: str) -> str:
+    """Comment installer un outil du système ici : toujours avec l'accord de l'utilisateur, jamais d'office."""
+    if sys.platform == "darwin":
+        return f"brew install {outil}"
+    return f"sudo apt install -y {outil}"
+
+
 def diagnostic_outils(chemin: str | None = None) -> list[tuple[str, str]]:
-    """La garde Sherpa lit sa fin de réponse avec `jq` ; sans lui elle se tait sans rien dire : on le dit ici."""
+    """La garde Sherpa lit sa fin de réponse avec `jq` ; sans lui elle se tait sans rien dire : on le dit ici.
+    22/12 (premier essai sur PC) : la présence de `jq` rend la garde POSSIBLE, elle ne la prouve pas active — cela se
+    lit dans `diagnostic_integration`."""
     if shutil.which("jq", path=chemin) and shutil.which("bash", path=chemin):
         return [("✅", "jq et bash présents : la garde Sherpa peut lire les fins de réponse")]
     return [("❌", "jq (ou bash) absent : la garde Sherpa est inactive — installer jq (macOS : brew install jq ; "
                    "Debian/Ubuntu : sudo apt install jq)")]
+
+
+def diagnostic_git(chemin: str | None = None) -> list[tuple[str, str]]:
+    """Sans git, l'assistant marche mais ne sauvegarde rien : aucun retour en arrière possible (essai sur Ubuntu nu)."""
+    if shutil.which("git", path=chemin):
+        return []
+    return [("❌", f"git absent : ton travail n'est pas sauvegardé (aucun retour en arrière) — avec ton accord : {_poser('git')}")]
+
+
+def diagnostic_fuseaux(base: Path = Path("/usr/share/zoneinfo")) -> list[tuple[str, str]]:
+    """Un Linux nu (conteneur, image minimale) n'a pas la base des fuseaux : les dates tombent en erreur (22/12)."""
+    if sys.platform == "darwin" or (base / "Europe/Paris").exists():
+        return []
+    return [("❌", f"fuseaux horaires absents (tzdata) : les dates et les échéances tombent en erreur — avec ton accord : {_poser('tzdata')}")]
+
+
+def _codex_confiance(racine: Path, maison: Path | None = None) -> bool | None:
+    """Codex tient-il ce dossier pour sûr ? Lu dans SON fichier de réglages, jamais écrit. None : illisible d'ici."""
+    maison = maison or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    try:
+        texte = (maison / "config.toml").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    for chemin in {str(racine), str(racine.resolve())}:
+        m = re.search(r'(?ms)^\[projects\."' + re.escape(chemin) + r'"\]\s*\n(.*?)(?=^\[|\Z)', texte)
+        if m and re.search(r'(?m)^trust_level\s*=\s*"trusted"', m.group(1)):
+            return True
+    return False
+
+
+def diagnostic_integration(racine: Path, maison_codex: Path | None = None) -> list[tuple[str, str]]:
+    """Ce qui dépend de l'APPLICATION, à part des prérequis (22/12 : « deux diagnostics, deux impressions de réussite »).
+    Une garde n'est jamais dite active sur la seule présence de ses fichiers : ce qui ne se lit pas d'ici est dit
+    « non vérifiable d'ici », avec la preuve qui le montrera. ➖ n'est pas un échec."""
+    try:
+        m = re.search(r"(?m)^outil:[ \t]*([a-z-]+)", (racine / "config/instance.yml").read_text(encoding="utf-8"))
+    except OSError:
+        m = None
+    outil = m.group(1) if m else "claude"
+    lignes: list[tuple[str, str]] = []
+    if outil in ("codex", "les-deux"):
+        confiance = _codex_confiance(racine, maison_codex)
+        if confiance:
+            lignes.append(("✅", "Codex : ce dossier est tenu pour sûr (ses agents et ses gardes peuvent se charger)"))
+        elif confiance is None:
+            lignes.append(("➖", "Codex : confiance du dossier non vérifiable d'ici (réglages de Codex illisibles)"))
+        else:
+            lignes.append(("➖", "Codex : ce dossier n'est pas encore tenu pour sûr — à l'ouverture du dossier, Codex "
+                                 "le demande : réponds oui (sans cela, ni agents ni gardes)"))
+        lignes.append(("➖", "Codex : l'approbation des gardes ne se lit pas d'ici — preuve : une réponse sans la "
+                             "liste 🥾 de fin est reprise par la garde ; sinon, au terminal, `/hooks` une fois"))
+        absents = sorted(Path(c).name for c in _perso_declares(racine)
+                         if c.startswith(".claude/skills/") and not os.path.lexists(racine / ".agents/skills" / Path(c).name))
+        if absents:
+            lignes.append(("❌", f"Codex ne voit pas encore : {', '.join(absents)} (savoir-faire écrit, raccourci non posé) "
+                                 f"— un seul geste, dans un terminal, dans ce dossier : python3 scripts/{_cli(racine)}.py perso miroir"))
+    if outil in ("claude", "les-deux"):
+        lignes.append(("➖", "Claude Code : les gardes se chargent à l'ouverture du dossier — preuve : une réponse "
+                             "sans la liste 🥾 de fin est reprise par la garde"))
+    return lignes
+
+
+def _cli(racine: Path) -> str:
+    try:
+        m = re.search(r"(?m)^cli:[ \t]*([A-Za-z0-9_-]+)", (racine / "config/instance.yml").read_text(encoding="utf-8"))
+    except OSError:
+        m = None
+    return m.group(1) if m else "solo"
 
 
 def racine_instance() -> Path | None:
@@ -357,11 +434,12 @@ def doctor(argv: list[str] | None = None) -> int:
     a.add_argument("--source", type=Path, default=None)
     a.add_argument("--cible", type=Path, default=CIBLE, help=argparse.SUPPRESS)
     x = a.parse_args(argv)
-    lignes = diagnostic_socle(x.source or source_par_defaut(), x.cible) + diagnostic_outils()
+    lignes = diagnostic_socle(x.source or source_par_defaut(), x.cible) + diagnostic_outils() + diagnostic_git() + diagnostic_fuseaux()
     lignes += diagnostic_installation(x.cible.parent)
     inst = racine_instance()
     if inst and inst != MOTEUR:
         lignes += diagnostic_instance(inst) + diagnostic_alignement(inst) + diagnostic_regles(inst)
+        lignes += diagnostic_integration(inst)
     for etat, ligne in lignes:
         print(f"{etat} {ligne}")
     return 1 if any(e == "❌" for e, _ in lignes) else 0

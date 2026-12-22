@@ -659,7 +659,7 @@ def main(argv: list[str] | None = None) -> int:
             print("✅ aucune citation cassée dans les canevas" if not casse else
                   "⛔ citation(s) cassée(s) — la page ne se fabrique pas tant qu'elles restent :\n" + "\n".join(f"  - {x}" for x in casse))
             print("".join(f"ℹ️ skill cité sans canevas : {n} → `{instance.cli()} canevas defaut {n}` (C-078 A)\n"
-                          for n in skills_c.cites_sans_canevas(poses(racine))), end="")
+                          for n in skills_c.cites_sans_canevas(poses(racine)) if n not in skills_c.rattaches(racine)), end="")
             return 1 if casse else 0
         elif a.action == "defaut":                        # C-078 A : le canevas par défaut d'un skill, sur son oui
             try:
@@ -707,8 +707,7 @@ def main(argv: list[str] | None = None) -> int:
             print(x) if (x := lignes_c.garder_hors_git(racine)) else None             # C-069 C
             print(f"✅ page écrite : {VUE} (un fichier de ton ordinateur, rien n'est envoyé)\n→ {f.as_uri()}")
             if a.ouvrir:
-                fpage.montrer(f.as_uri())
-                print("→ elle s'ouvre dans ton navigateur ; sinon, copie l'adresse ci-dessus dans sa barre d'adresse")
+                print(fpage.montrer(f.as_uri())[1])
         else:
             print("\n".join(f"- {icone(c)}{c['id']} · « {c['nom']} » · projet {c['projet']} · "
                             + (f"{len(trous(c))} trou(s)" if trous(c) else "à compléter" if manques(c) else "complet")

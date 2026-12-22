@@ -799,10 +799,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"📮 courrier : rien à brancher aujourd'hui. Quand tu voudras que ton assistant lise ta boîte, dis-lui "   # F3
               f"« {connecteur_google.PHRASE} » : il te guide pas à pas (détail : {'AGENTS.md' if outil == 'codex' else 'CLAUDE.md'} § Courrier)")
     if codex.avec_codex(outil):
-        print("🔐 sous Codex, deux gestes au TERMINAL : lancer `codex` dans le dossier et répondre OUI à la confiance, "
-              "puis `/hooks` et approuver les hooks de l'assistant (sans eux, la garde de fin de réponse ne joue pas)\n"
-              f"⚡ sous Codex, une fois dans le dossier, HORS de Codex : python3 scripts/{rep['cli']}.py prechauffer "
-              "(remplit le cache de uv de l'instance : sans lui, chaque commande demande une validation)")
+        print(codex.fin_installation(x.cible, rep['cli']))
     print(f"{enregistrer.premiere_sauvegarde(x.cible)}✅ instance créée : {x.cible} ({len(ops)} opération(s)) ; ensuite : cd {x.cible} && "
           f"python3 scripts/{rep['cli']}.py check, puis {'$morning-routine' if outil == 'codex' else '/morning-routine'}")
     return 0

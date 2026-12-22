@@ -97,6 +97,19 @@ def cites_sans_canevas(tous: list[dict]) -> list[str]:
     return sorted(cites - ont)
 
 
+def rattaches(racine: Path) -> set[str]:
+    """Les skills de l'utilisateur déjà rattachés à un canevas par leur inscription (`perso inscrire --canevas`, lu dans
+    config/perso.yml). 22/12 : après ce rattachement, `canevas check` disait encore « skill cité sans canevas » et
+    renvoyait vers `canevas defaut`, qui aurait créé un second canevas pour un skill qui a déjà le sien."""
+    import yaml
+    try:
+        entrees = (yaml.safe_load((racine / "config/perso.yml").read_text(encoding="utf-8")) or {}).get("perso") or []
+    except (OSError, yaml.YAMLError, AttributeError):
+        return set()
+    return {Path(str(e.get("chemin") or "").rstrip("/")).name for e in entrees
+            if isinstance(e, dict) and str(e.get("canevas") or "").strip() not in ("", "non")}
+
+
 def description(racine: Path, moteur: Path, nom: str) -> str:
     """La `description:` d'une commande ou d'un skill (l'instance d'abord, puis le moteur), sa première phrase."""
     for base in (racine, moteur):

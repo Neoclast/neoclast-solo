@@ -63,14 +63,73 @@ génère dans cette forme.
   Sans outil de pages (sa page est un fichier de son ordinateur), seules les lignes 🗣️ et, pour lui parler depuis le
   téléphone sous Claude Code, 📱 Remote Control valent. N'affirme jamais qu'un réglage est actif sans l'avoir vu.
 
-## 1. Le canevas annoncé, puis expliqué sur un exemple (premier lancement seulement, deux minutes)
+## 0. Son projet d'abord, puis le skill : l'ordre de tout premier lancement (22/12/2026)
+
+> L'utilisateur fondateur, après le premier essai sur PC (le test s'était arrêté au premier canevas, 22 questions
+> plus tard, sans une ligne de son métier) : « construire avant le skill le projet professionnel ou personnel auquel
+> va appartenir le skill, construire rapidement ce projet en expliquant chaque bloc afin de le guider et faire les
+> bons choix […] expliquer qu'il apparaît dans key activities le skill que nous allons construire […] que ses fichiers
+> ressource qui vont permettre au skill de travailler seront dans key ressources […] comment cela sera archivé afin
+> que l'utilisateur comprenne son futur environnement de travail et les liaisons entre ses projets et skills et
+> ensuite OKR dans un futur proche ».
+
+Un skill n'arrive jamais seul : il appartient à un **projet**, et c'est le canevas de ce projet qui se construit
+d'abord, sur **son** projet (sa priorité n° 1), pas sur un exemple. Dix minutes, cinq temps, dans cet ordre :
+
+1. **Les neuf cases, expliquées sur son projet.** Dans l'ordre de lecture (ce que j'apporte · pour qui · par où · le
+   lien · ce que je fais · ce sur quoi je m'appuie · avec qui · ce que ça me coûte · ce que ça rapporte), une case à
+   la fois, dans son cadre : **une phrase qui dit à quoi sert cette case, avec les mots de son projet** (« Pour qui :
+   les personnes qui liront tes traductions »), puis ce qu'il a déjà dit qui y va (mot pour mot, § 2), sinon une
+   proposition marquée, sinon **une** question. « Je ne sais pas » laisse un trou visible : c'est permis, et dit.
+   Jamais neuf questions d'affilée : une case déjà remplie par ses mots se confirme d'un mot — et quand sa phrase est
+   trop longue pour une puce (§ 2 : 80 caractères), la confirmation **est** la puce courte que tu proposes, ses mots
+   gardés dans le détail ; une seule question, pas deux. Les réglages du canevas que `canevas poser` réclame (❔
+   pourquoi et pour qui, sa dimension) se demandent **après** les neuf cases, pas au milieu.
+2. **« Ton skill sera ici. »** Arrivé à « Ce que je fais » (Key activities), tu le dis en toutes lettres : « C'est
+   dans cette case qu'apparaîtra le skill qu'on va construire ensemble : <son activité>. Une activité que ton
+   assistant sait faire porte son nom ; les autres restent à toi. » À ce moment la ligne se pose **sans exécutant**
+   (le skill n'a pas encore de nom) ; elle reçoit `execute: skill:<nom>` au § 4, quand il a choisi le nom, et tu la
+   lui remontres alors : « voilà, il est à sa place ». Les autres activités de la case reçoivent leur exécutant à ce
+   même moment (`manuel` quand c'est lui), pour ne pas laisser un ❔.
+3. **« Tes fichiers seront là. »** Arrivé à « Ce sur quoi je m'appuie » (Key resources) : « Les fichiers dont ce
+   skill a besoin pour travailler (tes textes, ton glossaire, tes éditions de référence) sont nommés dans cette case ;
+   ils vivront dans le dossier de ton projet, qu'on crée avec le skill. » Chaque ressource qu'il nomme devient une
+   ligne. **Seul un fichier de texte déjà rangé dans son dossier** se cite avec `ressource:` (il se déplie sur la
+   page ; § 2). Un PDF, un dossier entier, un fichier qu'il n'a pas encore déposé : la ligne le nomme, son adresse va
+   dans le `detail`, **sans** `ressource:` (le moteur la dirait « introuvable » et refuserait la page) ; ce qu'il n'a
+   pas du tout est un trou, nommé. Tu ne lui fais déposer aucun fichier à ce stade : le dossier naît au § 4.
+4. **Comment c'est rangé**, en quatre phrases, sans cours : ① « Tout vit dans ton dossier, sur ton ordinateur : un
+   dossier par projet, numéroté ; celui de <projet> sera créé avec ton skill, et je te dirai son nom. » ② « Ce
+   canevas est un fichier (`canevas/<nom-court>.yml`), ton skill en sera un aussi (`.claude/skills/<nom>/`) : tu
+   peux les ouvrir et les lire. » ③ « Chaque décision que tu valides est écrite dans un de ces fichiers ; je te dirai
+   toujours dans lequel, et à la fin de la séance je te propose de tout sauvegarder. » ④ « Demain, dans une
+   conversation neuve, c'est en relisant ces fichiers que je retrouve où on en est. »
+   Puis ses projets, une fois (`python3 scripts/<cli>.py boussole arbre` : ses branches et ses projets ; l'arbre ne
+   montre pas les skills, ne le promets pas) : « voilà tes projets ; ton skill se rattache à celui-ci par la ligne
+   de "Ce que je fais", et sur ta page "Ma boîte à outils" le montre branché sur son projet. » Au premier lancement,
+   c'est cet arbre-là qui vaut pour la question 0 du § 2 : tu ne le remontres pas.
+5. **L'objectif chiffré, bientôt.** Une phrase, pas une notion : « Quand ce projet tournera, on lui posera un
+   objectif mesurable (un OKR) : ce sera une autre séance. » La question unique du § 3 reste ; s'il ne sait pas
+   encore, « plus tard » est une réponse, et le skill sort sans objectif, ce qui se dit.
+
+Ensuite seulement : **les cases restées en trou** (§ 2 : une case déjà traitée au temps 1 ne se redemande pas),
+l'objectif (§ 3), l'architecture et le skill (§ 4). Le skill s'inscrit **avec son canevas**
+(`perso inscrire … --canevas <nom-court>`) : un skill sans projet ne sort pas d'un premier lancement. Puis, la séance
+finie, `python3 scripts/<cli>.py enregistrer --liste` lui montre ce qui attend (son canevas, son dossier de travail)
+et, sur son oui, `enregistrer --tout` le sauvegarde : « sauvegardé » ne se dit qu'après.
+L'exemple « Maîtriser mon assistant » (§ 1) n'est plus le premier écran : il reste sur sa page, pour comparer, et tu
+le montres s'il demande un exemple ou si une case lui résiste.
+
+## 1. Le canevas annoncé par son nom ; l'exemple, à la demande (premier lancement seulement)
 
 **L'annoncer par son nom, dès la première phrase** (séance du 05/12 : « je veux vraiment que dès le début tu
 expliques qu'on va travailler avec le canvas ») : « On va travailler avec le canevas (Business Model Canvas) : c'est
 l'outil que les entrepreneurs utilisent le plus pour mettre une idée ou une activité à plat. Tout tient sur une page
-de neuf cases : ce que tu apportes, à qui, comment, et ce qui manque encore. Je te le montre d'abord sur un exemple ;
-le même modèle servira pour chacun de tes projets. » Puis l'exemple fourni, « Maîtriser mon assistant », en neuf lignes, chaque case
-nommée en anglais, en français et en mots simples. Le compte des notions se lit, jamais inventé :
+de neuf cases : ce que tu apportes, à qui, comment, et ce qui manque encore. On le remplit tout de suite sur ton
+projet, <sa priorité n° 1>, et je t'explique chaque case au moment où on la remplit (§ 0) ; le même modèle servira
+pour chacun de tes projets. » L'exemple fourni, « Maîtriser mon assistant », en neuf lignes, chaque case
+nommée en anglais, en français et en mots simples, se montre **à sa demande** ou quand une case lui résiste (jusqu'au
+22/12, il passait en premier : l'utilisateur voyait l'assistant avant son métier). Le compte des notions se lit, jamais inventé :
 `python3 scripts/<cli>.py formation maitrise les-bases-de-ton-assistant` (le premier jour : 0 sur 9). À l'écran :
 `python3 scripts/<cli>.py canevas montrer exemple` (ces mêmes lignes, le compte lu), après avoir ouvert sa page.
 
@@ -97,11 +156,11 @@ Revenue streams · Ce que ça rapporte    Mes objectifs tenus, rien laissé en s
                                         laisser ma tête : je sais toujours où j'en suis, et pourquoi
 ```
 
-Puis trois phrases : une case vide est un **trou**, et c'est elle qui me dit quelle question te poser ; quand tu ne
+Dès la première case de son projet, trois phrases : une case vide est un **trou**, et c'est elle qui me dit quelle question te poser ; quand tu ne
 sais pas quoi y mettre, je te fais des **propositions**, marquées comme telles jusqu'à ton oui ; et c'est cette même
 méthode qu'on suit maintenant pour <sa priorité n° 1>. Une seule question de contrôle, dans son cadre, avant de
-continuer : « Le canevas est-il clair pour toi, ou une case te pose question ? » (`🥾 1️⃣ c'est clair · 2️⃣ explique-moi
-une case`) ; une case demandée s'explique en deux phrases, sur l'exemple. Sous l'outil de pages, « c'est clair » se
+continuer, posée **après les neuf cases de son projet** : « Le canevas est-il clair pour toi, ou une case te pose question ? » (`🥾 1️⃣ c'est clair · 2️⃣ explique-moi
+une case`) ; une case demandée s'explique en deux phrases, sur son projet, puis sur l'exemple si cela ne suffit pas. Sous l'outil de pages, « c'est clair » se
 dit avec l'endroit où il le regarde (séance du 07/12) : `🥾 1️⃣ c'est clair, dans mon navigateur · 2️⃣ c'est clair, sur
 mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » → la ligne 📱 ci-dessus, en pas à pas.
 
@@ -192,7 +251,7 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
 - **Une proposition non acceptée n'est jamais écrite comme sienne** : elle reste « proposition » ou disparaît.
 - **Les questions de construction** (C-052 R1-R6, C-058, lot E, 17/12) — à tout canevas, dans cet ordre, une à la
   fois, proposition d'abord :
-  0. **L'arbre d'abord** : montre-lui `boussole arbre` (ses branches, ses projets, leurs savoirs) avant de ranger
+  0. **L'arbre d'abord** (au premier lancement, il a été montré au § 0 : ne le remontre pas) : montre-lui `boussole arbre` (ses branches, ses projets, leurs savoirs) avant de ranger
      quoi que ce soit ; le canevas se pose sous le projet qu'il désigne, jamais deviné. Pour une référence :
      **« une entreprise, ou un service d'une de tes entreprises ? »** — l'entreprise a sa référence (celle qu'on
      montre à un banquier), un service a la sienne, relié à elle (`relie`, `sens: sert`).

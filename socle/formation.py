@@ -437,7 +437,9 @@ def _cli_tableau(a, racine, aujourd) -> int:
     p = formation_page.tableau(racine, aujourd)
     print(f"✅ tableau de bord : {p.relative_to(racine)}")
     if not a.sans_ouvrir:
-        formation_page.montrer(p.as_uri())
+        ouvert, phrase = formation_page.montrer(p.as_uri())
+        if not ouvert:
+            print(phrase)
     return 0
 
 

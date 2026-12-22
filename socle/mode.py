@@ -15,11 +15,11 @@ plus de 100 € […] deux types de scénarios possibles, un économe et un moin
   solo mode demo vue    c'est montré (ou refusé) : la ligne ne revient plus
 
 Le choix ne se pose pas à l'installation (décision du 21/12, après une première mesure : la vague 1 en rapide gagnait
-environ un dixième du temps pour moitié plus de consommation ; la vague 2, sur trois candidatures ouvertes, ne gagnait
-rien et consommait plus de trois fois plus) : économe d'office, rapide à sa demande. Redéfini le même jour, sur ses mots
-(« la philosophie de solo est de pouvoir justement faire plusieurs actions en même temps ») et une troisième mesure (un
-agent par domaine le matin : deux fois plus court, un cinquième de consommation en plus) : le parallèle se coupe par
-domaine, jamais par élément d'un même domaine.
+peu de temps pour nettement plus de consommation ; la vague 2, sur trois candidatures ouvertes, ne gagnait rien et
+consommait bien plus) : économe d'office, rapide à sa demande. Redéfini le même jour, sur ses mots (« la philosophie
+de solo est de pouvoir justement faire plusieurs actions en même temps ») et une troisième mesure (un agent par domaine
+le matin : plus court, un peu plus de consommation) : le parallèle se coupe par domaine, jamais par élément d'un même
+domaine. Chaque mesure tient à un seul essai : elle donne un sens, pas un taux, et le produit n'annonce aucun chiffre.
 Un seul fichier, `config/mode.yml`, à lui (une mise à jour n'y touche pas). Ce script ne lance rien : `/morning-routine`
 (« Le matin en fond ») et la porte `/opportunity` le lisent. Dans les deux modes : la collecte par script, un seul tri, rien de rédigé avant son « j'y
 vais », un côté sans cible ne part pas, rien ne part sans lui. Sous Codex, le travail en parallèle n'est pas mesuré :

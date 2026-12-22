@@ -49,7 +49,7 @@ choisissent quand même (gestes 2 à 4), mais la liste Sherpa propose **les gest
 ne propose ni `/inbox` ni le sortant tant que la boîte n'est pas branchée, et ne parle jamais de « jeton » ni de « repli ».
 **Avant le premier matin** (l'accueil porte « 🧭 AVANT TON PREMIER MATIN » : sa priorité n° 1 n'a pas encore son
 savoir-faire) : la 💡 Reco et l'option 1️⃣ sont ce pas-là, avant tout geste du matin ; sur son GO, suivre le skill
-`canevas` de bout en bout (l'exemple expliqué, sa proposition de valeur en canevas, ses trous, son objectif, le
+`canevas` de bout en bout (son projet posé case par case, § 0 ; l'exemple à la demande ; ses trous, son objectif, le
 schéma, le skill fini à 90 %), puis revenir au matin, qui part de ce skill. Lot 1 du chantier canevas (04/12/2026).
 **Rien de planifié** (aucune candidate) : l'écran le dit et la reco demande ce qui compte. On ne choisit alors aucune
 priorité (le geste 3 saute), `done matin` passe, et la liste Sherpa ouvre sur cette question : jamais sur une boîte
