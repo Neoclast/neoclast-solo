@@ -271,5 +271,9 @@ def fin_installation(cible, cli: str) -> str:
             f"⚡ à la session, AVANT de rendre la main : lance toi-même `python3 scripts/{cli}.py prechauffer` dans "
             f"{cible} (il télécharge les bibliothèques de l'assistant : demande l'accord réseau). Refusé par le bac à "
             "sable ? alors seulement, donne-le comme un seul geste au terminal, hors de Codex\n"
+            "➡️ son premier travail se fait dans une conversation ouverte dans CE dossier : ici, tu es chez le moteur, ses "
+            "consignes ne sont pas chargées. S'il continue quand même dans cette conversation : lis d'abord "
+            f"{cible}/AGENTS.md puis {cible}/.claude/skills/canevas/SKILL.md (§ 0), et suis-les — la page de son "
+            "assistant, son projet validé, puis seulement son premier skill\n"
             "   plus tard, sans urgence : `/hooks` au terminal, une fois, approuve les gardes de fin de réponse "
             "(les savoir-faire marchent sans)")

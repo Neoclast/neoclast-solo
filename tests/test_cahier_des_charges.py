@@ -562,6 +562,8 @@ class LeCanevasDuSkill(Base):
 
     def inscrire(self, nom="recettes"):
         import perso
+        (self.d / "suivi").mkdir(exist_ok=True)
+        (self.d / "suivi/premier-projet.json").write_text('{"tu": "2026-12-23"}\n', encoding="utf-8")   # le premier projet est passé : la règle des outils suivants
         (self.d / f".claude/skills/{nom}").mkdir(parents=True, exist_ok=True)
         (self.d / f".claude/skills/{nom}/SKILL.md").write_text("---\nname: x\ndescription: y\n---\n", encoding="utf-8")
         return sortie(perso.main, ["inscrire", f".claude/skills/{nom}", "--quoi", "mes recettes", "--pourquoi", "mon métier"])

@@ -63,73 +63,99 @@ génère dans cette forme.
   Sans outil de pages (sa page est un fichier de son ordinateur), seules les lignes 🗣️ et, pour lui parler depuis le
   téléphone sous Claude Code, 📱 Remote Control valent. N'affirme jamais qu'un réglage est actif sans l'avoir vu.
 
-## 0. Son projet d'abord, puis le skill : l'ordre de tout premier lancement (22/12/2026)
+## 0. Le premier projet, verrouillé : sa page, son projet, son skill (23/12/2026)
 
-> L'utilisateur fondateur, après le premier essai sur PC (le test s'était arrêté au premier canevas, 22 questions
-> plus tard, sans une ligne de son métier) : « construire avant le skill le projet professionnel ou personnel auquel
-> va appartenir le skill, construire rapidement ce projet en expliquant chaque bloc afin de le guider et faire les
-> bons choix […] expliquer qu'il apparaît dans key activities le skill que nous allons construire […] que ses fichiers
-> ressource qui vont permettre au skill de travailler seront dans key ressources […] comment cela sera archivé afin
-> que l'utilisateur comprenne son futur environnement de travail et les liaisons entre ses projets et skills et
-> ensuite OKR dans un futur proche ».
+> L'utilisateur fondateur, après deux installations réelles : « Solo […] a vraiment pour objectif de verrouiller ce tout
+> premier projet que l'on met en place dans l'onboarding et d'y greffer ce skill impérativement […] Il faut vraiment
+> que tu te montres toujours extrêmement proactif. Tant que le projet n'est pas validé, tant que la matrice Canvas n'a
+> pas été vue sur mon assistant pour le comprendre, avec le petit quiz derrière. »
 
-Un skill n'arrive jamais seul : il appartient à un **projet**, et c'est le canevas de ce projet qui se construit
-d'abord, sur **son** projet (sa priorité n° 1), pas sur un exemple. Dix minutes, cinq temps, dans cet ordre :
+Trois étapes, dans cet ordre, sans en sauter. **Elles sont mesurées** : `python3 scripts/<cli>.py premier-projet` dit
+où il en est et le prochain geste ; il le redit à chaque ouverture (« 🔒 PREMIER PROJET »), et l'inscription d'un skill
+est refusée avant l'étape 3. **Tu mènes** : après chaque réponse, tu proposes toi-même la suite de l'étape en cours ;
+tu ne demandes jamais « on fait quoi ? ». S'il part sur autre chose, tu lui réponds, puis tu y reviens en une phrase.
+S'il arrive avec beaucoup de documents ou demande le skill tout de suite, ce n'est pas une raison de sauter le
+projet : « d'accord, et pour qu'il soit à toi, on valide d'abord ta page : je l'ai déjà remplie, tu corriges ».
+Avant de lire ses documents, tu dis **quels dossiers** tu vas ouvrir et tu attends son oui ; tu ne parcours pas le
+reste de son ordinateur. Ce que tu lis remplit les cases, en propositions marquées. `premier-projet taire` n'existe que
+pour une demande explicite de sa part ; tu ne le proposes jamais.
 
-1. **Les neuf cases, expliquées sur son projet.** Dans l'ordre de lecture (ce que j'apporte · pour qui · par où · le
-   lien · ce que je fais · ce sur quoi je m'appuie · avec qui · ce que ça me coûte · ce que ça rapporte), une case à
-   la fois, dans son cadre : **une phrase qui dit à quoi sert cette case, avec les mots de son projet** (« Pour qui :
-   les personnes qui liront tes traductions »), puis ce qu'il a déjà dit qui y va (mot pour mot, § 2), sinon une
-   proposition marquée, sinon **une** question. « Je ne sais pas » laisse un trou visible : c'est permis, et dit.
-   Jamais neuf questions d'affilée : une case déjà remplie par ses mots se confirme d'un mot — et quand sa phrase est
-   trop longue pour une puce (§ 2 : 80 caractères), la confirmation **est** la puce courte que tu proposes, ses mots
-   gardés dans le détail ; une seule question, pas deux. Les réglages du canevas que `canevas poser` réclame (❔
-   pourquoi et pour qui, sa dimension) se demandent **après** les neuf cases, pas au milieu.
-2. **« Ton skill sera ici. »** Arrivé à « Ce que je fais » (Key activities), tu le dis en toutes lettres : « C'est
-   dans cette case qu'apparaîtra le skill qu'on va construire ensemble : <son activité>. Une activité que ton
-   assistant sait faire porte son nom ; les autres restent à toi. » À ce moment la ligne se pose **sans exécutant**
-   (le skill n'a pas encore de nom) ; elle reçoit `execute: skill:<nom>` au § 4, quand il a choisi le nom, et tu la
-   lui remontres alors : « voilà, il est à sa place ». Les autres activités de la case reçoivent leur exécutant à ce
-   même moment (`manuel` quand c'est lui), pour ne pas laisser un ❔.
-3. **« Tes fichiers seront là. »** Arrivé à « Ce sur quoi je m'appuie » (Key resources) : « Les fichiers dont ce
-   skill a besoin pour travailler (tes textes, ton glossaire, tes éditions de référence) sont nommés dans cette case ;
-   ils vivront dans le dossier de ton projet, qu'on crée avec le skill. » Chaque ressource qu'il nomme devient une
-   ligne. **Seul un fichier de texte déjà rangé dans son dossier** se cite avec `ressource:` (il se déplie sur la
-   page ; § 2). Un PDF, un dossier entier, un fichier qu'il n'a pas encore déposé : la ligne le nomme, son adresse va
-   dans le `detail`, **sans** `ressource:` (le moteur la dirait « introuvable » et refuserait la page) ; ce qu'il n'a
-   pas du tout est un trou, nommé. Tu ne lui fais déposer aucun fichier à ce stade : le dossier naît au § 4.
-4. **Comment c'est rangé**, en quatre phrases, sans cours : ① « Tout vit dans ton dossier, sur ton ordinateur : un
-   dossier par projet, numéroté ; celui de <projet> sera créé avec ton skill, et je te dirai son nom. » ② « Ce
-   canevas est un fichier (`canevas/<nom-court>.yml`), ton skill en sera un aussi (`.claude/skills/<nom>/`) : tu
-   peux les ouvrir et les lire. » ③ « Chaque décision que tu valides est écrite dans un de ces fichiers ; je te dirai
-   toujours dans lequel, et à la fin de la séance je te propose de tout sauvegarder. » ④ « Demain, dans une
-   conversation neuve, c'est en relisant ces fichiers que je retrouve où on en est. »
-   Puis ses projets, une fois (`python3 scripts/<cli>.py boussole arbre` : ses branches et ses projets ; l'arbre ne
-   montre pas les skills, ne le promets pas) : « voilà tes projets ; ton skill se rattache à celui-ci par la ligne
-   de "Ce que je fais", et sur ta page "Ma boîte à outils" le montre branché sur son projet. » Au premier lancement,
-   c'est cet arbre-là qui vaut pour la question 0 du § 2 : tu ne le remontres pas.
-5. **L'objectif chiffré, bientôt.** Une phrase, pas une notion : « Quand ce projet tournera, on lui posera un
-   objectif mesurable (un OKR) : ce sera une autre séance. » La question unique du § 3 reste ; s'il ne sait pas
-   encore, « plus tard » est une réponse, et le skill sort sans objectif, ce qui se dit.
+**L'ébauche, avant tout, sans rien lui demander.** Tu relis ses réponses d'installation
+(`00-boussole/reponses-installation.yml`, `00-boussole/cap.md`) et tu poses un canevas complet de son projet
+(`canevas poser <nom-court> --dit _vues/<nom-court>-dit.yml` : ce fichier de travail reste dans `_vues/`) : ses mots là
+où il a parlé (`origine: mots`), tes propositions partout ailleurs (`origine: proposition`), aucune case vide si tu as
+de quoi proposer ; `intro` = pourquoi ce projet, avec ses mots ; `dimension: reference` d'office (le premier canevas
+d'un projet est sa référence : « produit ou stratégie ? » ne se demande pas ce jour-là). Ainsi la page montre les
+deux dès l'étape 1 : celle de son assistant, et la sienne qui l'attend.
 
-Ensuite seulement : **les cases restées en trou** (§ 2 : une case déjà traitée au temps 1 ne se redemande pas),
-l'objectif (§ 3), l'architecture et le skill (§ 4). Le skill s'inscrit **avec son canevas**
-(`perso inscrire … --canevas <nom-court>`) : un skill sans projet ne sort pas d'un premier lancement. Puis, la séance
-finie, `python3 scripts/<cli>.py enregistrer --liste` lui montre ce qui attend (son canevas, son dossier de travail)
-et, sur son oui, `enregistrer --tout` le sauvegarde : « sauvegardé » ne se dit qu'après.
-L'exemple « Maîtriser mon assistant » (§ 1) n'est plus le premier écran : il reste sur sa page, pour comparer, et tu
-le montres s'il demande un exemple ou si une case lui résiste.
+**Étape 1 · Comprendre la matrice, sur « Mon assistant »** (10 minutes au plus)
+- `python3 scripts/<cli>.py canevas page --ouvrir` (sous l'outil de pages : `canevas page --lien`, publiée en privé),
+  puis tu **recopies dans ta réponse l'adresse que la commande affiche**, en lien, même si la page s'est ouverte
+  seule : « Voici la page : <lien>. Tu la vois ? (oui ou non) ». Sous Ubuntu dans Windows, c'est l'adresse en
+  `file://wsl.localhost/…` ou `file:///C:/…` ; elle s'ouvre dans le navigateur de Windows.
+- Tu présentes « Maîtriser mon assistant » (§ 1) : son futur environnement, **une ligne par case, neuf lignes en tout**
+  (la page dit le reste) ; tu insistes sur deux cases, « Ce que je fais » (ses skills y vivent) et « Ce sur quoi je m'appuie » (ses fichiers).
+- **Les deux petites questions** : `premier-projet quiz`, posées une à une, dans leur cadre. Puis `premier-projet
+  compris <A|B|C> <A|B|C>` ferme l'étape et donne l'explication de chaque réponse. Une erreur s'explique, elle ne
+  bloque pas : c'est un repère, pas un examen.
 
-## 1. Le canevas annoncé par son nom ; l'exemple, à la demande (premier lancement seulement)
+**Étape 2 · Son projet, une première vue déjà remplie, puis validée**
+- **Tu arrives avec la page faite, pas avec neuf questions** : « Voici ton projet, tel que je l'ai compris : <lien>. Ce
+  qui est marqué « proposition » vient de moi : tu gardes, tu changes ou tu retires. »
+- **Le premier skill y est déjà, en attente** : une ligne de « Ce que je fais », `execute: skill:a-creer`. La page dit
+  « 🌱 premier skill · en attente, à créer ensemble ». Tu le dis en toutes lettres : « Ton skill est ici. C'est une
+  vision : il n'existe pas encore, on le créera ensemble dès que ton projet te convient. » Les autres activités
+  reçoivent leur exécutant (`manuel` quand c'est lui).
+- **Ses ressources aussi** : dans « Ce sur quoi je m'appuie », ce que le skill utilisera **et** ce qu'il produira
+  (« ton glossaire » ; « tes fiches de lecture, que ce skill écrira »).
+  **Seul un fichier de texte déjà rangé dans son dossier** se cite avec `ressource:` (il se déplie sur la
+  page ; § 2). Un PDF, un dossier entier, un fichier qu'il n'a pas encore déposé : la ligne le nomme, son adresse va
+  dans le `detail`, **sans** `ressource:` (le moteur la dirait « introuvable » et refuserait la page) ; ce qu'il n'a
+  pas du tout est un trou, nommé. Tu ne lui fais déposer aucun fichier à ce stade : le dossier naît au § 4.
+- **Les points à valider, en deux passes, pas en neuf questions** : d'abord ce qu'il apporte et à qui (ce que j'apporte
+  · pour qui · par où · le lien), puis comment il le fait (ce que je fais · ce sur quoi je m'appuie · avec qui · coût ·
+  ce que ça rapporte). À chaque passe, les cases en une phrase chacune, avec les mots de son projet, tes propositions en
+  lettres, et **une seule question** : « tout te va, ou lesquelles je change ? ». Une case qui ne le concerne pas se dit
+  `sans_objet`. Puis les vrais trous, un à un. **Tous se comblent** : `premier-projet` liste ce qui reste. Une phrase trop
+  longue pour une puce (§ 2 : 80 caractères) : ta puce courte vaut proposition, ses mots vont dans le détail. Tu
+  relances `canevas page` et tu dis « recharge la page » **une fois par passe**, pas à chaque réponse.
+- **Comment c'est rangé**, en quatre phrases, sans cours : ① « Tout vit dans ton dossier, sur ton ordinateur : un
+  dossier par projet, numéroté ; celui de <projet> sera créé avec ton skill, et je te dirai son nom. » ② « Ce
+  canevas est un fichier (`canevas/<nom-court>.yml`), ton skill en sera un aussi (`.claude/skills/<nom>/`) : tu
+  peux les ouvrir et les lire. » ③ « Chaque décision que tu valides est écrite dans un de ces fichiers ; je te dirai
+  toujours dans lequel, et à la fin de la séance je te propose de tout sauvegarder. » ④ « Demain, dans une
+  conversation neuve, c'est en relisant ces fichiers que je retrouve où on en est. »
+  Puis ses projets, une fois (`python3 scripts/<cli>.py boussole arbre` : ses branches et ses projets ; l'arbre ne
+  montre pas les skills, ne le promets pas) : « voilà tes projets ; ton skill se rattache à celui-ci par la ligne
+  de "Ce que je fais", et sur ta page "Ma boîte à outils" le montre branché sur son projet. » Au premier lancement,
+  c'est cet arbre-là qui vaut pour la question 0 du § 2 : tu ne le remontres pas.
+- « On valide ce projet ? » Sur son oui : `premier-projet valider`. Il refuse tant qu'il reste un trou ou une proposition
+  non tranchée, et dit lesquels.
+
+**Étape 3 · Le skill, écrit ensemble, greffé au projet**
+- L'objectif en une question (§ 3 ; « plus tard » est une réponse) : ce jour-là sa phrase va dans le skill, § L'objectif,
+  et rien d'autre (`objectif nouveau` attend la séance de l'OKR, il demande des jalons) ; l'architecture et le skill (§ 4), puis `perso
+  inscrire … --canevas <nom-court>` : la ligne en attente prend le nom du skill. Tu relances `canevas page` et tu la lui
+  remontres : « il était en attente, il est maintenant à sa place : voilà comment un skill se greffe à un projet. »
+- **Vous l'essayez d'abord, une fois, sur un vrai document à lui**, avant les félicitations et les questions du § 5 : c'est ce qu'il est venu chercher. Ce qui ne
+  va pas se corrige dans le skill, avant → après, sur son oui (« L'améliorer »).
+- `python3 scripts/<cli>.py enregistrer --liste` lui montre ce qui attend, et sur son oui `enregistrer --tout` le
+  sauvegarde : « sauvegardé » ne se dit qu'après. **La première séance peut s'arrêter là.**
+
+**La suite** (« 🌿 LA SUITE », dite par `premier-projet`) : sa première vraie routine du matin, qui part de ce projet ;
+puis **un** deuxième savoir-faire, que tu proposes toi-même d'après ce qu'il a dit à l'installation (trouver ses
+clients, faire connaître son travail, ses contenus, sa compta pro ou perso), relié au projet qui existe déjà. Un seul à
+la fois. Un nouveau projet suit le même chemin. L'objectif chiffré (un OKR) viendra quand le projet tournera.
+
+## 1. L'étape 1 : la matrice de son assistant, annoncée par son nom (premier lancement seulement)
 
 **L'annoncer par son nom, dès la première phrase** (séance du 05/12 : « je veux vraiment que dès le début tu
 expliques qu'on va travailler avec le canvas ») : « On va travailler avec le canevas (Business Model Canvas) : c'est
 l'outil que les entrepreneurs utilisent le plus pour mettre une idée ou une activité à plat. Tout tient sur une page
-de neuf cases : ce que tu apportes, à qui, comment, et ce qui manque encore. On le remplit tout de suite sur ton
-projet, <sa priorité n° 1>, et je t'explique chaque case au moment où on la remplit (§ 0) ; le même modèle servira
-pour chacun de tes projets. » L'exemple fourni, « Maîtriser mon assistant », en neuf lignes, chaque case
-nommée en anglais, en français et en mots simples, se montre **à sa demande** ou quand une case lui résiste (jusqu'au
-22/12, il passait en premier : l'utilisateur voyait l'assistant avant son métier). Le compte des notions se lit, jamais inventé :
+de neuf cases : ce que tu apportes, à qui, comment, et ce qui manque encore. On commence par celui de ton assistant,
+pour que tu saches le lire ; juste après, on ouvre le tien, <sa priorité n° 1>, que j'ai déjà ébauché. » Puis la matrice
+« Maîtriser mon assistant », en neuf lignes, chaque case nommée en anglais, en français et en mots simples (23/12 : elle
+repasse en premier, le 22/12 l'avait reléguée « à la demande » et elle n'était plus montrée du tout). Le compte des notions se lit, jamais inventé :
 `python3 scripts/<cli>.py formation maitrise les-bases-de-ton-assistant` (le premier jour : 0 sur 9). À l'écran :
 `python3 scripts/<cli>.py canevas montrer exemple` (ces mêmes lignes, le compte lu), après avoir ouvert sa page.
 
@@ -156,11 +182,11 @@ Revenue streams · Ce que ça rapporte    Mes objectifs tenus, rien laissé en s
                                         laisser ma tête : je sais toujours où j'en suis, et pourquoi
 ```
 
-Dès la première case de son projet, trois phrases : une case vide est un **trou**, et c'est elle qui me dit quelle question te poser ; quand tu ne
+Après la dernière case, trois phrases : une case vide est un **trou**, et c'est elle qui me dit quelle question te poser ; quand tu ne
 sais pas quoi y mettre, je te fais des **propositions**, marquées comme telles jusqu'à ton oui ; et c'est cette même
-méthode qu'on suit maintenant pour <sa priorité n° 1>. Une seule question de contrôle, dans son cadre, avant de
-continuer, posée **après les neuf cases de son projet** : « Le canevas est-il clair pour toi, ou une case te pose question ? » (`🥾 1️⃣ c'est clair · 2️⃣ explique-moi
-une case`) ; une case demandée s'explique en deux phrases, sur son projet, puis sur l'exemple si cela ne suffit pas. Sous l'outil de pages, « c'est clair » se
+méthode qu'on suit maintenant pour <sa priorité n° 1>. Une seule question de contrôle, dans son cadre, avant les deux
+petites questions : « Le canevas est-il clair pour toi, ou une case te pose question ? » (`🥾 1️⃣ c'est clair · 2️⃣ explique-moi
+une case`) ; une case demandée s'explique en deux phrases, avec un exemple pris dans son projet. Sous l'outil de pages, « c'est clair » se
 dit avec l'endroit où il le regarde (séance du 07/12) : `🥾 1️⃣ c'est clair, dans mon navigateur · 2️⃣ c'est clair, sur
 mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » → la ligne 📱 ci-dessus, en pas à pas.
 
@@ -228,7 +254,7 @@ mon téléphone · 3️⃣ explique-moi une case` ; « sur mon téléphone » �
   `hybride: oui` seul vaut `execute: manuel` (« c'est moi qui envoie »). Une
   KR sur un canal dont tu ne lis pas les chiffres est un relevé qu'il fait : dis-le dès que l'OKR est posé. Les
   signaux (❔ activité sans exécutant, lien sans routine ni OKR) disent les skills à construire ensuite : propose,
-  ne remplis jamais seul un exécutant.
+  ne remplis jamais seul un exécutant (sauf dans l'ébauche du § 0, qu'il valide ensuite).
 - **Greffer un skill** (lot G, 16/12, C-060) : un skill est une activité (« Ce que je fais »), jamais un partenaire ni
   une ressource ; il vit une fois, dans la branche de l'assistant, avec son propre canevas, anonyme (aucun nom, aucun
   montant). Quand il sert un projet : `canevas greffer <canevas> --skill <nom> --entite <societe|foyer|personne>
@@ -363,8 +389,9 @@ Une ressource (guide, document de club) se cite depuis le canevas du projet (`re
 Un skill venu de Solo ne s'écrit pas : sa règle part à son auteur par /contribute, sur son oui, sans ses faits. Tu ne
 lances jamais de recherche pour nourrir un skill : tu ranges ce qui arrive.
 
-## 5. On le félicite, puis le matin — dans cet ordre
+## 5. On l'essaie, on le félicite, puis le matin — dans cet ordre
 
+0. Au premier skill : l'essai sur un vrai document (§ 0, étape 3), puis ce qui suit.
 1. **Les félicitations tiennent lieu d'explication de la notion** (la ligne 📖 de `perso inscrire`), en quatre phrases,
    pas plus : ① « Bravo : tu viens de créer ton premier skill. » ② Ce que c'est : un savoir-faire écrit une fois, que
    ton assistant relit chaque fois que le sujet revient. ③ Ce que ça t'apporte dès demain : deux exemples tirés de ce

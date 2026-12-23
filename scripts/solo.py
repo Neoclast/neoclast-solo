@@ -126,6 +126,8 @@ if __name__ == "__main__":
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/brief.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["premier-contact"]:  # le tout premier mot accueille (socle/premier_contact.py, SessionStart, 06/12)
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/premier_contact.py"), *sys.argv[2:]])
+    if sys.argv[1:2] == ["premier-projet"]:  # le premier projet verrouillé, puis son skill (socle/premier_projet.py, 23/12)
+        _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/premier_projet.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["criteres"]:  # la grille de tri posée au premier besoin (socle/criteres.py, P3 du 02/12) : PyYAML via uv
         _execuv("uv", ["uv", "run", "-q", "--python", "3.12", str(Path(__file__).resolve().parents[1] / "socle/criteres.py"), *sys.argv[2:]])
     if sys.argv[1:2] == ["inventaire"]:  # l'inventaire des compétences et les écarts de la vitrine (socle/inventaire.py, 16/12)

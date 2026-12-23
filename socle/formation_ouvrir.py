@@ -19,7 +19,7 @@ import subprocess
 import sys
 import webbrowser
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 VERSION_NOYAU = Path("/proc/version")
 
@@ -52,6 +52,20 @@ def chemin_windows(chemin: str) -> str | None:
     return r.stdout.strip() or None if r.returncode == 0 else None
 
 
+def adresse(url: str, env: dict | None = None) -> str:
+    """L'adresse à donner à l'utilisateur, cliquable depuis SON navigateur. Sous WSL, `file:///home/…` ne mène nulle part
+    dans un navigateur Windows : c'est `file://wsl.localhost/Ubuntu/home/…` (essais du 22/12 : aucun lien ne lui
+    avait été donné)."""
+    u = urlparse(url)
+    if u.scheme != "file" or environnement(env) != "wsl":
+        return url
+    w = chemin_windows(unquote(u.path))
+    if not w:
+        return url
+    w = w.replace("\\", "/")
+    return "file:" + ("" if w.startswith("//") else "///") + quote(w, safe="/:$")
+
+
 def _par_windows(cible: str) -> bool:
     """Demande à Windows d'ouvrir `cible` (fichier ou adresse). `explorer.exe` rend 1 même quand il a ouvert : seul
     son absence (ou un refus de lancement) compte comme un échec."""
@@ -77,7 +91,8 @@ def montrer(url: str, env: dict | None = None) -> tuple[bool, str]:
             cible = chemin_windows(unquote(u.path)) or ""
         if cible and _par_windows(cible):
             return True, ("→ j'ai demandé à Windows de l'ouvrir dans ton navigateur. Tu la vois ? (oui ou non suffit)"
-                          + (f"\n   son adresse côté Windows : {cible}" if cible != url else ""))
+                          + (f"\n   sinon, son lien : {adresse(url, env)}\n   (ou, dans l'Explorateur de fichiers : {cible})"
+                             if cible != url else ""))
         return False, ("→ je n'ai pas pu l'ouvrir depuis Ubuntu. Un seul geste : dans l'Explorateur de fichiers de "
                        "Windows, colle cette adresse dans la barre du haut : " + (cible or url))
     if ou == "sans-ecran":

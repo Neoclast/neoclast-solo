@@ -53,6 +53,19 @@ class Enregistrer(unittest.TestCase):
                     "ressources/cartes-de-visite.md", "notes/identite-visuelle.md"):
             self.assertFalse(enregistrer.sensible(non), non)
 
+    def test_ubuntu_neuf_sans_identite_git_le_travail_s_enregistre(self):
+        vierge = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+        with mock.patch.dict(os.environ, vierge):
+            enregistrer.enregistrer(self.d, "x", ["demandes"])
+            self.assertEqual(git(self.d, "config", "user.email").strip(), "t@t")          # témoin : la sienne reste
+            git(self.d, "config", "--unset", "user.email")
+            git(self.d, "config", "--unset", "user.name")
+            git(self.d, "config", "user.useConfigOnly", "true")                          # comme une machine sans nom d'hôte
+            self.ecrire("demandes/nouvelle.md")
+            faits, _, note = enregistrer.enregistrer(self.d, "essai", ["demandes"])
+            self.assertEqual((faits, note), (["demandes/nouvelle.md"], ""))
+            self.assertEqual(git(self.d, "log", "-1", "--format=%an %ae").strip(), "Lou solo@localhost")
+
     # — done : seulement les dossiers de la commande ——————————————————————————————————————————
     def test_done_enregistre_les_dossiers_de_la_commande_seulement(self):
         self.ecrire("demandes/nouvelle.md")

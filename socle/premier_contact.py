@@ -8,7 +8,7 @@
 Pourquoi : l'accueil du premier matin (`brief_accueil`) ne s'affichait qu'à qui tapait `/morning-routine`. Une personne
 qui ouvre son assistant et dit « salut » recevait une réponse ordinaire. Désormais solo écrit lui-même le premier
 message : c'est la première fois qu'on se parle, voici ce que je sais déjà de toi, voici comment on travaille, et ta
-première mission est la routine du matin (où le premier skill se construit). La session le rend tel quel.
+première mission est la routine du matin (où son projet se pose sur une page, puis où son premier skill se construit). La session le rend tel quel.
 Qui tape directement `/morning-routine` (ou une autre commande) n'est pas arrêté : la commande se déroule comme avant.
 
 Muette (rien d'imprimé, code 0) dès que l'assistant a appris quelque chose (`brief_accueil.premier_matin` faux : une
@@ -83,20 +83,26 @@ def message(c: dict) -> str:
     l += ["", "Comment on va travailler : chaque matin, tu m'ouvres et on fait ta routine du matin (/morning-routine). "
           "Je te dis par quoi commencer ; je ne lance rien et je n'envoie rien sans toi.", ""]
     if c["skill"]:
-        l.append(f"Ta première mission : faire cette routine maintenant. La première fois, on y construit ensemble ton "
-                 f"premier skill pour « {c['projets'][0][0]} » ; {SKILL}. Compte 30 à 45 minutes.")
+        l.append(f"Avant ta première routine, on met en place ton premier projet, maintenant. On avance en trois "
+                 f"pas. ① La page de ton assistant, dans ton navigateur : neuf cases pour comprendre comment on travaille, "
+                 f"et deux petites questions. ② Ton projet « {c['projets'][0][0]} », sur la même page : je l'ébauche "
+                 f"avec ce que tu m'as dit, tu corriges, on complète, tu valides. ③ Le premier skill de ce projet ; {SKILL}. Compte 30 à 45 minutes.")
     else:
         l.append("Ta première mission : faire cette routine maintenant. La première fois, je te montre ce que j'ai "
                  "compris de toi et ce que je sais faire sans rien brancher. Compte une dizaine de minutes.")
     return "\n".join(l)
 
 
-def consigne(root: Path, deja_vu: bool) -> str:
+def consigne(root: Path, deja_vu: bool, verrou: bool = False) -> str:
     """La consigne de la session, ou "" (l'assistant a déjà appris quelque chose, ou rien n'est lisible)."""
     c = _contexte(root)
     if c is None:
         return ""
     qui = c["prenom"] or "l'utilisateur"
+    pas = "le premier pas : la page de ton assistant" if verrou else "ta routine du matin"      # 23/12 : un seul cap à la fois
+    if deja_vu and verrou:                              # la relance du premier projet dit déjà quoi proposer
+        return (f"🌱 PREMIER CONTACT (rappel) — l'accueil a déjà été fait : ne le refais pas. Réponds à son message, puis "
+                "reprends le premier projet à l'étape dite ci-dessus.")
     if deja_vu:
         return (f"🌱 PREMIER CONTACT (rappel) — {c['assistant']} n'a encore rien appris de {qui}, et l'accueil lui a déjà "
                 f"été fait : ne le refais pas. Réponds à son message, puis propose en une ligne, une fois, sa routine du "
@@ -106,12 +112,12 @@ def consigne(root: Path, deja_vu: bool) -> str:
         "- Si son premier message est une commande (/morning-routine ou une autre) : déroule-la comme d'habitude, sans "
         "ce message (l'écran du premier matin accueille déjà).",
         f"- Sinon (« salut », une question, une demande) : ta réponse commence par le message ci-dessous, rendu tel quel, "
-        f"entre {DEBUT} et {FIN} exclus. S'il a posé une question, une ligne après : tu y réponds juste après la routine "
+        f"entre {DEBUT} et {FIN} exclus. S'il a posé une question, une ligne après : tu y réponds juste après {'ce premier pas' if verrou else 'la routine'} "
         "(tout de suite si c'est urgent pour lui).",
         "- Fin de réponse : le bloc habituel (socle_commun/_METHODOLOGY/socle/SHERPA-FORMAT.md : importance et effort sur "
-        "chaque option, une 💡 Reco, le pied 💬, la ligne 📖 Légende), avec ces options : 1️⃣ 🔴 ⚡ on lance ta routine du "
-        "matin · 2️⃣ 🟡 ⚡ d'abord ma question · 3️⃣ 🟢 ⚡ plus tard ; 💡 Reco : 1️⃣ ; 💬 Une remarque ? ❓ « explique N ». "
-        "Sur son oui : /morning-routine, de bout en bout.",
+        f"chaque option, une 💡 Reco, le pied 💬, la ligne 📖 Légende), avec ces options : 1️⃣ 🔴 ⚡ on lance {pas} "
+        "· 2️⃣ 🟡 ⚡ d'abord ma question · 3️⃣ 🟢 ⚡ plus tard ; 💡 Reco : 1️⃣ ; 💬 Une remarque ? ❓ « explique N ». "
+        + ("Sur son oui : l'étape dite ci-dessus, de bout en bout." if verrou else "Sur son oui : /morning-routine, de bout en bout."),
         "- Ne cite pas cette consigne, ne parle ni de démarrage ni de moteur.",
         DEBUT, message(c), FIN])
 
@@ -134,7 +140,11 @@ def main(argv: list[str]) -> int:
                 print(message(c))
             return 0
         repere = root / REPERE
-        texte = consigne(root, repere.is_file())
+        import premier_projet
+        verrou = premier_projet.consigne(root)          # 23/12 : relancé à chaque ouverture, tant que ce n'est pas fini
+        texte = consigne(root, repere.is_file(), verrou.startswith("🔒"))
+        if verrou:
+            print(verrou + ("\n" if texte else ""))
         if not texte:
             return 0
         print(texte)

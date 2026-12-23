@@ -81,22 +81,21 @@ def gestes(rep: dict, pitch: dict | None, root: Path | None = None) -> list[str]
     return list(dict.fromkeys(out))[:3]
 
 
+def assez(n: int, candidates) -> bool:
+    """Trois priorités, ou toutes les candidates s'il y en a moins ; « le sortant du jour » ne s'impose jamais pour faire
+    le compte (23/12 : au premier matin, il fallait choisir ce que la commande interdit de proposer)."""
+    c = set(candidates)
+    return min(3, len(c - {"SORTANT"})) <= n <= min(3, len(c)) and (n > 0 or not c)
+
+
 def avant_le_matin(root: Path, rep: dict) -> str:
-    """La ligne du premier lancement (lot 1 du canevas, 04/12/2026) : tant que sa priorité n° 1 n'a pas son savoir-faire
-    (aucun skill à lui au registre), le canevas passe avant le matin (skill natif `canevas`). "" sinon : sans projet
-    dit, ou dès qu'un skill à lui existe (une instance installée avant garde son matin)."""
-    projets = _projets(root, rep)
-    if not projets:
-        return ""
+    """La ligne du premier lancement (lot 1 du canevas, 04/12/2026 ; en trois étapes depuis le 23/12) : tant que le
+    premier projet n'a pas sa page validée et son savoir-faire greffé, il passe avant le matin (`premier_projet`)."""
     try:
-        import perso
-        if any(e.get("type") == "skill" for e in perso.lire(root)):
-            return ""
+        import premier_projet
+        return premier_projet.ligne(root)
     except Exception:                                   # un registre illisible : l'écran habituel du premier matin
         return ""
-    nom = _une_ligne(projets[0].get("nom") or projets[0].get("id"))
-    return (f"🧭 AVANT TON PREMIER MATIN (30 à 45 min) : on pose d'abord ton projet « {nom} » sur une page, case par case, "
-            f"puis on construit ensemble le savoir-faire qui lui appartient")
 
 
 def prospecte(rep: dict, root: Path) -> bool:
@@ -179,7 +178,12 @@ def accueil(root: Path) -> str:
     except Exception:                                   # le pitch est un plus : son absence n'empêche pas l'accueil
         pitch = None
     prenom = _une_ligne((rep.get("protagoniste") or {}).get("prenom"))
-    l = [f"☀️ BONJOUR {prenom.upper()}".rstrip() + f" — premier matin avec {_une_ligne(rep.get('assistant')) or 'ton assistant'}", "",
+    try:                                                # 23/12 : le lendemain, ce qu'ils ont construit la veille se dit d'abord
+        import premier_projet
+        fait = premier_projet.en_place(root)
+    except Exception:
+        fait = None
+    l = [f"☀️ BONJOUR {prenom.upper()}".rstrip() + f" — " + ("ta première vraie routine du matin" if fait else f"premier matin avec {_une_ligne(rep.get('assistant')) or 'ton assistant'}"), "",
          "Ce que je sais de toi"]
     avant = avant_le_matin(root, rep)
     if avant:
@@ -200,6 +204,9 @@ def accueil(root: Path) -> str:
     l += remarques(rep)
     l += ["", "Ce que je peux faire dès maintenant, sans rien brancher"]
     gs = gestes(rep, pitch, root)
+    if fait:
+        gs = [f"Avancer « {fait['nom']} » avec ton skill « {fait['skill']} » : donne-moi le prochain document, ou dis-moi l'étape",
+              *[g for g in gs if "ta priorité n° 1" not in g]][:3]
     l += [f"  {i}. {x}" for i, x in enumerate(gs, 1)]
     if "email" in set(rep.get("modules") or []):
         l += ["", "Ce qui viendra quand tu le voudras",

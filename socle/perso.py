@@ -724,6 +724,9 @@ def main(argv: list[str] | None = None) -> int:
             print(suivi.ligne(racine, e, REGISTRE))
             return 0
         if x.action == "inscrire":
+            import premier_projet                     # 23/12 : le premier skill se greffe au premier projet, jamais avant lui
+            if (non := premier_projet.refuser_skill(racine, x.chemin, x.canevas)):
+                raise Refus(non)
             pose = poser_depuis(racine, x.chemin, x.depuis) if x.depuis else None
             try:
                 e = inscrire(racine, x.chemin, x.quoi, x.pourquoi, canevas=x.canevas)
@@ -734,6 +737,9 @@ def main(argv: list[str] | None = None) -> int:
                 raise
             print(f"✅ {e['chemin']} inscrit ({e['type']}) dans {REGISTRE} : la mise à jour du moteur n'y touchera pas")
             dire_miroir(racine, e)
+            if e["type"] == "skill" and x.canevas and premier_projet.greffer(racine, Path(e["chemin"]).name, x.canevas):
+                print(f"🌿 greffé à son projet : la ligne en attente du canevas « {x.canevas} » porte maintenant son nom "
+                      f"(relance `canevas page` et remontre-la ; ajoute canevas/{x.canevas}.yml au `git add` ci-dessous)")
             # 27/11 (contribution C-005) : les fichiers créés restaient hors git — l'assistant les commite lui-même, sans geste
             # de l'utilisateur ; et un skill personnel déclare sa fin comme une commande du moteur.
             import suivi

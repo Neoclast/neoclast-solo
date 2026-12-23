@@ -48,17 +48,21 @@ class PremierContact(unittest.TestCase):
         self.assertTrue(m.startswith("Salut Nina ! C'est la première fois qu'on se parle : je suis Iris"), m)
         self.assertIn("ton projet en tête : Atelier de céramique", m)
         self.assertIn("« M'aider à lancer mon atelier sereinement. »", m)            # ses mots, tels quels
-        self.assertIn("Ta première mission : faire cette routine maintenant", m)
+        self.assertIn("Avant ta première routine, on met en place ton premier projet, maintenant", m)
         self.assertIn("Mon but : te conduire, pas à pas, vers la liberté que tu recherches", m)   # C-083 A
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("**L'assistant qui te conduit, pas à pas, vers la liberté que tu recherches.**", readme)
         self.assertIn("Solo est l'assistant qui va\n> le conduire progressivement vers la liberté qu'il recherche", readme)
-        self.assertIn("premier skill pour « Atelier de céramique »", m)
+        for a, b in zip(("① La page de ton assistant", "② Ton projet « Atelier de céramique »", "③ Le premier skill"),
+                        ("② Ton projet « Atelier de céramique »", "③ Le premier skill", "un skill, c'est")):
+            self.assertLess(m.index(a), m.index(b))                                  # 23/12 : les trois pas, dans l'ordre
+        self.assertIn("🔒 PREMIER PROJET — étape 1 sur 3", s)
         self.assertIn("Compte 30 à 45 minutes", m)                          # séance 10 : mesuré ≈ 45 min
-        self.assertNotIn("une dizaine de minutes", m.split("premier skill pour")[1])   # témoin
+        self.assertNotIn("une dizaine de minutes", m.split("premier skill")[1])   # témoin
         self.assertIn("un skill, c'est une fiche de savoir-faire", m)
         self.assertNotIn("canevas", m)                                               # jamais la mécanique à l'écran
-        self.assertIn("1️⃣ 🔴 ⚡ on lance ta routine du matin", s)
+        self.assertIn("1️⃣ 🔴 ⚡ on lance le premier pas : la page de ton assistant", s)   # 23/12 : un seul cap, celui du verrou
+        self.assertNotIn("de bout en bout : /morning", s)
         self.assertIn("SHERPA-FORMAT.md", s)                                         # la fin complète : la garde ne la refuse pas
         self.assertTrue((self.d / premier_contact.REPERE).is_file())
 
@@ -104,7 +108,7 @@ class PremierContact(unittest.TestCase):
         f.write_text(yaml.safe_dump(r, allow_unicode=True), encoding="utf-8")
         s = self.lancer()
         self.assertIn("ce que j'ai compris de toi", s)
-        self.assertNotIn("premier skill pour", s)
+        self.assertNotIn("premier skill", s)
 
     def test_le_gabarit_branche_le_demarrage(self):
         g = json.loads((ROOT / "templates/settings.json").read_text(encoding="utf-8"))

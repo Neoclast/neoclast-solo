@@ -32,6 +32,19 @@ SKILL = (ROOT / ".claude/skills/canevas/SKILL.md").read_text(encoding="utf-8")
 LIGNE = "🧭 AVANT TON PREMIER MATIN"
 
 
+def canevas_valide(d):
+    """Les étapes 1 et 2 du premier projet, jouées par leurs commandes."""
+    import canevas
+    import premier_projet
+    canevas.page(d, J)
+    premier_projet.compris(d, ["B", "A"])
+    cases = {k: ["une ligne"] for k in canevas.CLES} | {"coute": ["2 heures par semaine, 0 €"],
+             "fais": [{"texte": "Préparer", "execute": "skill:a-creer", "origine": "proposition"}]}
+    canevas.poser(d, "mes-seances", {"projet": "seances", "nom": "Mes séances", "intro": "Bien préparer",
+                                    "dimension": "reference", "cases": cases}, J)
+    premier_projet.valider(d)
+
+
 class Instance(unittest.TestCase):
     def creer(self, **rep):
         self.t = tempfile.TemporaryDirectory()
@@ -49,7 +62,7 @@ class Accueil(Instance):
     def test_sans_savoir_faire_le_canevas_passe_avant_le_matin(self):
         self.creer(cap=CAP)
         e = brief_accueil.accueil(self.d)
-        self.assertIn(f"{LIGNE} (30 à 45 min)", e)   # séance 10 : mesuré ≈ 45 min
+        self.assertIn(f"{LIGNE} (30 à 45 min) · étape 1 sur 3", e)   # séance 10 : mesuré ≈ 45 min
         self.assertIn("« Mes séances »", e)
         self.assertLess(e.index(LIGNE), e.index("Ce que je sais de toi"))
         self.assertNotIn("\n\n\n", e)                                       # trouvé en jouant le kit : ligne vide en double
@@ -70,6 +83,14 @@ class Accueil(Instance):
         e = brief_accueil.accueil(self.d)
         self.assertNotIn(LIGNE, e)
         self.assertIn("👉 Mon conseil : commence par 1.", e)
+
+    def test_un_premier_skill_sorti_sans_canevas_n_eteint_pas_le_projet(self):
+        """22/12 (installation réelle) : le skill écrit d'abord, plus rien ne redemandait le canevas du projet."""
+        self.creer(cap=CAP)
+        (self.d / ".claude/skills/seances").mkdir(parents=True)
+        (self.d / ".claude/skills/seances/SKILL.md").write_text("---\nname: seances\ndescription: x\n---\n", encoding="utf-8")
+        perso.inscrire(self.d, ".claude/skills/seances", "mes séances", "propre à moi", date(2026, 12, 22))
+        self.assertIn(LIGNE, brief_accueil.accueil(self.d))
 
     def test_temoin_sans_projet_dit_rien(self):
         self.creer(cap={})
@@ -117,7 +138,10 @@ class Sequence(Instance):
             self.assertEqual(formation.main(["bases", "--racine", str(self.d), "--date", J.isoformat()]), 0)
             (self.d / ".claude/skills/seances").mkdir(parents=True)
             (self.d / ".claude/skills/seances/SKILL.md").write_text("---\nname: seances\ndescription: x\n---\n", encoding="utf-8")
-            self.assertEqual(perso.main(["inscrire", ".claude/skills/seances", "--quoi", "mes séances", "--pourquoi", "x"]), 0)
+            refuse = ["inscrire", ".claude/skills/seances", "--quoi", "mes séances", "--pourquoi", "x"]
+            self.assertEqual(perso.main(refuse), 1)                         # 23/12 : pas de premier skill avant son projet
+            canevas_valide(self.d)
+            self.assertEqual(perso.main(refuse + ["--canevas", "mes-seances"]), 0)
             self.assertEqual(formation.main(["jouer", "les-bases-de-ton-assistant", "--notion", "le skill", "--mode", "qcm",
                                              "--terminal", "--racine", str(self.d), "--date", J.isoformat()]), 0)
             self.assertEqual(formation.main(["cadence", "les-bases-de-ton-assistant", "--cadence", "chaque-jour",
@@ -139,6 +163,13 @@ class Sequence(Instance):
 
 
 class Methode(unittest.TestCase):
+    def test_les_trois_etapes_dans_l_ordre_et_le_lien_donne(self):
+        reperes = ["**Étape 1 · Comprendre la matrice", "canevas page --ouvrir` (sous l'outil de pages", "premier-projet quiz",
+                   "**Étape 2 · Son projet, une première vue déjà remplie", "execute: skill:a-creer", "premier-projet valider",
+                   "**Étape 3 · Le skill, écrit ensemble, greffé"]
+        self.assertEqual([SKILL.index(x) for x in reperes], sorted(SKILL.index(x) for x in reperes))
+        self.assertIn("recopies dans ta réponse l'adresse", SKILL)
+
     def test_l_exemple_porte_les_lignes_validees(self):
         for ligne in ("Un assistant qui fait avancer mes projets, pas à pas, à ma façon", "savoir m'en servir seul, sans mode d'emploi",
                       "Moi : mes projets pro et perso", "mon abonnement IA",

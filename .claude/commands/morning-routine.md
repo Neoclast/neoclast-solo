@@ -47,10 +47,13 @@ légende la première fois) : jamais une version courte suivie d'une longue (G7 
 au suivi, aucune fiche d'échange) : le rendre tel quel, sans l'écran habituel ni ses lignes vides. Les priorités se
 choisissent quand même (gestes 2 à 4), mais la liste Sherpa propose **les gestes de l'accueil, dans son ordre** ; elle
 ne propose ni `/inbox` ni le sortant tant que la boîte n'est pas branchée, et ne parle jamais de « jeton » ni de « repli ».
-**Avant le premier matin** (l'accueil porte « 🧭 AVANT TON PREMIER MATIN » : sa priorité n° 1 n'a pas encore son
-savoir-faire) : la 💡 Reco et l'option 1️⃣ sont ce pas-là, avant tout geste du matin ; sur son GO, suivre le skill
-`canevas` de bout en bout (son projet posé case par case, § 0 ; l'exemple à la demande ; ses trous, son objectif, le
-schéma, le skill fini à 90 %), puis revenir au matin, qui part de ce skill. Lot 1 du chantier canevas (04/12/2026).
+**Avant le premier matin** (l'accueil porte « 🧭 AVANT TON PREMIER MATIN · étape n sur 3 » : son premier projet n'est
+pas encore en place) : la 💡 Reco et l'option 1️⃣ sont cette étape-là, avant tout geste du matin ; sur son GO, suivre
+`python3 scripts/<cli>.py premier-projet` et le § 0 du skill `canevas`, de bout en bout : ① la page de son assistant
+et les deux petites questions ; ② son projet, une première vue déjà remplie qu'il valide ; ③ le skill, greffé à ce
+projet. La première séance peut s'arrêter là ; le matin d'après est sa première vraie routine, qui part de ce projet et
+de ce skill, puis propose **un** deuxième savoir-faire (« 🌿 LA SUITE »). Lot 1 du chantier canevas (04/12/2026),
+verrouillé le 23/12.
 **Rien de planifié** (aucune candidate) : l'écran le dit et la reco demande ce qui compte. On ne choisit alors aucune
 priorité (le geste 3 saute), `done matin` passe, et la liste Sherpa ouvre sur cette question : jamais sur une boîte
 ou une prospection que l'utilisateur n'a pas.

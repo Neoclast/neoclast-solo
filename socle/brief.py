@@ -611,7 +611,7 @@ def choisir(data: dict, ids: list[str], reco: str | None) -> dict:
     if hors:
         raise Refus(f"priorité hors des candidates : {', '.join(hors)} (on choisit parmi elles, jamais en dehors)")
     attendu = min(3, len(connus))
-    if len(set(ids)) != attendu:
+    if not brief_accueil.assez(len(set(ids)), connus):
         raise Refus(f"{attendu} priorités distinctes attendues, {len(set(ids))} reçues")
     data["priorites"] = list(dict.fromkeys(ids))
     if reco:
@@ -847,7 +847,7 @@ def verifier(data: dict | None, aujourd: date, etat: dict) -> list[str]:
         bl.append("relances : sans heure de calcul")
     ids = {c["id"] for c in data["candidates"]}
     attendu = min(3, len(ids))
-    if len(data.get("priorites") or []) != attendu:
+    if not brief_accueil.assez(len(data.get("priorites") or []), ids):
         bl.append(f"{len(data.get('priorites') or [])} priorité(s) choisie(s), {attendu} attendue(s) : `{instance.commande()} brief --priorites`")
     bl += [f"priorité hors des candidates : {p}" for p in data.get("priorites") or [] if p not in ids]
     bloquees = _bloquees(etat)

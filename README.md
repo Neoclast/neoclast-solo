@@ -23,7 +23,7 @@ maîtrisée en fait partie, si c'est ton choix.
 
 ## Ce qu'il te faut avant
 
-- Un Mac, ou un PC avec Ubuntu (seul, ou dans Windows par WSL).
+- Un Mac, ou un PC avec Ubuntu (seul, ou dans Windows par WSL ; s'il manque, l'installation t'aide à le poser).
 - **Claude Code** installé, avec ton abonnement Claude (https://claude.com/claude-code) — ou **Codex**, avec ton
   abonnement ChatGPT (sur PC : voir « Installer sur un PC, avec Codex », plus bas).
 - Environ trois quarts d'heure, dont une demi-heure de questions avec ton assistant (et 10 minutes de plus si ton
@@ -84,13 +84,19 @@ Installe NeoClast Solo sur mon ordinateur, sans rien me faire taper que tu puiss
 
 1. Regarde d'abord où tu tournes et dis-le-moi en une phrase : Windows, Ubuntu dans Windows (WSL) ou Linux. Côté
    Windows, vérifie s'il y a un Ubuntu (wsl.exe -l -q) : si oui, tout se passe DANS Ubuntu, par
-   wsl.exe -e bash -lc '…'. S'il n'y en a pas, arrête-toi et dis-le-moi : Solo ne s'installe pas sur Windows seul.
+   wsl.exe -e bash -lc '…'. S'il n'y en a pas, aide-moi à l'installer avant tout : explique-moi en une phrase ce
+   qu'est Ubuntu, puis guide-moi (PowerShell en administrateur : wsl --install -d Ubuntu, un redémarrage peut-être,
+   puis un nom et un mot de passe que je choisis et tape moi-même).
+   Demande-moi si je veux parler à mon assistant dans l'application de bureau (conseillé) ou dans un terminal. Dans
+   l'application, sous Windows, deux réglages sont à mettre sur WSL (Paramètres, Ctrl + ,) : « Agent environment »
+   (où tu travailles, c'est celui qui compte) et « Integrated terminal shell » (le terminal affiché) ; puis je ferme
+   et je rouvre l'application. Vérifie toi-même que tu es bien dans Ubuntu : uname -s doit répondre Linux.
 2. Cherche si Solo est déjà là, dans Ubuntu : ls -d ~/neoclast-solo ~/*/config/instance.yml. Dis-moi lequel de ces
    trois cas tu constates, jamais un autre : « absent » (tu as regardé, rien), « accès refusé » (demande-moi
    l'accès, ne conclus pas « absent »), « déjà là » (propose-moi de le reprendre, ne crée rien en double).
 3. S'il est absent, lance dans Ubuntu le script ci-dessous tel quel, en une seule commande, puis lis-moi son bilan
-   en mots simples, ligne par ligne. S'il manque un outil (git, jq, fuseaux horaires), dis-moi ce que ça change et
-   demande-moi mon accord avant de l'installer.
+   en mots simples, ligne par ligne. Il pose seul ce qu'il peut (dont jq : ne m'en parle pas). S'il manque encore git
+   ou les fuseaux horaires, dis-moi ce que ça change et demande-moi mon accord avant de les installer.
 4. Ensuite, lis ~/neoclast-solo/.claude/commands/installer.md et déroule l'installation ici même, dans cette
    conversation, une question à la fois. Mes documents restent dans leur dossier, sur mon ordinateur.
 
@@ -116,8 +122,12 @@ bash "$S/scripts/preparer.sh"
 Ce que ce texte change par rapport au Mac : Codex **repère** d'abord où il tourne (sous Windows, ton dossier
 personnel et celui d'Ubuntu sont deux dossiers différents), il **retrouve** une installation existante avant d'en
 créer une, et il déroule l'installation **dans la même conversation**. À la fin, il te demandera un seul geste :
-ouvrir le dossier de ton assistant dans Codex et répondre « oui » à la question de confiance. Il ne faut pas de
+ouvrir le dossier de ton assistant dans Codex et répondre « oui » à la question de confiance. C'est là, dans cette
+nouvelle conversation, que vous posez d'abord ton projet sur une page (le canevas), puis ton premier savoir-faire. Il ne faut pas de
 compte GitHub. Si Codex n'est pas encore installé sur ton PC, installe-le d'abord depuis le site d'OpenAI.
+
+Tu n'as pas Ubuntu ? Ce n'est pas un préalable : colle le texte, Codex te guide pour l'installer. S'il te fait fermer
+l'application ou redémarrer, rouvre-la et recolle le même texte : il reprend là où vous en étiez.
 
 ⚠️ **N'utilise pas le bouton « Code → Download ZIP » de GitHub** : un ZIP perd les liens internes de solo, qui ne
 marche plus ensuite. Le texte ci-dessus fait le bon téléchargement.
@@ -190,8 +200,8 @@ est **livrée avec le moteur** dans `socle_commun/` : un moteur cloné seul depu
 - **Pour l'utilisateur** : `solo init` lie l'instance à `socle_commun/`, pose `.claude/neoclast-profil` = `socle` et le
   bloc Stop de la garde Sherpa (`cta-gate.sh`, `contexte-gate.sh`) dans `.claude/settings.json`. Les jetons 🔧 sont
   ceux de la méthode (aucun `.claude/neoclast-jetons`). Une instance d'avant le 13/11/2026 les reçoit par
-  `solo init <instance> --maj-reglages`. La garde a besoin de `bash` et de `jq` (macOS : `brew install jq` s'il
-  manque ; Debian/Ubuntu : `sudo apt install jq`) ; sans `jq`, elle se tait.
+  `solo init <instance> --maj-reglages`. La garde a besoin de `bash` et de `jq`, que
+  `scripts/preparer.sh` pose tout seul s'il manque ; sans `jq`, elle se tait.
 - **`/problem`** (socle 1.1.0) : quand l'utilisateur bloque avec l'assistant, on règle le blocage, puis un rapport de
   forme fixe remonte sur son accord. Une instance neuve le dépose en issue sur `Neoclast/neoclast-solo`
   (`.claude/neoclast-remontee`, posé par `solo init` ; l'issue demande `gh` connecté et l'accès au dépôt, sinon le

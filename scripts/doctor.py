@@ -347,8 +347,8 @@ def diagnostic_outils(chemin: str | None = None) -> list[tuple[str, str]]:
     lit dans `diagnostic_integration`."""
     if shutil.which("jq", path=chemin) and shutil.which("bash", path=chemin):
         return [("✅", "jq et bash présents : la garde Sherpa peut lire les fins de réponse")]
-    return [("❌", "jq (ou bash) absent : la garde Sherpa est inactive — installer jq (macOS : brew install jq ; "
-                   "Debian/Ubuntu : sudo apt install jq)")]
+    return [("❌", "jq (ou bash) absent : la garde Sherpa est inactive — bash scripts/preparer.sh, dans le "
+                   "moteur, pose jq tout seul)")]
 
 
 def diagnostic_git(chemin: str | None = None) -> list[tuple[str, str]]:
@@ -363,6 +363,11 @@ def diagnostic_fuseaux(base: Path = Path("/usr/share/zoneinfo")) -> list[tuple[s
     if sys.platform == "darwin" or (base / "Europe/Paris").exists():
         return []
     return [("❌", f"fuseaux horaires absents (tzdata) : les dates et les échéances tombent en erreur — avec ton accord : {_poser('tzdata')}")]
+
+
+def _sous_wsl() -> bool:
+    """L'application de bureau garde ses réglages côté Windows : lus depuis Ubuntu, ceux d'ici ne disent rien d'elle."""
+    return bool(os.environ.get("WSL_DISTRO_NAME"))
 
 
 def _codex_confiance(racine: Path, maison: Path | None = None) -> bool | None:
@@ -396,7 +401,9 @@ def diagnostic_integration(racine: Path, maison_codex: Path | None = None) -> li
         elif confiance is None:
             lignes.append(("➖", "Codex : confiance du dossier non vérifiable d'ici (réglages de Codex illisibles)"))
         else:
-            lignes.append(("➖", "Codex : ce dossier n'est pas encore tenu pour sûr — à l'ouverture du dossier, Codex "
+            lignes.append(("➖", ("Codex : si tu l'ouvres dans l'application de Windows, la confiance du dossier se lit "
+                                 "côté Windows, pas d'ici ; sinon, " if _sous_wsl() else "Codex : ")
+                                 + "ce dossier n'est pas encore tenu pour sûr — à l'ouverture du dossier, Codex "
                                  "le demande : réponds oui (sans cela, ni agents ni gardes)"))
         lignes.append(("➖", "Codex : l'approbation des gardes ne se lit pas d'ici — preuve : une réponse sans la "
                              "liste 🥾 de fin est reprise par la garde ; sinon, au terminal, `/hooks` une fois"))

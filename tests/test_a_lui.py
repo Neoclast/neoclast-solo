@@ -25,6 +25,7 @@ class ALui(unittest.TestCase):
         init.appliquer(init.plan({"assistant": "Ada", "protagoniste": {"prenom": "Lou"}, "cli": "ada", "raison": "écrire mon livre",
                                   "modules": [], "priorites": ["projets"]}, self.d, date(2026, 11, 30)), self.d)
         (self.d / "vide.json").write_text("{}", encoding="utf-8")
+        (self.d / "suivi/premier-projet.json").write_text('{"tu": "2026-12-23"}\n', encoding="utf-8")   # le premier projet est passé : la règle des outils suivants
 
     def tearDown(self):
         self.t.cleanup()

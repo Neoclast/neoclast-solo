@@ -26,7 +26,7 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
      choisit. Jamais de doublon, jamais de réinstallation sans son oui.
    - **Vérifier** : `bash scripts/preparer.sh --verifier` (n'écrit rien), dans le système où vit le moteur. Il rend
      **un seul bilan, quatre lignes** : ① le moteur · ② les outils (git, jq, fuseaux horaires), chacun avec ce que
-     son absence change · ③ son application (jamais dite prête d'ici) · ④ le premier usage (pas encore joué). Tu le
+     son absence change (`jq` manque ? n'en parle pas comme d'une décision : `preparer.sh` le pose tout seul) · ③ son application (jamais dite prête d'ici) · ④ le premier usage (pas encore joué). Tu le
      lui redis en une phrase par ligne, sans rien enjoliver : un outil absent se dit **dès ce bilan**, avec son
      effet, et son installation ne part qu'avec son accord (une commande système, c'est lui qui dit oui). ❌ sur ① (ni
      `uv` ni Python 3.12 : sans eux, `solo init` ne part pas) → tu dis en une phrase ce que fait le script (il
@@ -35,6 +35,31 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
      application te le refuse, tu le lui donnes à lancer (sous Claude Code : `! bash scripts/preparer.sh`). Si le
      script dit d'ouvrir un nouveau terminal, essaie d'abord de continuer ici en appelant `uv` par son chemin
      (`~/.local/bin/uv`) ; ne le fais changer de fenêtre que si cela échoue, et dis pourquoi.
+
+   **Sous Windows : Ubuntu, puis l'application, dans cet ordre** (deux installations réelles le 22/12 : ce qui a le plus
+   gêné, c'est une application réglée à moitié sur Ubuntu). Solo vit dans Ubuntu ; tu l'amènes là naturellement, un
+   geste à la fois, en vérifiant chacun :
+   ① **Ubuntu.** `wsl.exe -l -v` le montre en version 2 → rien à dire de plus que « Ubuntu est là ». Absent → tu
+   expliques en une phrase (« Ubuntu est un petit système qui vit dans ton Windows ; ton assistant y sera chez lui,
+   tes fichiers Windows ne bougent pas »), puis son geste : ouvrir PowerShell **en administrateur** (clic droit sur
+   Démarrer, « Terminal (administrateur) ») et taper `wsl --install -d Ubuntu`. Windows peut demander de redémarrer ;
+   au retour, Ubuntu demande un nom et un mot de passe, **qu'il choisit et tape lui-même** (rien ne s'affiche pendant
+   qu'il tape le mot de passe, c'est normal). Version 1 → `wsl.exe --set-version Ubuntu 2`, sur son oui.
+   ② **Comment il se voit l'utiliser**, une question, dans son cadre : « 1️⃣ dans l'application de bureau (conseillé :
+   une fenêtre, comme une messagerie) · 2️⃣ dans un terminal (tout au clavier) · 3️⃣ je ne sais pas ». « Je ne sais
+   pas » vaut l'application. Il pourra changer : c'est le même dossier. Au terminal, Codex s'installe **dans** Ubuntu
+   (`curl -fsSL https://chatgpt.com/codex/install.sh | sh`, dit avant d'être lancé) et l'étape ③ ne sert pas.
+   ③ **Régler l'application sur Ubuntu** (Codex sous Windows) : elle a **deux** menus déroulants, qui ne font pas la
+   même chose. Dans les paramètres (Ctrl + ,) : **« Agent environment »** (où l'assistant travaille) → « Windows
+   Subsystem for Linux » : **c'est lui qui compte** ; **« Integrated terminal shell »** (le terminal affiché dans
+   l'application) → « WSL » : pour que les deux regardent au même endroit. Le premier ne prend effet qu'**après
+   avoir fermé et rouvert l'application**. Les libellés peuvent être traduits : tu les décris par leur rôle, et tu lui
+   demandes ce qu'il lit. Au retour, **tu vérifies toi-même** : `uname -s` doit répondre `Linux` ; `Windows`, `MINGW`
+   ou une erreur → le premier menu n'a pas pris, on ne va pas plus loin avant.
+   ④ **Ouvrir un dossier d'Ubuntu dans l'application** : Ctrl + O, puis coller dans la barre du haut
+   `\\wsl.localhost\Ubuntu\home\<son nom Ubuntu>\<dossier>` (ou `\\wsl$\…`). Tu lui donnes l'adresse complète, déjà
+   remplie (`wslpath -w <dossier>` la rend).
+   Un réglage déjà bon ne se raconte pas : tu le constates et tu passes.
 
    **Une intervention humaine à la fois** (règle de toute l'installation, 22/12). Ce que tu peux faire ou vérifier
    toi-même, tu le fais avant de demander quoi que ce soit. Quand son geste est vraiment nécessaire, tu donnes **une
@@ -225,16 +250,18 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    aucun fichier** : `python3 scripts/solo.py init <dossier> --reponses - <<'EOF'` … `EOF`. L'instance en garde la
    copie mot pour mot ; un fichier de réponses rangé dans le moteur est refusé (séance d'essai du 04/12/2026 : il y
    restait, avec une adresse). Un refus n'écrit rien, on corrige la réponse.
-4 bis. **Son premier skill à lui, en deux temps** (séance d'essai du 04/12/2026 ; lot 1 du chantier canevas). Il ne
+4 bis. **Son premier skill à lui, en deux temps, son projet d'abord** (séance d'essai du 04/12/2026 ; lot 1 du chantier canevas). Il ne
    s'écrit plus pendant l'installation : il naît au **premier lancement** de son assistant, avant le premier matin,
-   fini à 90 %, par le skill natif `canevas` (son projet posé case par case d'abord, l'exemple « Maîtriser mon assistant » à la demande, sa proposition de valeur
+   fini à 90 %, par le skill natif `canevas` (la page « Maîtriser mon assistant » et deux petites questions, puis son projet déjà ébauché, sa proposition de valeur
    en canevas, ses trous comblés par questions ou propositions, son objectif, le schéma, puis le skill, son inscription
    et les félicitations). L'accueil du premier matin l'annonce de lui-même tant que sa priorité n° 1 n'a pas son skill.
    Ici, **seulement l'esquisse**, au récapitulatif (étape 3) : deux lignes sur sa priorité n° 1, dans ses mots — ce que
    j'ai compris · ce qui manque encore (les trous que le premier lancement comblera). Rien n'est écrit hors de ses
-   réponses. Puis une phrase : « Au premier lancement de <assistant>, avant ton premier matin, on construira ensemble
-   ton savoir-faire pour <sa priorité> : il posera d'abord ton projet sur une page, case par case, et te montrera où
-   ce savoir-faire et tes fichiers viendront se ranger. »
+   réponses. Puis une phrase : « Au premier lancement de <assistant>, avant ton premier matin, on avance en
+   trois pas : ① la page de ton assistant, dans ton navigateur, pour comprendre comment on travaille, et deux petites
+   questions ; ② ton projet, <sa priorité>, que j'aurai déjà ébauché avec ce que tu viens de me dire : tu corriges, on
+   complète, tu valides ; ③ le premier savoir-faire de ce projet, qu'on écrit ensemble. » **Plus ses réponses sont
+   riches ici, plus la première vue de son projet sera juste** : garde ses mots entiers dans `description` et `raison`.
    Puis **trois phrases pour la suite**, sans cours : un skill est un simple fichier de texte que son assistant
    relit, comme tout ce qu'il rangera pour lui ; quand une conversation deviendra longue, l'assistant proposera un
    « point de reprise » pour repartir à neuf sans rien perdre ; il apprendra son assistant au fil de l'usage, une notion
@@ -255,6 +282,10 @@ argument-hint: "<dossier de la nouvelle instance, vide ou absent>"
    ② **son seul geste indispensable** : ouvrir le dossier **existant** de son assistant dans Codex (rien n'est copié)
    et répondre **oui** quand Codex demande si le dossier est sûr (sans ce oui, `.codex/` est ignoré : ni agents, ni
    gardes). Tu lui dis où cliquer, et ce qu'il doit voir : le nom de son dossier en haut de la fenêtre.
+   **Son premier travail se fait dans une conversation ouverte dans son dossier** : ici, tu es chez le moteur, les
+   consignes de son assistant ne sont pas chargées (22/12 : le skill proposé sans le canevas). S'il préfère continuer
+   ici, tu lis d'abord `<son dossier>/AGENTS.md` puis `<son dossier>/.claude/skills/canevas/SKILL.md` (§ 0) et tu les
+   suis : sa page ouverte, son projet, puis seulement le skill.
    ③ **plus tard, sans urgence** : `/hooks` au terminal, une fois, pour approuver les gardes de fin de réponse (le
    panneau d'éditeur et l'application n'ont pas `/hooks`). Les savoir-faire marchent sans ; tu ne dis jamais les
    gardes « actives » tant qu'une fin de réponse n'a pas été reprise par elles (`doctor` le dit : « non vérifiable

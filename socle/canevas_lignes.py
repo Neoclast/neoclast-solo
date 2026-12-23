@@ -129,6 +129,8 @@ def executant(x: dict) -> str | None:
     e = x.get("execute")
     if not e:
         return None
+    if e == "skill:a-creer":
+        return "🌱 premier skill · en attente, à créer ensemble"
     sorte, _, nom = e.partition(":")
     return f"{EXECUTANTS[sorte]}{' ' + nom if nom else ''}{' · hybride' if x.get('hybride') else ''}"
 
@@ -138,6 +140,8 @@ def introuvables(racine: Path, moteur: Path, c: dict, okrs: list[str]) -> list[s
     o = []
     for x in (x for v in c["cases"].values() for x in v if x.get("execute", "").count(":")):
         sorte, nom = x["execute"].split(":")
+        if x["execute"] == "skill:a-creer":                  # 23/12 : le premier skill, en attente d'être créé ensemble
+            continue
         if sorte == "skill" and not any((b / ".claude/skills" / nom / "SKILL.md").is_file()      # une commande exécute
                                         or (b / ".claude/commands" / f"{nom}.md").is_file() for b in (racine, moteur)):   # aussi (C-070 B)
             o.append(f"🧩 « {x['texte']} » : le skill « {nom} » n'est pas installé")
@@ -155,7 +159,7 @@ def signaux(c: dict) -> list[str]:
     """Ce que la page attend encore des partenaires (C-060 § 5.2) et des exécutants (lot H) : rien n'est bloquant."""
     o, avec = [], c["cases"].get("avec_qui") or []
     toutes = [x for v in c["cases"].values() for x in v]
-    if est_reference(c) and (n := sum(1 for x in toutes if x.get("origine") == "proposition")):
+    if est_reference(c) and (n := sum(1 for x in toutes if x.get("origine") == "proposition" and x.get("execute") != "skill:a-creer")):
         o.append(f"📌 {n} proposition(s) en attente sur une référence : chacune se tranche (oui ou non) avant qu'elle fasse foi")
     if est_reference(c) or any(x.get("execute") for x in toutes):     # le modèle s'applique ici
         if (n := sum(1 for x in c["cases"].get("fais") or [] if not x.get("execute"))):

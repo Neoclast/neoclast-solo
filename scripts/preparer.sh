@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prépare la machine pour solo, une fois (F2 du premier contact, 02/12/2026) : pose `uv`, puis Python 3.12 et PyYAML
-# par `uv`, sans toucher au Python du système. Un Mac neuf n'a ni l'un ni l'autre ; le moteur passe par
+# par `uv` (et `jq` s'il manque), sans toucher au Python du système. Un Mac neuf n'a ni l'un ni l'autre ; le moteur passe par
 # `uv run --python 3.12` pour tout ce qui lit des fiches.
 #
 #   bash scripts/preparer.sh             prépare (télécharge uv depuis astral.sh s'il manque)
@@ -10,6 +10,8 @@
 # ouvre une fenêtre d'installation au lieu de répondre.
 set -u -o pipefail                  # un curl en échec ne passe pas inaperçu derrière `| sh`
 MOTEUR="$(cd "$(dirname "$0")/.." && pwd)"
+PATH_RECU="$PATH"                    # celui du terminal : sert à dire s'il faut en ouvrir un nouveau
+PATH="$PATH:$HOME/.local/bin"       # là où uv et jq se posent, sans droits d'administrateur
 VERIFIER=0
 [ "${1:-}" = "--verifier" ] && VERIFIER=1
 
@@ -31,6 +33,31 @@ poser() {                            # comment poser un outil du système ICI ; 
   if [ "$(uname -s)" = "Darwin" ]; then echo "brew install $1"; else echo "sudo apt install -y $1"; fi
 }
 
+poser_jq() {                         # jq se pose tout seul (essais du 22/12 : le proposer en pleine installation embrouillait) :
+  # le programme officiel, une version fixée, empreinte vérifiée, dans ~/.local/bin ; ni sudo ni Homebrew. Un échec
+  # ne bloque rien : le bilan dit alors ce qui manque.
+  command -v jq >/dev/null 2>&1 && return 0
+  local nom somme t lu
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64)               nom=jq-linux-amd64; somme=b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f ;;
+    Linux-aarch64|Linux-arm64)  nom=jq-linux-arm64; somme=8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309 ;;
+    Darwin-x86_64)              nom=jq-macos-amd64; somme=e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0 ;;
+    Darwin-arm64)               nom=jq-macos-arm64; somme=2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e ;;
+    *) return 1 ;;
+  esac
+  command -v curl >/dev/null 2>&1 || return 1
+  t="$(mktemp -d)" || return 1
+  curl -fsSL "https://github.com/jqlang/jq/releases/download/jq-1.8.2/$nom" -o "$t/jq" 2>/dev/null || { rm -rf "$t"; return 1; }
+  if command -v sha256sum >/dev/null 2>&1; then lu="$(sha256sum "$t/jq" | cut -d' ' -f1)"
+  else lu="$(shasum -a 256 "$t/jq" 2>/dev/null | cut -d' ' -f1)"; fi
+  [ "$lu" = "$somme" ] || { rm -rf "$t"; return 1; }
+  mkdir -p "$HOME/.local/bin" && chmod +x "$t/jq" && mv "$t/jq" "$HOME/.local/bin/jq"
+  local r=$?
+  rm -rf "$t"
+  hash -r
+  return $r
+}
+
 outils_la() {                        # git, jq et (hors macOS) la base des fuseaux horaires
   command -v git >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 1
   [ "$(uname -s)" = "Darwin" ] || [ -e "${SOLO_ZONEINFO:-/usr/share/zoneinfo}/Europe/Paris" ]
@@ -44,7 +71,7 @@ bilan() {                            # un seul bilan, quatre lignes séparées (
   command -v git >/dev/null 2>&1 || manque="$manque
       ⚠️ git absent : ton assistant marche, mais ton travail n'est pas sauvegardé (aucun retour en arrière) — avec ton accord : $(poser git)"
   command -v jq >/dev/null 2>&1 || manque="$manque
-      ⚠️ jq absent : ton assistant marche, mais la garde de fin de réponse reste muette (il peut oublier de te dire la suite) — avec ton accord : $(poser jq)"
+      ⚠️ jq absent : ton assistant marche, mais la garde de fin de réponse reste muette (il peut oublier de te dire la suite) — rien à taper : bash $MOTEUR/scripts/preparer.sh le pose tout seul"
   if [ "$(uname -s)" != "Darwin" ] && [ ! -e "${SOLO_ZONEINFO:-/usr/share/zoneinfo}/Europe/Paris" ]; then manque="$manque
       ⚠️ fuseaux horaires absents (tzdata) : les dates et les échéances de ton assistant tomberont en erreur — avec ton accord : $(poser tzdata)"; fi
   if [ -z "$manque" ]; then echo "   ② les outils        ✅ git et jq"; else echo "   ② les outils        à compléter :$manque"; fi
@@ -114,10 +141,12 @@ echo "3/3 · les bibliothèques de solo…"
 ( cd "$MOTEUR" && "$UV" sync -q --python 3.12 ) || { echo "⛔ les bibliothèques n'ont pas pu être posées. Relance ce script."; exit 1; }
 ( cd "$MOTEUR" && "$UV" run -q --python 3.12 python -c "import yaml" ) || { echo "⛔ vérification ratée (PyYAML). Relance ce script."; exit 1; }
 
+poser_jq                            # sans bruit : rien à décider pour lui
+
 if outils_la; then echo "✅ machine prête."
 else echo "🟡 le moteur est prêt, il reste des outils à compléter : lis le bilan."; fi
 bilan
-case ":$PATH:" in
+case ":$PATH_RECU:" in
   *":$(dirname "$UV"):"*) ;;
   *) echo "👉 ouvre un NOUVEAU terminal (celui-ci ne voit pas encore uv), puis : $(suite)" ; echo "$RESTE" ; exit 0 ;;
 esac

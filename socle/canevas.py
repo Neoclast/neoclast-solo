@@ -213,6 +213,12 @@ def poser(racine: Path, nom_court: str, brut, aujourd: date) -> dict:
         raise Refus(str(e)) from None
     if p.exists() and _sans_maj(yaml.safe_load(p.read_text(encoding="utf-8"))) == _sans_maj(c):
         return c | {"id": nom_court, "_doubles": doubles, "_inchange": True}   # C-084 D : rien ne bouge, rien ne s'écrit
+    if p.exists():                                         # 23/12 : un vieux fichier de travail décrochait le skill déjà greffé
+        execs = lambda x: {str(li.get("execute")) for v in (x.get("cases") or {}).values() for li in v or [] if isinstance(li, dict)}   # noqa: E731
+        avant, apres = execs(yaml.safe_load(p.read_text(encoding="utf-8")) or {}), execs(c)
+        if "skill:a-creer" in apres and (perdus := sorted(e[6:] for e in avant - apres if e.startswith("skill:") and e != "skill:a-creer")):
+            raise Refus(f"ce fichier est plus ancien que le canevas : il décrocherait le skill « {', '.join(perdus)} », déjà greffé. "
+                        f"Repars de {p.relative_to(racine)}, qui est à jour")
     p.parent.mkdir(parents=True, exist_ok=True)
     tracking.atomic_write(p, yaml.safe_dump(c, allow_unicode=True, sort_keys=False, width=110))
     return c | {"id": nom_court, "_doubles": doubles}
@@ -446,7 +452,7 @@ def ecran(c: dict, cases: list[str] | None = None) -> str:
         for x in c["cases"].get(cle) or []:
             marque = ORIGINES[x["origine"]] if c.get("id") != "exemple" or x["origine"] != "mots" else ""   # l'exemple n'est pas « ses mots »
             if x.get("execute"):                            # lot H (C-062) : qui l'exécute prime, sauf une proposition
-                marque = ("ⓟ " if x["origine"] == "proposition" else "") + lignes_c.executant(x)
+                marque = ("ⓟ " if x["origine"] == "proposition" else "") + lignes_c.executant(x).split(" · en attente")[0]
             bloc = textwrap.wrap(x["texte"], LARGEUR - len(marque) - 5) or [""]
             out.append(f"  {bloc[0]:<{LARGEUR - len(marque) - 4}}  {marque}".rstrip())
             out += [f"  {b}" for b in bloc[1:]]
@@ -559,6 +565,11 @@ def cassees(racine: Path) -> list[str]:
     return o
 
 
+def _sous_codex() -> bool:
+    """Codex n'a pas d'outil de pages : ne pas lui proposer d'abord la version à publier (22/12, aucun lien donné)."""
+    return str(instance.lire().get("outil") or "") == "codex"
+
+
 def page(racine: Path, aujourd: date, lien: bool = False, partage: bool = False) -> Path:
     """La version locale porte sa CSP par empreinte ; la version en lien la laisse à l'hôte des pages (séance 6 : l'assistant
     l'a retirée avant de publier), sans aucune ressource extérieure non plus."""
@@ -622,8 +633,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"✅ canevas « {c['nom']} » " + ("inchangé, rien n'est réécrit" if c.get("_inchange") else "posé")
                   + f" ({DOSSIER}/{c['id']}.yml) · " + etat(c)
                   + "\n→ sa page : " + (f"`{instance.cli()} canevas page --lien`, puis republie-la à son lien : {lien_publie(racine)}"
-                                        if lien_publie(racine) else f"`{instance.cli()} canevas page --lien` (en lien), sinon "
-                                        f"`{instance.cli()} canevas page --ouvrir`")
+                                        if lien_publie(racine) else ("" if _sous_codex() else f"`{instance.cli()} canevas page --lien` (en lien), sinon ")
+                                        + f"`{instance.cli()} canevas page --ouvrir`")
                   + signaux(c, racine) + aligner(racine, c["id"]) + autre_produit(racine, c)
                   + f"\n→ se suffit-il ? `{instance.cli()} canevas scan {c['id']}` (deux propositions de valeur : deux canevas)"
                   + "".join(f"\n⚠️ {x} : le même nom existe déjà dans {DOSSIER}/ — gardé, jamais écrasé ; dis-le, l'utilisateur choisit"
@@ -705,7 +716,7 @@ def main(argv: list[str] | None = None) -> int:
         elif a.action == "page":
             f = page(racine, aujourd)
             print(x) if (x := lignes_c.garder_hors_git(racine)) else None             # C-069 C
-            print(f"✅ page écrite : {VUE} (un fichier de ton ordinateur, rien n'est envoyé)\n→ {f.as_uri()}")
+            print(f"✅ page écrite : {VUE} (un fichier de ton ordinateur, rien n'est envoyé)\n→ {fpage.adresse(f.as_uri())}")
             if a.ouvrir:
                 print(fpage.montrer(f.as_uri())[1])
         else:

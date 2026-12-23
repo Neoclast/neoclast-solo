@@ -84,6 +84,20 @@ class OuSuisJe(unittest.TestCase):
         nav.assert_called_once_with("file:///tmp/page.html")
 
 
+class Adresse(unittest.TestCase):
+    """22/12, seconde série d'essais : aucun lien vers le canevas n'avait été donné à l'utilisateur."""
+    def test_sous_wsl_le_lien_s_ouvre_dans_un_navigateur_windows(self):
+        with mock.patch.object(ouvrir, "environnement", return_value="wsl"):
+            with mock.patch.object(ouvrir, "chemin_windows", return_value="\\\\wsl.localhost\\Ubuntu\\home\\lou\\mes textes\\c.html"):
+                self.assertEqual(ouvrir.adresse("file:///home/lou/mes%20textes/c.html"),
+                                 "file://wsl.localhost/Ubuntu/home/lou/mes%20textes/c.html")
+            with mock.patch.object(ouvrir, "chemin_windows", return_value="C:\\Users\\lou\\c.html"):
+                self.assertEqual(ouvrir.adresse("file:///mnt/c/Users/lou/c.html"), "file:///C:/Users/lou/c.html")
+            self.assertEqual(ouvrir.adresse("http://127.0.0.1:8123/"), "http://127.0.0.1:8123/")
+        with mock.patch.object(ouvrir, "environnement", return_value="mac"):       # témoin : le Mac ne change pas
+            self.assertEqual(ouvrir.adresse("file:///tmp/c.html"), "file:///tmp/c.html")
+
+
 class Bilan(unittest.TestCase):
     """`preparer.sh --verifier` avec un PATH réduit à des doublures : on choisit ce que la machine a."""
     def setUp(self):
@@ -129,7 +143,38 @@ class Bilan(unittest.TestCase):
         self.assertIn("il reste des outils à compléter", r.stdout)
         self.assertIn("jq absent : ton assistant marche, mais la garde de fin de réponse reste muette", r.stdout)
         self.assertIn("git absent : ton assistant marche, mais ton travail n'est pas sauvegardé", r.stdout)
-        self.assertEqual(r.stdout.count("avec ton accord"), 2)             # proposé, jamais installé d'office
+        self.assertEqual(r.stdout.count("avec ton accord"), 1)             # git, un outil du système : jamais d'office
+        self.assertIn("le pose tout seul", r.stdout)                       # jq : rien à décider pour lui
+
+    def _faux_curl(self, corps):
+        p = self.bin / "curl"                              # `curl -fsSL <adresse> -o <fichier>`
+        p.write_text(f"#!/bin/sh\necho \"$2\" >> '{self.t}/adresses'\nprintf '%s' '{corps}' > \"$4\"\n")
+        p.chmod(0o755)
+        for o in ("mktemp", "mkdir", "chmod", "mv", "rm", "cut", "sha256sum", "shasum", "perl"):
+            if shutil.which(o) and not (self.bin / o).exists():
+                (self.bin / o).symlink_to(shutil.which(o))
+
+    def test_jq_se_pose_seul_et_une_empreinte_fausse_est_refusee(self):
+        import hashlib
+        import re
+        self._exe("git")
+        corps = "#!/bin/sh\nexit 0\n"
+        self._faux_curl(corps)
+        r = self._jouer()                                                  # témoin : ce n'est pas le vrai jq
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)             # un échec ne bloque pas l'installation
+        self.assertFalse((self.t / ".local/bin/jq").exists())
+        self.assertIn("jq absent", r.stdout)
+        self.assertIn("github.com/jqlang/jq/releases/download/jq-1.8.2/", (self.t / "adresses").read_text())
+        copie = self.t / "moteur/scripts/preparer.sh"                      # la même, qui attend l'empreinte de la doublure
+        copie.parent.mkdir(parents=True)
+        copie.write_text(re.sub(r"somme=[0-9a-f]{64}", "somme=" + hashlib.sha256(corps.encode()).hexdigest(),
+                                PREPARER.read_text(encoding="utf-8")), encoding="utf-8")
+        with mock.patch(f"{__name__}.PREPARER", copie):
+            r = self._jouer()
+            self.assertTrue(os.access(self.t / ".local/bin/jq", os.X_OK), r.stdout + r.stderr)
+            self.assertIn("✅ machine prête", r.stdout)
+            self.assertNotIn("jq absent", r.stdout)
+            self.assertIn("✅ machine prête", self._jouer("--verifier").stdout)   # retrouvé hors du PATH du terminal
 
     @unittest.skipIf(sys.platform == "darwin", "macOS porte toujours sa base des fuseaux")
     def test_linux_sans_fuseaux_horaires(self):

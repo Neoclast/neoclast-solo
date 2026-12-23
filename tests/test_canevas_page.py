@@ -157,7 +157,7 @@ class Branches(Instance):
         d = canevas.donnees(self.d, J)
         vu = {c["id"]: (c["branche"], c["dans_boussole"]) for c in d["canevas"]}
         self.assertEqual(vu, {"exemple": ("assistant", False), "seances-eleves": ("pro", True), "outil": ("assistant", False),
-                              "metier": ("a-ranger", False), "cv": ("a-ranger", False)})
+                              "metier": ("a-ranger", False), "cv": ("pro", False)})
         self.assertEqual([b["id"] for b in d["branches"]], ["pro", "perso", "famille", "a-ranger"])   # lot 6 (C-069) : l'assistant
         # n'est plus une branche ; ses canevas gardent `branche: assistant` et vont sur « Ma boîte à outils »
         html = canevas.page(self.d, J).read_text(encoding="utf-8")
@@ -1003,7 +1003,7 @@ class LiensSortisDeLaRecette(Instance):
     def test_c070_c_une_branche_sans_projet_ne_s_affiche_pas(self):
         b = {x["id"]: x["projets"] for x in canevas.donnees(self.d, J)["branches"]}
         self.assertEqual(b["famille"], 0)
-        self.assertEqual(b[canevas.A_RANGER], 2)                               # témoin : les deux projets sans branche
+        self.assertEqual((b["pro"], b["perso"], b[canevas.A_RANGER]), (1, 1, 0))   # 23/12 : rangés par ce qu'il a dit à l'installation
         page = (ROOT / "templates/canevas/page.html").read_text(encoding="utf-8")
         self.assertIn('if (!n && (b.id === "a-ranger" || !b.projets)) continue;', page)
 

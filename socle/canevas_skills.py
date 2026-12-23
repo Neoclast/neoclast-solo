@@ -94,7 +94,7 @@ def cites_sans_canevas(tous: list[dict]) -> list[str]:
     ont = {str(c["skill"]) for c in tous if c.get("skill")}
     cites = {str(x.get("execute"))[6:] for c in tous if not c.get("skill") for lignes in (c.get("cases") or {}).values()
              for x in lignes if str(x.get("execute") or "").startswith("skill:")}
-    return sorted(cites - ont)
+    return sorted(cites - ont - {"a-creer"})               # 23/12 : le premier skill en attente n'est pas un oubli
 
 
 def rattaches(racine: Path) -> set[str]:

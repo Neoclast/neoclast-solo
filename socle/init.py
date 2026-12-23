@@ -323,7 +323,8 @@ def plan(rep: dict, cible: Path, jour: date | None = None) -> list[tuple]:
             if p.get("contexte") not in boussole.CONTEXTES:
                 raise Refus(f"cap : projet {p.get('id')!r}, contexte attendu ({' · '.join(boussole.CONTEXTES)})")
             cap["projets"].append({k: p[k] for k in ("id", "nom", "description", "rythme", "famille", "sous") if p.get(k) is not None}
-                                  | {"dit_le": jour.isoformat()})
+                                  | ({"branche": b} if (b := {"professionnel": "pro", "personnel": "perso"}.get(p["contexte"])) else {})
+                                  | {"dit_le": jour.isoformat()})      # 23/12 : dit professionnel, il s'affichait « À ranger »
             projets_suivi.append({"id": str(p.get("id")), "name": str(p.get("nom") or p.get("id")), "context": p["contexte"]})
             cap["historique"].append({"date": jour.isoformat(), "par": "installer", "quoi": f"nouveau projet : {p.get('nom') or p.get('id')}"})
         try:

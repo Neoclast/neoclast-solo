@@ -54,6 +54,12 @@ def _html(gabarit: str, donnees: dict) -> str:
     return (MODELES / gabarit).read_text(encoding="utf-8").replace("__CSP__", csp(gabarit)).replace("__DONNEES__", _json_inerte(donnees))
 
 
+def adresse(url: str) -> str:
+    """L'adresse que son navigateur sait ouvrir (sous WSL, celle de Windows)."""
+    import formation_ouvrir as ouvrir
+    return ouvrir.adresse(url)
+
+
 def montrer(url: str) -> tuple[bool, str]:
     """Ouvre là où il y a un écran (`formation_ouvrir.py` : macOS, Linux, ou Windows quand on tourne sous WSL) ; rend ce qui
     s'est passé, pour que l'appelant le dise au lieu de laisser l'utilisateur deviner (essai sur PC du 22/12)."""

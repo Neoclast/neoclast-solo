@@ -67,6 +67,23 @@ def _git(racine: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(racine), *args], capture_output=True, text=True)
 
 
+def signer(racine: Path) -> None:
+    """22/12 (Ubuntu neuf) : git n'y connaît personne et refuse tout enregistrement, sans fin (« le soir s'en chargera »
+    échouait aussi). Sans identité, l'instance reçoit la sienne, dans SON dépôt seulement : un prénom et une adresse
+    qui n'existe pas. Une identité déjà réglée n'est jamais touchée."""
+    if _git(racine, "config", "user.email").stdout.strip():
+        return
+    nom = "solo"
+    try:
+        m = re.search(r"(?m)^[ \t]+prenom:[ \t]*[\"']?([^\"'#\n]+)", (racine / "config/instance.yml").read_text(encoding="utf-8"))
+        nom = m.group(1).strip() if m else nom
+    except OSError:
+        pass
+    _git(racine, "config", "--local", "user.email", "solo@localhost")
+    if not _git(racine, "config", "user.name").stdout.strip():
+        _git(racine, "config", "--local", "user.name", nom or "solo")
+
+
 def est_depot(racine: Path) -> bool:
     r = _git(racine, "rev-parse", "--show-toplevel")
     return r.returncode == 0 and Path(r.stdout.strip()).resolve() == racine.resolve()
@@ -134,6 +151,7 @@ def enregistrer(racine: Path, message: str, chemins: list[str] | None = None) ->
     a_prendre = [f for f in attente if f not in ecartes]
     if not a_prendre:
         return [], ecartes, ""
+    signer(racine)
     r = _git(racine, "add", "-A", "--", *a_prendre)
     if r.returncode != 0:
         return [], ecartes, "git add a refusé : " + (r.stderr.strip().splitlines() or ["?"])[-1]

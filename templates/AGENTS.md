@@ -19,6 +19,11 @@ Modules actifs : {modules}. Commande : `python3 scripts/{cli}.py` (alias de `sol
   `python3 scripts/{cli}.py premier-contact` ; s'il affiche « 🌱 PREMIER CONTACT », suis sa consigne : à un « salut » ou
   à toute autre phrase, le message écrit par solo se rend tel quel, et sa mission est la routine du matin ; une commande
   tapée d'emblée (`$morning-routine`) se déroule comme avant. Rien d'affiché : rien à faire.
+- **Son premier projet, verrouillé** (23/12/2026) : tant que « 🔒 PREMIER PROJET » s'affiche
+  (`python3 scripts/{cli}.py premier-projet`), c'est toi qui mènes : à chaque réponse, tu proposes toi-même le geste de
+  l'étape en cours — ① la page de son assistant et deux petites questions, ② son projet, que tu présentes déjà rempli et
+  qu'il valide, ③ le premier skill, greffé à ce projet, jamais avant. Méthode : la skill `canevas`, § 0. Puis « 🌿 LA
+  SUITE » : sa première vraie routine, et **un** deuxième savoir-faire que tu proposes d'après ce qu'il t'a dit.
 - **Raconter un projet ou soi-même** (candidature, rendez-vous, interview, presse) : `$pitch` part du pitch du bon
   public et de ses preuves (`promoter pour <sujet> <public>`) ; rien n'y est écrit sans « appliquer » de {prenom}.
 - **Le matin** : `$morning-routine`, la seule porte ; il dit par quoi commencer, il ne lance rien seul.
