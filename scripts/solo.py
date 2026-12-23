@@ -22,6 +22,16 @@ def _execuv(prog, argv):
         argv = [prog, *argv[1:]]
     os.execvp(prog, argv)
 
+def _outils_a_lui() -> None:
+    """23/12 : `preparer.sh` pose uv et jq dans `~/.local/bin`, que la session en cours ne voit pas encore. Tout ce que
+    solo lance les trouve quand même ; `SOLO_PATH_RECU` garde le chemin d'origine, pour que `doctor` dise vrai."""
+    import os
+    ici, recu = str(Path.home() / ".local/bin"), os.environ.get("PATH", "")
+    os.environ.setdefault("SOLO_PATH_RECU", recu)
+    if ici not in recu.split(os.pathsep):
+        os.environ["PATH"] = recu + os.pathsep + ici if recu else ici
+
+
 def _cache_uv() -> None:
     """Le cache de `uv` là où le bac à sable écrit (voir `_execuv`)."""
     import os
@@ -109,6 +119,7 @@ def _prechauffer() -> int:
 
 
 if __name__ == "__main__":
+    _outils_a_lui()
     if sys.argv[1:2] == ["prechauffer"]:  # cache de uv dans l'instance, pour un bac à sable sans réseau (Codex)
         sys.exit(_prechauffer())
     if sys.argv[1:2] == ["done"]:  # fin de commande (scripts/done.py) : dépendances Gmail via uv

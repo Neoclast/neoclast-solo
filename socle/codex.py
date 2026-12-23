@@ -145,7 +145,11 @@ MATCHER_ECRITURE = r"^apply_patch$"   # S42 (01/12/2026) : l'outil d'écriture d
 def hooks(moteur: Path, avec_courrier: bool = False) -> str:
     """`.codex/hooks.json` : le contrôle de démarrage du moteur, puis les gates du socle (déclaration du socle, ajoutés
     un à un EN FIN de groupe par l'adaptateur commun)."""
+    import shutil
     import tempfile
+    if not shutil.which("jq"):                          # 23/12 : une trace Python arrêtait l'installation sur un Ubuntu neuf
+        raise SystemExit(f"⛔ rien n'est écrit : jq manque, et les gardes de Codex en ont besoin. Un seul geste, sans mot de passe : "
+                         f"bash {moteur}/scripts/preparer.sh, puis relance la même commande")
     socle = json.loads((moteur / "socle_commun/_METHODOLOGY/socle/hooks-socle.codex.json").read_text(encoding="utf-8"))
     debut = ('r="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"; [ -e "$r/socle_commun/_METHODOLOGY" ] '
              '&& [ -e "$r/scripts/solo.py" ] || echo "⛔ MOTEUR INTROUVABLE — les liens de cette instance pointent dans '

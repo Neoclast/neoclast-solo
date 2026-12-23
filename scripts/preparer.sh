@@ -71,7 +71,7 @@ bilan() {                            # un seul bilan, quatre lignes séparées (
   command -v git >/dev/null 2>&1 || manque="$manque
       ⚠️ git absent : ton assistant marche, mais ton travail n'est pas sauvegardé (aucun retour en arrière) — avec ton accord : $(poser git)"
   command -v jq >/dev/null 2>&1 || manque="$manque
-      ⚠️ jq absent : ton assistant marche, mais la garde de fin de réponse reste muette (il peut oublier de te dire la suite) — rien à taper : bash $MOTEUR/scripts/preparer.sh le pose tout seul"
+      ⚠️ jq absent : sous Codex, ton assistant ne peut pas être créé ; sous Claude Code, la garde de fin de réponse reste muette — rien à taper : bash $MOTEUR/scripts/preparer.sh le pose tout seul"
   if [ "$(uname -s)" != "Darwin" ] && [ ! -e "${SOLO_ZONEINFO:-/usr/share/zoneinfo}/Europe/Paris" ]; then manque="$manque
       ⚠️ fuseaux horaires absents (tzdata) : les dates et les échéances de ton assistant tomberont en erreur — avec ton accord : $(poser tzdata)"; fi
   if [ -z "$manque" ]; then echo "   ② les outils        ✅ git et jq"; else echo "   ② les outils        à compléter :$manque"; fi
@@ -84,7 +84,7 @@ suite() {                            # le bon mot selon l'outil installé : `cod
   command -v claude >/dev/null 2>&1 && c=1
   command -v codex >/dev/null 2>&1 && x=1
   if [ "$x" = 1 ] && [ "$c" = 0 ]; then echo "cd $MOTEUR && codex, et tape \$installer"
-  elif [ "$x" = 1 ]; then echo "cd $MOTEUR, puis claude et /installer — ou codex et \$installer"
+  elif [ "$x" = 1 ] || [ "$c" = 0 ]; then echo "cd $MOTEUR, puis claude et /installer — ou codex et \$installer"
   else echo "cd $MOTEUR && claude, et tape /installer"; fi
 }
 RESTE="   (ton assistant a lancé ce script pour toi ? Reste dans la conversation : il continue, tu n'as rien à taper.)"

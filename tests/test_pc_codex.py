@@ -141,7 +141,7 @@ class Bilan(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)             # le moteur tourne : ce n'est pas un blocage
         self.assertNotIn("✅ machine prête", r.stdout)                      # mais plus d'impression de réussite
         self.assertIn("il reste des outils à compléter", r.stdout)
-        self.assertIn("jq absent : ton assistant marche, mais la garde de fin de réponse reste muette", r.stdout)
+        self.assertIn("jq absent : sous Codex, ton assistant ne peut pas être créé", r.stdout)
         self.assertIn("git absent : ton assistant marche, mais ton travail n'est pas sauvegardé", r.stdout)
         self.assertEqual(r.stdout.count("avec ton accord"), 1)             # git, un outil du système : jamais d'office
         self.assertIn("le pose tout seul", r.stdout)                       # jq : rien à décider pour lui
@@ -202,6 +202,42 @@ class Bilan(unittest.TestCase):
         r = self._jouer()
         self.assertIn("claude, et tape /installer", r.stdout)
         self.assertNotIn("$installer", r.stdout)
+
+
+class SessionOuverteAvant(unittest.TestCase):
+    """23/12, trouvé sur la version publiée : jq posé dans `~/.local/bin`, la session en cours ne le voyait pas, et la
+    création de l'assistant sous Codex s'arrêtait sur une trace Python."""
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp()).resolve()
+        (self.t / ".local/bin").mkdir(parents=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.t, ignore_errors=True)
+
+    def test_solo_trouve_ce_que_preparer_a_pose(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("solo_cli", ROOT / "scripts/solo.py")
+        solo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(solo)
+        jq = self.t / ".local/bin/jq"
+        jq.write_text("#!/bin/sh\nexit 0\n")
+        jq.chmod(0o755)
+        vide = self.t / "vide"
+        vide.mkdir()
+        with mock.patch.dict(os.environ, {"PATH": str(vide), "HOME": str(self.t)}):
+            os.environ.pop("SOLO_PATH_RECU", None)
+            self.assertIsNone(shutil.which("jq"))                          # témoin : la session d'avant
+            solo._outils_a_lui()
+            self.assertEqual(shutil.which("jq"), str(jq))
+            e, l = doctor.diagnostic_outils()[0]
+            self.assertEqual(e, "➖")                                       # posé, mais pas encore vu par la garde
+            self.assertIn("ferme et rouvre ton application", l)
+
+    def test_sans_jq_un_refus_clair_et_rien_d_ecrit(self):
+        import codex
+        with mock.patch.dict(os.environ, {"PATH": str(self.t)}), self.assertRaises(SystemExit) as x:
+            codex.hooks(ROOT)
+        self.assertIn("scripts/preparer.sh", str(x.exception))
 
 
 class Integration(unittest.TestCase):

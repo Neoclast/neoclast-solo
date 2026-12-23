@@ -345,6 +345,10 @@ def diagnostic_outils(chemin: str | None = None) -> list[tuple[str, str]]:
     """La garde Sherpa lit sa fin de réponse avec `jq` ; sans lui elle se tait sans rien dire : on le dit ici.
     22/12 (premier essai sur PC) : la présence de `jq` rend la garde POSSIBLE, elle ne la prouve pas active — cela se
     lit dans `diagnostic_integration`."""
+    recu = os.environ.get("SOLO_PATH_RECU") if chemin is None else None
+    if recu is not None and shutil.which("jq") and not shutil.which("jq", path=recu):
+        return [("➖", "jq est posé (~/.local/bin), mais cette session a été ouverte avant : ferme et rouvre ton application "
+                      "pour que la garde Sherpa le trouve")]
     if shutil.which("jq", path=chemin) and shutil.which("bash", path=chemin):
         return [("✅", "jq et bash présents : la garde Sherpa peut lire les fins de réponse")]
     return [("❌", "jq (ou bash) absent : la garde Sherpa est inactive — bash scripts/preparer.sh, dans le "
