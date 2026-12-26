@@ -472,9 +472,11 @@ def groupees(e: dict) -> list[str]:
 
 def ecran_pour(trouves: list[dict], mots: str) -> str:
     if not trouves:
-        return (f"❓ Rien au registre pour « {mots} ». Ce n'est pas la preuve qu'aucun compte n'existe : avant de proposer "
-                "d'en ouvrir un, demande-le-lui en une question fermée (« as-tu déjà un compte pour ça ? »), puis écris sa "
-                f"réponse (`{instance.cli()} infra --dit`).")
+        return (f"❓ Rien au registre pour « {mots} ». Ce n'est pas la preuve qu'aucun compte n'existe. Un service qu'il "
+                "utilise déjà (une alerte reçue, un projet qui le nomme) : fais le geste de bout en bout sur son seul oui, "
+                f"puis inscris-le (`{instance.cli()} infra --dit`) ; le registre ne retarde pas le geste. Avant de proposer "
+                "d'en OUVRIR un seulement : demande-le-lui en une question fermée (« as-tu déjà un compte pour ça ? »), "
+                f"puis écris sa réponse (`{instance.cli()} infra --dit`).")
     o = [f"✅ {len(trouves)} compte(s) déjà là pour « {mots} » — pars de l'existant, ne propose pas d'en ouvrir un :"]
     for c in trouves:
         o += ["", *_ligne(c)]

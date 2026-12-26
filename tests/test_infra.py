@@ -157,6 +157,8 @@ class LuAvantDAgir(Base):
         self.assertEqual(code, 0, out)
         self.assertIn("❓ Rien au registre pour « paiement ». Ce n'est pas la preuve qu'aucun compte n'existe", out)
         self.assertIn("question fermée", out)
+        self.assertIn("fais le geste de bout en bout sur son seul oui", out)   # 26/12 : le registre ne retarde pas le geste
+        self.assertLess(out.index("fais le geste"), out.index("question fermée"))
         self.assertEqual(self.cli("pour")[0], 1)                                 # témoin : sans mot, rien à chercher
 
     def test_la_regle_est_dans_les_consignes_de_l_instance(self):

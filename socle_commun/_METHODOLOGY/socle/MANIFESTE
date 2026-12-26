@@ -36,14 +36,20 @@
 # 1.9.8 le 10/12 : /problem — vers une issue d'un dépôt public (ou de visibilité illisible), la ligne 🌍 « sera publique »
 # avant le GO ; la route B lit la visibilité par `gh repo view --json visibility` (V1 d'un produit compagnon).
 # Ce qu'un produit consommateur recopie, chemins relatifs à la racine de la méthode, à reproduire tels quels sous
+# 1.10.0 le 24/12 : cta-gate — reçu ⓬ dispensé pour un ticket d'épic cadré de bout en bout (`origin:` nomme l'étape, budget tenu) ; le 🧭 CADRAGE D'ÉPIC vaut récap. Sans effet en profil socle (⓬ y est déjà muet).
+# 1.10.2 le 25/12 : cta-gate — ⓮ suit un agent relancé par son identifiant ; un message à une autre session n'est plus une tâche en cours. Vaut en profil socle.
 # <produit>/socle_commun/ (la garde y lit ses voisins par les mêmes chemins). Contrats : socle/SHERPA-FORMAT.md, socle/REPRISE.md.
 # Toucher un fichier listé ici impose de monter la version (garde hooks/socle-version-gate.sh, au commit) ;
 # le consommateur compare sa copie à cette version et dit qu'il est en retard — jamais un écart silencieux.
-version: 1.9.10
+# 1.11.0 le 26/12 : BUILD-LEARN-LEAD.md — la méthode en trois mots, page autonome ; aucun produit ne l'active par sa seule présence.
+# 1.12.0 le 26/12 : SHERPA-FORMAT § 6 bis — un geste ne se rend à l'utilisateur qu'après avoir été préparé (🤖 Déjà fait · 👀 Tu dois voir) ;
+# cta-gate, reçu ⓰, en profil socle seulement. Sans effet pour la méthode de dev.
+version: 1.12.0
 _METHODOLOGY/socle/MANIFESTE
 _METHODOLOGY/socle/SHERPA-FORMAT.md
 _METHODOLOGY/socle/REPRISE.md
 _METHODOLOGY/socle/EXPERT.md
+_METHODOLOGY/socle/BUILD-LEARN-LEAD.md
 _METHODOLOGY/socle/hooks-socle.settings.json
 _METHODOLOGY/socle/hooks-socle.codex.json
 _METHODOLOGY/socle/codex-pointeurs.sh

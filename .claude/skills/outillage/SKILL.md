@@ -30,7 +30,9 @@ fois que la carte dit « à revoir ». Une commande qui ne sort pas du LLM n'aff
 
 ## Un service déjà au registre : le geste d'infra
 Quand le service est déjà le sien (`infra pour <service>` le trouve), pas de carte : le geste se fait de bout en bout,
-selon la règle de ses consignes. **Le branchement** se choisit une fois par service, le plus simple qui existe :
+selon la règle de ses consignes. Un service qu'il utilise déjà mais que le registre ne connaît pas (une alerte reçue, un
+projet qui le nomme) suit la même règle : tu fais le geste, puis tu l'inscris (`infra --dit`) ; la question fermée
+« as-tu déjà un compte ? » ne vaut qu'avant d'en **ouvrir** un. **Le branchement** se choisit une fois par service, le plus simple qui existe :
 ① connecteur officiel · ② ligne de commande officielle · ③ clé d'API à droits minimaux, dans le coffre de secrets ·
 ④ le navigateur en dernier recours ; il s'écrit au registre (`branchement: {par: connecteur|cli|cle|navigateur}`), avec
 la session du navigateur s'il en a plusieurs (`session:` : quelle fenêtre, quel compte). Au premier usage du navigateur

@@ -25,6 +25,7 @@
 #   ⓭ jamais un `🥾 RAS` qui attend le fondateur      (« j'attends ta réponse » = 🥾 SHERPA — §0quater bis ; survit à RAS)
 #   ⓮ `⏳ EN COURS` en dernière ligne          (dès qu'une tâche de fond tourne ; jamais sans elle — §0quater bis)
 #   ⓯ un RÉCAP / CHEMINS / GO ECHO en options  (numérotées + 💡 Reco, la grammaire Sherpa — §3ter)
+#   ⓰ un geste rendu à l'utilisateur est préparé  (🤖 Déjà fait · 👀 Tu dois voir — §0quater, profil socle seul)
 #   → TROIS FINS TYPÉES (2026-11-06) : 🥾 SHERPA = au fondateur · ⏳ EN COURS = à moi · 🥾 RAS = à personne.
 #
 # 5️⃣ et 6️⃣ répondent à deux douleurs jumelles du même jour : les glyphes de priorité étaient
@@ -107,6 +108,41 @@ PROJ="$(printf '%s' "$INPUT"   | jq -r '.cwd // ""'                    2>/dev/nu
 [ -z "$PROJ" ] && PROJ="$(pwd)"
 
 [ -z "$MSG" ] && exit 0
+
+# --- Questions évitables — EN OBSERVATION (2026-12-24, 16 §6sexies « l'épic de bout en bout ») ----------------------
+# Entre l'accord sur le cadrage et le rapport, la session ne demande aucune décision. Ce détecteur ne bloque RIEN :
+# il NOTE, dans `.git/neoclast/questions-evitables.log` (jamais un fichier du projet), chaque fin de réponse qui rend
+# la main sur des options alors qu'un épic cadré a encore un ticket à faire — sauf les quatre rendez-vous prévus
+# (cadrage, appel, rapport, démo) et l'enchaînement annoncé. Le compte nourrit le rapport d'épic ; il ne deviendra
+# bloquant que sur décision, à la revue des essais. Une lecture qui échoue se tait.
+observer_question() {
+  local fin fiches f tok ouvert="" dir
+  grep -qE '^🥾' <<< "$MSG" || return 0
+  grep -qE '^🥾 RAS' <<< "$MSG" && return 0
+  grep -qF '1️⃣' <<< "$MSG" || return 0
+  fin="$(printf '%s\n' "$MSG" | grep -v '^[[:space:]]*$' | tail -1)"
+  case "$fin" in '⏳'*|'⏩'*) return 0 ;; esac
+  grep -qE "🛎️ APPEL|🧭 CADRAGE D'ÉPIC|📋 RAPPORT D'ÉPIC|^🎬|🔑 Compte" <<< "$MSG" && return 0
+  dir="$(git -C "$PROJ" rev-parse --git-dir 2>/dev/null)" || return 0
+  case "$dir" in /*) : ;; *) dir="$PROJ/$dir" ;; esac
+  fiches="$(grep -rlE '^\*\*Bout en bout :\*\* accord du .*[0-9]' --include='*.md' "$PROJ/specs" "$PROJ/docs/epics" 2>/dev/null | grep -v '/_archive/' | head -20)"
+  [ -n "$fiches" ] || return 0
+  while IFS= read -r f; do
+    tok="$(basename "$f" .md | grep -oE '^EPIC[-_][0-9A-Za-z][0-9A-Za-z_-]*')"
+    [ -n "$tok" ] || tok="$(grep -m1 -oE '\*\*EPIC ID\*\*[^E]*EPIC[-_][0-9A-Za-z_-]+' "$f" 2>/dev/null | grep -oE 'EPIC[-_][0-9A-Za-z_-]+$')"
+    [ -n "$tok" ] || continue
+    if [ -n "$(find "$(dirname "$f")" -maxdepth 1 -type f \( -name 'TODO_P*' -o -name 'WIP_P*' \) 2>/dev/null | head -1)" ] \
+       || [ -n "$(grep -rlE "^epic:[[:space:]]*${tok}([^0-9A-Za-z_-]|\$)" --include='TODO_P*.md' --include='WIP_P*.md' "$PROJ/specs" 2>/dev/null | head -1)" ]; then
+      ouvert="$ouvert $tok"
+    fi
+  done <<< "$fiches"
+  [ -n "$ouvert" ] || return 0
+  mkdir -p "$dir/neoclast" 2>/dev/null || return 0
+  printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M')" "$SESSION" "${ouvert# }" \
+    "$(printf '%s\n' "$MSG" | grep -m1 -F '1️⃣' | cut -c1-160)" >> "$dir/neoclast/questions-evitables.log" 2>/dev/null
+  return 0
+}
+[ "$ACTIVE" = "true" ] || observer_question 2>/dev/null || true
 
 # --- Profil (socle commun méthode ↔ un produit compagnon, GO du fondateur 13/11) ------------------
 # `methode` (défaut) : tous les reçus. `socle` : seulement le format Sherpa commun (_METHODOLOGY/socle/SHERPA-FORMAT.md)
@@ -337,6 +373,54 @@ if [ -n "$SANS_ENV" ]; then
 fi
 [ "$PROFIL" = socle ] && MISS10=""   # profil socle : le mode d'emploi des commandes tendues est propre à la méthode
 
+# --- 0quater. Reçu ⓰ — un geste ne se rend à l'utilisateur qu'après avoir été préparé (26/12/2026, socle 1.12.0) ---
+# Mesuré dans une instance d'assistant : une clé d'accès à renouveler, quatre étapes rendues d'un bloc (« Ouvre… »,
+# « Crée… », « Colle… »), la première sans lien, alors que l'assistant savait ouvrir les pages lui-même. L'utilisateur :
+# « tu ne peux pas faire ça toi même!!! […] je veux bien valider à ta place mais je ne veux pas faire les choses ».
+# La règle existait depuis le 20/12, en prose : elle n'a pas joué. Contrat : socle/SHERPA-FORMAT.md § 6 bis.
+# Profil socle SEULEMENT : la méthode de dev tend des commandes sous son reçu 🔟, et ses séances d'atelier
+# donnent à l'utilisateur des phrases à coller ailleurs, qui ne sont pas des gestes d'écran.
+# Grammaire (étroite, assumée) : un GESTE RENDU = l'en-tête `⌨️ À TOI` (ou « À toi »), ou au moins DEUX lignes
+# numérotées « 1. », « 2) » qui commencent par un verbe d'écran. Verbes sans accent (locale C), tu et vous.
+# Hors champ : blocs ```, citations, tableaux. Le reçu demande deux marqueurs, rien de plus : `🤖` (ce qui est déjà
+# fait, ou pourquoi rien) et `👀` / « Tu dois voir ». Il ne juge ni le lien ni le nombre d'étapes : la prose le dit.
+MISS16=""
+if [ "$PROFIL" = socle ]; then
+  GESTES_N="$(printf '%s\n' "$MSG" | awk '
+      /^[[:space:]]*(```|~~~)/ { fence = 1 - fence; next }
+      fence                    { next }
+      /^[[:space:]]*>/         { next }
+      /^[[:space:]]*\|/        { next }
+      /^[[:space:]]*[0-9]+[.)][[:space:]]+[*_]*(Ouvre|Ouvrez|Clique|Cliquez|Connecte-toi|Connectez-vous|Colle|Collez|Copie|Copiez|Saisis|Saisissez|Coche|Cochez|Installe|Installez|Va sur|Allez sur|Rends-toi sur|Rendez-vous sur)([^A-Za-z]|$)/ { n++ }
+      END { print n+0 }' 2>/dev/null || echo 0)"
+  case "$GESTES_N" in ''|*[!0-9]*) GESTES_N=0 ;; esac
+  HORS_BLOC="$(printf '%s\n' "$MSG" | awk '
+      /^[[:space:]]*(```|~~~)/ { fence = 1 - fence; next }
+      fence                    { next }
+      /^[[:space:]]*>/         { next }
+      { print }' 2>/dev/null)"
+  RENDU=""
+  grep -qE '⌨.*(À|A) (TOI|toi)' <<< "$HORS_BLOC" && RENDU="yes"
+  [ "$GESTES_N" -ge 2 ] && RENDU="yes"
+  if [ -n "$RENDU" ]; then
+    TROUS=""
+    grep -q '🤖' <<< "$HORS_BLOC" || TROUS="$TROUS · pas de ligne « 🤖 Déjà fait : … »"
+    grep -qE '👀|[Tt]u dois voir|[Vv]ous devez voir' <<< "$HORS_BLOC" || TROUS="$TROUS · pas de « 👀 Tu dois voir : … »"
+    if [ -n "$TROUS" ]; then
+      MISS16="
+  ⓰ Geste rendu sans préparation —${TROUS# ·}.
+     Le fondateur ne doit pas refaire à la main ce que tu sais faire. AVANT de lui rendre un geste : ouvre toi-même les
+     pages, lis l état, prépare jusqu au dernier champ ; il ne garde que la connexion, un secret et son oui.
+     Tu as déjà son accord : fais-le MAINTENANT. Sinon demande UN oui pour le geste entier (« je m en occupe, oui ? »)
+     au lieu de lui rendre les étapes. Ce qui lui revient vraiment se rend ainsi (socle/SHERPA-FORMAT.md § 6 bis) :
+       ⌨️ À TOI — {le but, dans ses mots}
+       🤖 Déjà fait : {ce que j ai ouvert, lu, préparé} — ou « rien, parce que {pas de navigateur · refus · secret} »
+       {un geste, avec son lien direct ou « l onglet est ouvert chez toi »}
+       👀 Tu dois voir : {ce qui prouve que c est fait} — puis je reprends : {ce que je fais ensuite}"
+    fi
+  fi
+fi
+
 # fond_en_cours — nombre de tâches de fond lancées depuis < 1 h et pas encore notifiées (Bash en arrière-plan,
 # Monitor, agent, workflow). Extraite le 2026-10-23 du reçu ⓫ pour servir aussi au tour d'ATTENTE (§3bis).
 # `fond_en_cours vercel` (2026-11-20) : seulement les commandes Bash de fond qui appellent `vercel`.
@@ -383,12 +467,18 @@ fond_en_cours() {
               # « en cours » une heure et réclamait un ⏳ fantôme. Mesuré (transcripts projet-perso) : le lancement annonce
               # l identifiant (`agentId` d un agent, `backgroundTaskId` d une commande), le TaskStop réussi le rend
               # dans `toolUseResult.task_id` avec « Successfully stopped task ». T relie l identifiant à l appel, S le solde.
+              # 2026-12-25 (5 faux ⓮ dans une vague de sécurisation) : un agent RELANCÉ par SendMessage se suit par
+              # l identifiant de cet appel — sa notification le porte (95 sur 95 mesurées). Un message qui ne relance
+              # personne (autre session, agent encore au travail, échec) n est pas une tâche : Q l efface.
+              (select((.toolUseResult | type) == "object" and (.toolUseResult | has("success"))
+                      and ((.toolUseResult.resumedAgentId? // "") == ""))
+               | .message.content[]? | select(.type? == "tool_result") | "Q \(.tool_use_id)"),
               (select((.toolUseResult | type) == "object")
                | .toolUseResult as $r
                | if (($r.message? // "") | tostring | startswith("Successfully stopped task")) then
                    "S \($r.task_id // "")"
                  else
-                   ($r.agentId? // $r.backgroundTaskId? // $r.taskId? // "") as $k
+                   ($r.agentId? // $r.resumedAgentId? // $r.backgroundTaskId? // $r.taskId? // "") as $k
                    | select($k != "")
                    | .message.content[]? | select(.type? == "tool_result") | "T \(.tool_use_id) \($k)"
                  end),
@@ -423,15 +513,15 @@ fond_en_cours() {
       | awk -v now="$NOW" -v mode="${1:-}" '
           $1 == "C" { vc[$2] = 1; next }
           $1 == "X" { ex[$2] = 1; next }
-          $1 == "L" && $4 == "SendMessage" { sm = $3; next }
+          $1 == "L" && $4 == "SendMessage" { sm[$2] = 1; lt[$2] = $3; next }
+          $1 == "Q" { if ($2 in sm) delete lt[$2]; next }
           $1 == "L" { lt[$2] = $3; next }
           $1 == "T" { tid[$3] = $2; next }
           $1 == "S" { if ($2 in tid) delete lt[tid[$2]]; next }
-          $1 == "N" { sm = 0; for (i = 2; i <= NF; i++) delete lt[$i] }
+          $1 == "N" { for (i = 2; i <= NF; i++) delete lt[$i] }
           END {
             n = 0
             for (k in lt) if (!(k in ex) && now - lt[k] < 3600 && (mode != "vercel" || (k in vc))) n++
-            if (mode != "vercel" && sm && now - sm < 3600) n++
             print n
           }' 2>/dev/null || echo ""
 }
@@ -456,7 +546,7 @@ fond_en_cours() {
 # Preuve (transcript de la session) : au moins une tâche de fond lancée il y a < 60 min et dont
 # aucune `<task-notification>` terminale n'est encore arrivée (comparaison par `<tool-use-id>`,
 # format mesuré : 5 831 completed · 887 failed · 84 killed). Un `SendMessage` (agent relancé)
-# compte comme réveil tant qu'aucune notification ne l'a suivi. Deux faits mesurés au rejeu du parc :
+# compte comme réveil tant que SA notification n'est pas arrivée (par identifiant, 2026-12-25). Deux faits mesurés au rejeu du parc :
 #   • une commande qui dépasse 120 s est passée en arrière-plan D'OFFICE (« moved to the
 #     background » dans son tool_result) : c'est un réveil armé, sans `run_in_background` ;
 #   • une notification seulement MISE EN FILE (`queue-operation`) n'a pas encore été livrée : elle
@@ -713,6 +803,47 @@ fi
 REG_LOTS="$STATE_DIR/$SESSION.lots"
 NEUFS_T="$(printf '%s\n' "$TOUR_ART" | grep -E '/(TODO|BACKLOG)_P[0-9]+_T[^/]*\.md$' | grep -vE '\.(bugs|warnings)\.' || true)"
 NEUFS_E="$(printf '%s\n' "$TOUR_ART" | grep -E '/EPIC-[^/]*\.md$' | grep -v '\.debt\.md$' || true)"
+# 2026-12-24 — DISPENSE « épic cadré de bout en bout » (16 §6sexies). Un ticket né en route ne demande plus de récap
+#   quand TROIS faits se lisent sur le disque — jamais sur ce que dit le message :
+#     1. il déclare son épic (`epic: EPIC-X`) et la fiche de cet épic porte `**Bout en bout :** accord du <date>` ;
+#     2. son champ `origin:` nomme l'étape ou la protection qui échouerait sans lui (`PARC-…`, tout identifiant de parcours suivi de « étape », ou une flèche `→`) —
+#        c'est le test d'arrêt, écrit ; `origin: demande` n'en est pas un ;
+#     3. le budget d'ajouts de la ligne (`budget : <n>`) n'est pas dépassé par les tickets de cet épic nés ainsi.
+#   Mesuré (un projet du parc, 21-22/12) : 13 récaps validés d'un mot en deux jours, tous sur la reco. Le lot INITIAL,
+#   lui, naît sur le `🧭 CADRAGE D'ÉPIC`, qui vaut récap (voir la suite d'événements plus bas).
+ticket_cadre() { # ticket_cadre <chemin absolu> → 0 si les trois faits sont vrais
+  local f="$1" tete tok org fiche ligne bud n
+  [ -f "$f" ] || return 1
+  tete="$(head -15 "$f" 2>/dev/null)"
+  tok="$(printf '%s\n' "$tete" | grep -m1 -iE '^epic:' | grep -oE 'EPIC[-_][0-9A-Za-z][0-9A-Za-z_-]*' | head -1)"
+  [ -n "$tok" ] || return 1
+  org="$(printf '%s\n' "$tete" | grep -m1 -iE '^origine?:' | sed -E 's/^[A-Za-z]+:[[:space:]]*//')"
+  # Le lot du cadrage et un lot de suite naissent sur un accord, pas sur cette dispense — et ne mangent pas le budget
+  # (2026-12-25 : six tickets du cadrage citaient leur étape, le budget de 2 était débordé avant le premier ajout).
+  grep -qiE '^suite|cadrage' <<< "$org" && return 1
+  # 2026-12-26 : l'identifiant d'un parcours n'est pas toujours `PARC-…` (un épic réel nommait les siens `AGENT-1`) :
+  # tout identifiant en majuscules suivi de « étape » vaut étape nommée.
+  grep -qE 'PARC-|→|[A-Z][A-Z0-9]*-[A-Z0-9][A-Z0-9-]*[`*]*[[:space:]]+(é|e)tape' <<< "$org" || return 1
+  fiche="$(find "$(dirname "$f")" -maxdepth 1 -type f -name "${tok}*.md" ! -name '*.debt.md' 2>/dev/null | head -1)"
+  [ -z "$fiche" ] && [ -f "$(dirname "$0")/epic-name.sh" ] && fiche="$(bash "$(dirname "$0")/epic-name.sh" --spec "$tok" --projet "$PROJ" 2>/dev/null | head -1)"
+  [ -n "$fiche" ] && [ -f "$fiche" ] || { [ -n "$fiche" ] && [ -f "$PROJ/$fiche" ] && fiche="$PROJ/$fiche"; } || return 1
+  ligne="$(grep -m1 -E '^\*\*Bout en bout :\*\* accord du .*[0-9]' "$fiche" 2>/dev/null)"
+  [ -n "$ligne" ] || return 1
+  bud="$(printf '%s' "$ligne" | grep -oE 'budget[[:space:]]*:[[:space:]]*[0-9]+' | grep -oE '[0-9]+' | head -1)"
+  [ -n "$bud" ] || return 1
+  n="$(grep -rlE "^epic:[[:space:]]*${tok}([^0-9A-Za-z_-]|\$)" --include='*_P*_*.md' "$PROJ/specs" 2>/dev/null \
+       | while IFS= read -r g; do o_g="$(head -15 "$g" | grep -m1 -E '^[Oo]rigine?:.*(PARC-|→|[A-Z][A-Z0-9]*-[A-Z0-9][A-Z0-9-]*[`*]*[[:space:]]+(é|e)tape)')"; [ -n "$o_g" ] && ! grep -qiE '^origine?:[[:space:]]*suite|cadrage' <<< "$o_g" && echo 1; done | grep -c . || true)"
+  [ "${n:-0}" -le "$bud" ]
+}
+if [ -n "$NEUFS_T" ]; then
+  GARDES=""
+  while IFS= read -r t12; do
+    [ -z "$t12" ] && continue
+    if ticket_cadre "$PROJ/$t12"; then printf '%s\n' "$t12" >> "$REG_LOTS" 2>/dev/null; else GARDES="$GARDES$t12
+"; fi
+  done <<< "$NEUFS_T"
+  NEUFS_T="$(printf '%s' "$GARDES" | grep -v '^$' || true)"
+fi
 DEJA="$(sort -u "$REG_LOTS" 2>/dev/null || true)"
 [ -n "$DEJA" ] && { NEUFS_T="$(printf '%s\n' "$NEUFS_T" | grep -vxF "$DEJA" || true)"; NEUFS_E="$(printf '%s\n' "$NEUFS_E" | grep -vxF "$DEJA" || true)"; }
 N_T="$(printf '%s\n' "$NEUFS_T" | grep -c . || true)"; N_E="$(printf '%s\n' "$NEUFS_E" | grep -c . || true)"
@@ -739,13 +870,13 @@ if [ "$N_T" -ge 2 ] || [ "$N_E" -ge 1 ]; then
                           elif ([.[]? | select(.type? == "tool_result") | (.content | tostring) | select(test("answered"; "i"))] | length) > 0 then "A"
                           else empty end ) end)
                elif .type == "assistant" then
-                 (if ([.message.content[]? | select(.type? == "text") | .text | select(contains("🧾") and contains("RÉCAP"))] | length) > 0 then "K" else empty end)
+                 (if ([.message.content[]? | select(.type? == "text") | .text | select((contains("🧾") and contains("RÉCAP")) or (contains("🧭") and contains("CADRAGE D")))] | length) > 0 then "K" else empty end)
                else empty end' "$TRANSCRIPT" 2>/dev/null || true)" ;;
       codex)  SEQ="$(jq -r 'if .type == "event_msg" and .payload.type? == "user_message" then
                  ((.payload.message // "") as $m | if ($m | startswith("<send_user_message_question_reply>")) then "A"
                    elif ($m == "" or ($m | startswith("<"))) then empty else "U" end)
                elif .type == "event_msg" and .payload.type? == "agent_message" then
-                 (if ((.payload.message // "") | (contains("🧾") and contains("RÉCAP"))) then "K" else empty end)
+                 (if ((.payload.message // "") | ((contains("🧾") and contains("RÉCAP")) or (contains("🧭") and contains("CADRAGE D")))) then "K" else empty end)
                else empty end' "$TRANSCRIPT" 2>/dev/null || true)" ;;
       *)      SEQ="" ;;
     esac
@@ -774,10 +905,10 @@ ONLY10="no"
 SORTIE_ATTENTE=""
 if [ -n "$WAIT_L" ] && ! grep -q '🥾' <<< "$MSG"; then SORTIE_ATTENTE="yes"; fi
 if [ -n "$RAS_L" ] || [ -n "$SORTIE_ATTENTE" ]; then
-  [ -z "$MISS10$MISS11$MISS12$MISS13$MISS14" ] && exit 0
+  [ -z "$MISS10$MISS11$MISS12$MISS13$MISS14$MISS16" ] && exit 0
   ONLY10="yes"
 fi
-MISS10="$MISS10$MISS11$MISS13$MISS14"
+MISS10="$MISS10$MISS11$MISS13$MISS14$MISS16"
 
 # MODE C de /demo (2026-08-30) — « je joue la démo dans ton Chrome, tu regardes ». Chaque
 # tour d'exécution est un pas de la démo, annoncé `🎥 EN DIRECT — étape n/N`. C'est le cas
@@ -1396,7 +1527,7 @@ C est au fondateur de répondre ou d agir ? Alors un 🥾 SHERPA, jamais un RAS.
 # Un gate qui accuse la mauvaise chose se décrédibilise : quand le 🔟 est le SEUL reçu manquant,
 # le tour a peut-être une liste Sherpa parfaite (ou un `🥾 RAS` légitime) — on ne lui reproche
 # pas une « fin de réponse sans call-to-actions », on lui dit ce qui manque vraiment.
-if [ -n "$MISS10" ] && [ "$MISSING" = "$MISS10" ] && [ -z "$MISS11$MISS13$MISS14" ]; then
+if [ -n "$MISS10" ] && [ "$MISSING" = "$MISS10" ] && [ -z "$MISS11$MISS13$MISS14$MISS16" ]; then
   REASON="⌨️ Commande sans mode d emploi — le fondateur ne doit JAMAIS coller une commande sans savoir ce
 qu elle fait, ni enchaîner sans savoir ce que la précédente a accompli.
 Il manque :$MISSING
@@ -1410,6 +1541,14 @@ if [ -n "$MISS11" ] && [ "$MISSING" = "$MISS11" ]; then
   REASON="⏰ Promesse de retour non tenue — le fondateur ne doit JAMAIS avoir à te relancer
 (« c est bon sur Vercel ? ») après un « je te préviens ».
 Il manque :$MISSING"
+fi
+
+# 2026-12-26 — ⓰ seul : la fin de réponse n'est pas en cause, c'est le geste rendu qui n'a pas été préparé.
+if [ -n "$MISS16" ] && [ "$MISSING" = "$MISS16" ]; then
+  REASON="🤖 Geste rendu sans préparation — le fondateur ne doit JAMAIS faire à la main ce que tu sais faire à sa place.
+Il manque :$MISSING
+
+Le reste de ta réponse n est pas en cause : fais d abord ce qui est à ta portée, puis rends seulement ce qui reste."
 fi
 
 # 2026-11-06 — ⓭ ⓮ ⓯ seuls : le tour ne manque pas de liste, il dit mal QUI a la main.

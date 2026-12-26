@@ -83,6 +83,25 @@ B — {ce que c'est} → {conséquence}
 💡 Reco : A, parce que {raison}
 ```
 
+## 6 bis. Rendre un geste à l'utilisateur — après l'avoir préparé (1.12.0)
+
+Un geste dans un écran (console d'un service, compte, réglage, clé, formulaire) appartient à l'assistant : il ouvre
+les pages, lit l'état, remplit, vérifie. L'utilisateur garde **trois choses** : se connecter, saisir ou copier un
+secret, dire oui — **un seul oui pour l'ensemble du geste**, demandé avec le plan entier. Avant de lui rendre quoi
+que ce soit, l'assistant a fait tout ce qui était à sa portée ; ce qui reste se rend ainsi :
+
+```
+⌨️ À TOI — {le but, en mots de l'utilisateur}
+🤖 Déjà fait : {ce que j'ai ouvert, lu, préparé} — ou « rien, parce que {pas de navigateur · refus · secret} »
+{un geste, avec son lien direct ou « l'onglet est ouvert chez toi »}
+👀 Tu dois voir : {ce qui prouve que c'est fait} — puis je reprends : {ce que je fais ensuite}
+```
+
+Un geste à la fois quand c'est possible ; aucun mot interne (nom d'environnement, chemin d'URL nu, nom de fichier) à
+la place d'un lien. Un geste dont le cœur est un secret se prépare jusqu'au dernier champ : il reste un copier-coller.
+Mesuré le 26/12 : quatre étapes rendues d'un bloc, la première sans lien, alors que l'assistant savait ouvrir les
+pages ; l'utilisateur menait plusieurs projets à la fois.
+
 ## 7. Ce que la garde vérifie (profil `socle`)
 
 | Reçu | Contrôle |
@@ -93,6 +112,7 @@ B — {ce que c'est} → {conséquence}
 | 8️⃣ | un point de reprise `🪧 CAIRN` finit par « ✅ Tu peux clear » (contrat `socle/REPRISE.md`) |
 | 9️⃣ | un choix A/B libelle chaque lettre |
 | ⓫ ⓭ ⓮ | RAS tenu par un réveil · RAS qui attend l'utilisateur refusé · ⏳ en dernier, tâche réelle |
+| ⓰ | un geste rendu (`⌨️ À TOI`, ou une liste d'étapes à faire dans un écran) porte `🤖 Déjà fait` et `👀 Tu dois voir` (§ 6 bis) |
 
 Sorties : `🥾 RAS`, mode plan, relance déjà en cours. Anti-boucle : un seul refus consécutif, fusible à 6 par session.
 
